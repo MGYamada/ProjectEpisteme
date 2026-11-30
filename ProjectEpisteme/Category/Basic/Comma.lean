@@ -48,6 +48,42 @@ theorem whiskerLeft_liftFunctor_natTrans (F : C₀ ⥤ D) (G : C₁ ⥤ D) (Q₀
   simp only [NatTrans.comp_app, eqToHom_app]
   exact (Category.comp_id _).trans (Category.id_comp _).symm
 
+/-- The strict universal property of comma categories: functors `H : X ⥤ Comma F G` with
+`H ⋙ fst = Q₀` and `H ⋙ snd = Q₁` correspond to natural transformations `Q₀ ⋙ F ⟶ Q₁ ⋙ G`. -/
+def liftEquiv (F : C₀ ⥤ D) (G : C₁ ⥤ D) (Q₀ : X ⥤ C₀) (Q₁ : X ⥤ C₁) :
+    {H : X ⥤ Comma F G // H ⋙ fst F G = Q₀ ∧ H ⋙ snd F G = Q₁} ≃ (Q₀ ⋙ F ⟶ Q₁ ⋙ G) where
+  toFun H := eqToHom (congrArg (· ⋙ F) H.2.1.symm) ≫
+    Functor.whiskerLeft H.1 (natTrans F G) ≫ eqToHom (congrArg (· ⋙ G) H.2.2)
+  invFun θ := ⟨liftFunctor F G Q₀ Q₁ θ, rfl, rfl⟩
+  left_inv := by
+    rintro ⟨H, h₀, h₁⟩
+    subst h₀ h₁
+    have e : eqToHom (congrArg (· ⋙ F) (rfl : H ⋙ fst F G = H ⋙ fst F G).symm) ≫
+        Functor.whiskerLeft H (natTrans F G) ≫
+          eqToHom (congrArg (· ⋙ G) (rfl : H ⋙ snd F G = H ⋙ snd F G)) =
+        Functor.whiskerLeft H (natTrans F G) := by
+      ext x
+      simp only [NatTrans.comp_app, eqToHom_app]
+      exact (Category.id_comp _).trans (Category.comp_id _)
+    exact Subtype.ext (congrArg (liftFunctor F G _ _) e)
+  right_inv θ := by
+    ext x
+    simp only [NatTrans.comp_app, eqToHom_app, Functor.whiskerLeft_app]
+    exact (Category.id_comp _).trans (Category.comp_id _)
+
+@[simp]
+lemma liftEquiv_symm_apply_coe (F : C₀ ⥤ D) (G : C₁ ⥤ D) (Q₀ : X ⥤ C₀) (Q₁ : X ⥤ C₁)
+    (θ : Q₀ ⋙ F ⟶ Q₁ ⋙ G) : ((liftEquiv F G Q₀ Q₁).symm θ).1 = liftFunctor F G Q₀ Q₁ θ :=
+  rfl
+
+lemma liftEquiv_apply_app (F : C₀ ⥤ D) (G : C₁ ⥤ D) (Q₀ : X ⥤ C₀) (Q₁ : X ⥤ C₁)
+    (H : {H : X ⥤ Comma F G // H ⋙ fst F G = Q₀ ∧ H ⋙ snd F G = Q₁}) (x : X) :
+    (liftEquiv F G Q₀ Q₁ H).app x =
+      eqToHom (congrArg F.obj (Functor.congr_obj H.2.1 x).symm) ≫ (H.1.obj x).hom ≫
+        eqToHom (congrArg G.obj (Functor.congr_obj H.2.2 x)) := by
+  simp only [liftEquiv, Equiv.coe_fn_mk, NatTrans.comp_app, eqToHom_app, Functor.whiskerLeft_app]
+  rfl
+
 end Comma
 
 end CategoryTheory

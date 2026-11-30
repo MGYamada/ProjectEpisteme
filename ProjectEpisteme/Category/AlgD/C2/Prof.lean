@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Functor.KanExtension.Dense
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
 public import Mathlib.CategoryTheory.Limits.Types.Colimits
 public import Mathlib.CategoryTheory.Profunctor.Basic
+public import ProjectEpisteme.Category.Basic.Comma
 
 /-!
 # alg-d, Chapter 2: ココンマ圏とprofunctor (Cocomma categories and profunctors)
@@ -20,8 +21,8 @@ Source: alg-d, 「全ての概念はKan拡張である」, Chapter 2, `profuncto
 SHA-256 `aa3a5613d08d63180c9baef015cad182d98400ff99a92306da084cd4e534fb48`,
 retrieved 2026-11-30. Ledger: `docs/ledger/algd/C2-PROF.md`.
 
-This module verifies the first batch of rows: §1 up to 命題 1, the definitions of §2 with the unit
-laws, and §3 up to 命題 5. The other rows are listed in the ledger.
+This module verifies §1 (命題 1 and 定理 2), the definitions of §2 with the unit laws, and §3–§4
+except 命題 3, R07, 補題 10, R09 and 命題 11, which are listed in the ledger.
 
 ## Conventions
 
@@ -34,6 +35,10 @@ laws, and §3 up to 命題 5. The other rows are listed in the ledger.
 * A profunctor `P : C ⇸ D` is mathlib's `Profunctor.{u} C D = C ⥤ Dᵒᵖ ⥤ Type u`, so
   `P(d, c) = (P.obj c).obj (op d)`. The Yoneda embedding `y` is `yoneda`, which is mathlib's
   identity profunctor `Profunctor.id`.
+* `Φ⟨F, G⟩` is formalized as `Hom_C(G−, F□) = G^* ∘ F` (`phiHom`), which is isomorphic to the
+  source's `(G†y) ∘ F` (`phiObj_iso`), so that `Φ(H)` acts by `f ↦ Hf`.
+* `Ψ` and `Λ` are related by an explicit natural bijection (`psiHomEquiv`), and `Ψ(H)` is the map it
+  induces.
 -/
 
 @[expose] public section
@@ -181,6 +186,80 @@ def commaFunctor : Cospan A B ⥤ Span A B where
     exact Cat.Hom.ext (commaMap_comp H H')
 
 end CommaFunctor
+
+section Cocomma
+
+variable {A B : Cat.{u, u}}
+
+/-- `Hom_{Span}(⟨F, G⟩, ↓⟨R₀, R₁⟩) ≅ Hom(R₁G, R₀F)`, by the strict universal property of the comma
+category `R₁ ↓ R₀`. -/
+def spanCommaHomEquiv (x : Span A B) (z : Cospan A B) :
+    (x ⟶ (commaFunctor A B).obj z) ≃
+      (x.snd.toFunctor ⋙ z.inr.toFunctor ⟶ x.fst.toFunctor ⋙ z.inl.toFunctor) :=
+  (spanHomEquiv x _).trans <|
+    (Equiv.subtypeEquiv (Cat.Hom.equivFunctor _ _) (fun h ↦ by
+      constructor
+      · rintro ⟨h₁, h₂⟩
+        exact ⟨congrArg Cat.Hom.toFunctor h₂, congrArg Cat.Hom.toFunctor h₁⟩
+      · rintro ⟨h₁, h₂⟩
+        exact ⟨Cat.Hom.ext h₂, Cat.Hom.ext h₁⟩)).trans
+      (Comma.liftEquiv _ _ _ _)
+
+lemma spanCommaHomEquiv_app (x : Span A B) (z : Cospan A B) (m : x ⟶ (commaFunctor A B).obj z)
+    (c : x.pt) :
+    (spanCommaHomEquiv x z m).app c =
+      eqToHom (congrArg z.inr.toFunctor.obj
+          (Functor.congr_obj (congrArg Cat.Hom.toFunctor (m.w ⟨.right⟩)) c).symm) ≫
+        (m.hom.toFunctor.obj c).hom ≫
+          eqToHom (congrArg z.inl.toFunctor.obj
+            (Functor.congr_obj (congrArg Cat.Hom.toFunctor (m.w ⟨.left⟩)) c)) :=
+  Comma.liftEquiv_apply_app _ _ _ _ _ c
+
+lemma eqToHom_conj_conj_heq {D : Type*} [Category D] {U V W X Y Z : D} (a : U = V) (b : V = W)
+    (f : W ⟶ X) (c : X = Y) (d : Y = Z) :
+    eqToHom a ≫ (eqToHom b ≫ f ≫ eqToHom c) ≫ eqToHom d ≍ f := by
+  subst a b c d
+  simp
+
+variable {L : Span A B ⥤ Cospan A B} (adj : L ⊣ commaFunctor A B)
+
+/-- `ALGD-C2-PROF-D04` (prose, p.3).
+For a left adjoint `↑` of `↓` with unit `η` and a span `A ←F C →G B` with
+`↑⟨F, G⟩ = (A →Q₀ F↑G ←Q₁ B)`, `κ̄ : Q₁G ⇒ Q₀F` is the transformation of the comma category
+`Q₁ ↓ Q₀` composed with `η⟨F,G⟩ : C → Q₁ ↓ Q₀`. -/
+def kappaBar (x : Span A B) :
+    x.snd.toFunctor ⋙ (L.obj x).inr.toFunctor ⟶ x.fst.toFunctor ⋙ (L.obj x).inl.toFunctor :=
+  spanCommaHomEquiv x (L.obj x) (adj.unit.app x)
+
+/-- `H ↦ Hκ̄`, for a morphism `H : ↑⟨F, G⟩ → ⟨R₀, R₁⟩` of cospans. -/
+def cocommaMap (x : Span A B) (z : Cospan A B) (H : L.obj x ⟶ z) :
+    x.snd.toFunctor ⋙ z.inr.toFunctor ⟶ x.fst.toFunctor ⋙ z.inl.toFunctor :=
+  eqToHom (congrArg (x.snd.toFunctor ⋙ ·) (inr_comp_hom H).symm) ≫
+    Functor.whiskerRight (kappaBar adj x) H.hom.toFunctor ≫
+      eqToHom (congrArg (x.fst.toFunctor ⋙ ·) (inl_comp_hom H))
+
+lemma cocommaMap_eq (x : Span A B) (z : Cospan A B) (H : L.obj x ⟶ z) :
+    cocommaMap adj x z H = spanCommaHomEquiv x z (adj.homEquiv x z H) := by
+  rw [Adjunction.homEquiv_unit]
+  ext c
+  simp only [cocommaMap, kappaBar, NatTrans.comp_app, eqToHom_app, Functor.whiskerRight_app]
+  rw [spanCommaHomEquiv_app, spanCommaHomEquiv_app, Functor.map_comp]
+  erw [Functor.map_comp, eqToHom_map, eqToHom_map, commaMap_obj_hom]
+  exact eq_of_heq ((eqToHom_conj_conj_heq _ _ _ _ _).trans (eqToHom_conj_conj_heq _ _ _ _ _).symm)
+
+/-- `ALGD-C2-PROF-02` (定理 2, p.3–6).
+If `↓` has a left adjoint `↑`, then `⟨F↑G, Q₀, Q₁, κ̄⟩` is a cocomma category: for a category `X`,
+`R₀ : A → X`, `R₁ : B → X` and `β : R₁G ⇒ R₀F` there is a unique `H : F↑G → X` with `HQ₀ = R₀`,
+`HQ₁ = R₁` (a morphism of cospans `↑⟨F, G⟩ → ⟨R₀, R₁⟩`) and `Hκ̄ = β`. -/
+theorem cocomma_universal (x : Span A B) (z : Cospan A B)
+    (β : x.snd.toFunctor ⋙ z.inr.toFunctor ⟶ x.fst.toFunctor ⋙ z.inl.toFunctor) :
+    ∃! H : L.obj x ⟶ z, cocommaMap adj x z H = β := by
+  have : cocommaMap adj x z = (adj.homEquiv x z).trans (spanCommaHomEquiv x z) :=
+    funext (cocommaMap_eq adj x z)
+  rw [this]
+  exact Equiv.bijective _ |>.existsUnique β
+
+end Cocomma
 
 /-! ## §2 Profunctors -/
 
@@ -489,6 +568,602 @@ def sigmaFunctor : Profunctor.{u} A B ⥤ Cospan A B where
 
 end Sigma
 
+/-! ## §3 (cont.) `Φ` as a functor and the adjunction `Σ ⊣ Φ` -/
+
+section CollageLift
+
+variable {A B C : Type u} [SmallCategory A] [SmallCategory B] [SmallCategory C]
+  (P : Profunctor.{u} A B)
+
+/-- The functor `C^P → C` given by `F : A → C`, `G : B → C` and `θ : P ⇒ Hom_C(G−, F□)`:
+`F` on `A`, `G` on `B` and `θ` on `P(b, a)` (the functor `H` in the proof of 命題 6). -/
+def collageLift (F : A ⥤ C) (G : B ⥤ C) (θ : P ⟶ F ⋙ G.toProfunctorRev) : Collage P ⥤ C where
+  obj X := match X with
+    | .inl a => F.obj a
+    | .inr b => G.obj b
+  map {X Y} f := match X, Y, f with
+    | .inl _, .inl _, f => F.map f
+    | .inl _, .inr _, f => PEmpty.elim f
+    | .inr _, .inl _, f => (θ.app _).app _ f
+    | .inr _, .inr _, f => G.map f
+  map_id X := by
+    rcases X with a | b
+    · exact F.map_id a
+    · exact G.map_id b
+  map_comp {X Y Z} f g := by
+    rcases X with a | b <;> rcases Y with a₁ | b₁ <;> rcases Z with a₂ | b₂ <;>
+      try first
+      | exact PEmpty.elim f
+      | exact PEmpty.elim g
+      | exact F.map_comp (X := a) f g
+      | exact G.map_comp (X := b) f g
+    · exact ConcreteCategory.congr_hom (congr_app (θ.naturality g) _) f
+    · exact NatTrans.naturality_apply (θ.app a₂) f.op g
+
+/-- The collage's universal property: functors `H : C^P → C` with `H F^P = F` and `H G^P = G`
+correspond to natural transformations `P ⇒ Hom_C(G−, F□)`. -/
+def collageLiftEquiv (F : A ⥤ C) (G : B ⥤ C) :
+    {H : Collage P ⥤ C // collageInl P ⋙ H = F ∧ collageInr P ⋙ H = G} ≃
+      (P ⟶ F ⋙ G.toProfunctorRev) where
+  toFun H :=
+    { app := fun a ↦
+        { app := fun b ↦ ↾ fun x ↦ eqToHom (Functor.congr_obj H.2.2 b.unop).symm ≫
+            H.1.map (show (collageInr P).obj b.unop ⟶ (collageInl P).obj a from x) ≫
+            eqToHom (Functor.congr_obj H.2.1 a)
+          naturality := fun b b' h ↦ by
+            ext x
+            change eqToHom _ ≫ H.1.map ((collageInr P).map h.unop ≫
+                (show (collageInr P).obj b.unop ⟶ (collageInl P).obj a from x)) ≫ eqToHom _ =
+              G.map h.unop ≫ eqToHom _ ≫
+                H.1.map (show (collageInr P).obj b.unop ⟶ (collageInl P).obj a from x) ≫
+                eqToHom _
+            rw [Functor.congr_hom H.2.2.symm h.unop]
+            simp only [Functor.comp_map, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+              Category.id_comp]
+            erw [H.1.map_comp, Category.assoc] }
+      naturality := fun a a' g ↦ by
+        ext b x
+        change eqToHom _ ≫ H.1.map
+            ((show (collageInr P).obj b.unop ⟶ (collageInl P).obj a from x) ≫
+              (collageInl P).map g) ≫ eqToHom _ =
+          (eqToHom _ ≫
+            H.1.map (show (collageInr P).obj b.unop ⟶ (collageInl P).obj a from x) ≫
+            eqToHom _) ≫ F.map g
+        rw [Functor.congr_hom H.2.1.symm g]
+        simp only [Functor.comp_map, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+          Category.id_comp]
+        erw [H.1.map_comp, Category.assoc] }
+  invFun θ := ⟨collageLift P F G θ, rfl, rfl⟩
+  left_inv := by
+    rintro ⟨H, h₁, h₂⟩
+    subst h₁ h₂
+    refine Subtype.ext (CategoryTheory.Functor.ext (fun X ↦ by rcases X with a | b <;> rfl)
+      (fun X Y f ↦ ?_))
+    rcases X with a | b <;> rcases Y with a' | b'
+    · erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]; rfl
+    · exact PEmpty.elim f
+    · change 𝟙 _ ≫ H.map f ≫ 𝟙 _ = eqToHom rfl ≫ H.map f ≫ eqToHom rfl
+      simp only [eqToHom_refl]
+    · erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]; rfl
+  right_inv θ := by
+    ext a b x
+    change 𝟙 _ ≫ (θ.app a).app b x ≫ 𝟙 _ = (θ.app a).app b x
+    rw [Category.id_comp]
+    exact Category.comp_id _
+
+end CollageLift
+
+section PhiFunctor
+
+variable {A B : Cat.{u, u}}
+
+/-- `Φ⟨F, G⟩` in the form `Hom_C(G−, F□) = G^* ∘ F`, isomorphic to `(G†y) ∘ F` by R05. -/
+abbrev phiHom (s : Cospan A B) : Profunctor.{u} A B :=
+  s.inl.toFunctor ⋙ s.inr.toFunctor.toProfunctorRev
+
+/-- `Φ(H) : Hom_C(G−, F□) ⇒ Hom_D(L−, K□)`, `f ↦ H f`, for a morphism `H` of cospans. -/
+def phiHomMap {s t : Cospan A B} (H : s ⟶ t) : phiHom s ⟶ phiHom t where
+  app a :=
+    { app := fun b ↦ ↾ fun f ↦ eqToHom (Functor.congr_obj (inr_comp_hom H) b.unop).symm ≫
+        H.hom.toFunctor.map f ≫ eqToHom (Functor.congr_obj (inl_comp_hom H) a)
+      naturality := fun b b' h ↦ by
+        ext f
+        change eqToHom _ ≫ H.hom.toFunctor.map (s.inr.toFunctor.map h.unop ≫ f) ≫ eqToHom _ =
+          t.inr.toFunctor.map h.unop ≫ eqToHom _ ≫ H.hom.toFunctor.map f ≫ eqToHom _
+        rw [Functor.congr_hom (inr_comp_hom H).symm h.unop]
+        simp only [Functor.comp_map, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+          Category.id_comp]
+        erw [H.hom.toFunctor.map_comp, Category.assoc] }
+  naturality a a' g := by
+    ext b f
+    change eqToHom _ ≫ H.hom.toFunctor.map (f ≫ s.inl.toFunctor.map g) ≫ eqToHom _ =
+      (eqToHom _ ≫ H.hom.toFunctor.map f ≫ eqToHom _) ≫ t.inl.toFunctor.map g
+    rw [Functor.congr_hom (inl_comp_hom H).symm g]
+    simp only [Functor.comp_map, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+      Category.id_comp]
+    erw [H.hom.toFunctor.map_comp, Category.assoc]
+
+lemma phiHomMap_id (s : Cospan A B) : phiHomMap (𝟙 s) = 𝟙 (phiHom s) := by
+  ext a b f
+  change eqToHom _ ≫ (𝟙 s : s ⟶ s).hom.toFunctor.map f ≫ eqToHom _ = f
+  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+  rfl
+
+lemma phiHomMap_comp {r s t : Cospan A B} (H : r ⟶ s) (H' : s ⟶ t) :
+    phiHomMap (H ≫ H') = phiHomMap H ≫ phiHomMap H' := by
+  ext a b f
+  change _ = eqToHom _ ≫ H'.hom.toFunctor.map
+    (eqToHom _ ≫ H.hom.toFunctor.map f ≫ eqToHom _) ≫ eqToHom _
+  rw [H'.hom.toFunctor.map_comp, H'.hom.toFunctor.map_comp]
+  erw [eqToHom_map, eqToHom_map]
+  simp only [Category.assoc]
+  erw [eqToHom_trans_assoc, eqToHom_trans]
+  rfl
+
+variable (A B) in
+/-- `ALGD-C2-PROF-04` (命題 4, p.8–10).
+`Φ : Cospan(A, B) → Prof(A, B)` is a functor. Here `Φ⟨F, G⟩` is taken in the form
+`Hom_C(G−, F□)`, which is isomorphic to the source's `(G†y) ∘ F` (R05), and `Φ(H)` acts by
+`f ↦ H f`, as the source computes it in the proof of 命題 9. -/
+def phiFunctor : Cospan A B ⥤ Profunctor.{u} A B where
+  obj := phiHom
+  map := phiHomMap
+  map_id := phiHomMap_id
+  map_comp := phiHomMap_comp
+
+/-- `Hom_{Cospan(A, B)}(Σ(P), ⟨F, G⟩) ≅ Hom_{Prof(A, B)}(P, Φ⟨F, G⟩)`. -/
+def sigmaPhiHomEquiv (P : Profunctor.{u} A B) (s : Cospan A B) :
+    (sigmaObj P ⟶ s) ≃ (P ⟶ phiHom s) :=
+  (cospanHomEquiv _ _).trans <|
+    ((Equiv.subtypeEquiv (Functor.equivCatHom _ _).symm (fun h ↦ by
+      constructor
+      · rintro ⟨h₁, h₂⟩
+        exact ⟨congrArg Cat.Hom.toFunctor h₁, congrArg Cat.Hom.toFunctor h₂⟩
+      · rintro ⟨h₁, h₂⟩
+        exact ⟨Cat.Hom.ext h₁, Cat.Hom.ext h₂⟩))).trans
+      (collageLiftEquiv P s.inl.toFunctor s.inr.toFunctor)
+
+variable (A B) in
+/-- The adjunction `Σ ⊣ Φ`. -/
+def sigmaPhiAdj : sigmaFunctor A B ⊣ phiFunctor A B :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := sigmaPhiHomEquiv
+      homEquiv_naturality_left_symm := fun {P P' s} θ g ↦ by
+        apply (cospanHomEquiv _ _).injective
+        ext1
+        refine Cat.Hom.ext (CategoryTheory.Functor.ext (fun X ↦ by rcases X with a | b <;> rfl)
+          (fun X Y f ↦ ?_))
+        rcases X with a | b <;> rcases Y with a' | b' <;>
+          first
+          | exact PEmpty.elim f
+          | (erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]; rfl)
+      homEquiv_naturality_right := fun {P s s'} H H' ↦ by
+        ext a b x
+        change _ = eqToHom _ ≫ H'.hom.toFunctor.map
+          (eqToHom _ ≫ H.hom.toFunctor.map
+            (show (collageInr P).obj b.unop ⟶ (collageInl P).obj a from x) ≫ eqToHom _) ≫
+          eqToHom _
+        rw [H'.hom.toFunctor.map_comp, H'.hom.toFunctor.map_comp]
+        erw [eqToHom_map, eqToHom_map]
+        simp only [Category.assoc]
+        erw [eqToHom_trans_assoc, eqToHom_trans]
+        rfl }
+
+/-- `P ≅ Φ(Σ(P))`: `Hom_{C^P}(G^P b, F^P a) = P(b, a)`. -/
+@[simps]
+def sigmaUnitIso (P : Profunctor.{u} A B) : P ≅ phiHom (sigmaObj P) where
+  hom := { app := fun a ↦ { app := fun b ↦ ↾ fun x ↦ x } }
+  inv := { app := fun a ↦ { app := fun b ↦ ↾ fun x ↦ x } }
+
+lemma sigmaPhiAdj_unit_app (P : Profunctor.{u} A B) :
+    (sigmaPhiAdj A B).unit.app P = (sigmaUnitIso P).hom := by
+  ext a b x
+  show eqToHom _ ≫ _ ≫ eqToHom _ = _
+  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+  rfl
+
+instance : IsIso (sigmaPhiAdj A B).unit := by
+  have : ∀ P, IsIso ((sigmaPhiAdj A B).unit.app P) := fun P ↦ by
+    rw [sigmaPhiAdj_unit_app]
+    exact Iso.isIso_hom (sigmaUnitIso P)
+  exact NatIso.isIso_of_isIso_app _
+
+variable (A B) in
+/-- `ALGD-C2-PROF-06` (命題 6, p.12–15).
+`Σ ⊣ Φ : Prof(A, B) → Cospan(A, B)`, and the unit `η : id ⇒ ΦΣ` is invertible, so
+`Φ ∘ Σ ≅ id`. The hom bijection sends a cospan morphism `H : Σ(P) → ⟨F, G⟩` to
+`P(b, a) ∋ x ↦ H(x) ∈ Hom_C(Gb, Fa)`, and conversely `θ` to the functor `C^P → C` that is `F` on
+`A`, `G` on `B` and `θ` on `P` (`collageLiftEquiv`). The unit is the identity of
+`P(b, a) = Hom_{C^P}(b, a)`. -/
+theorem sigma_phi_adjunction :
+    IsIso (sigmaPhiAdj A B).unit ∧
+      Nonempty (sigmaFunctor A B ⋙ phiFunctor A B ≅ 𝟭 (Profunctor.{u} A B)) :=
+  ⟨inferInstance, ⟨(asIso (sigmaPhiAdj A B).unit).symm⟩⟩
+
+variable (A B) in
+/-- `ALGD-C2-PROF-R06` (prose, p.15).
+Since the unit of `Σ ⊣ Φ` is invertible, `Σ : Prof(A, B) → Cospan(A, B)` is fully faithful. -/
+def sigmaFullyFaithful : (sigmaFunctor A B).FullyFaithful :=
+  (sigmaPhiAdj A B).fullyFaithfulLOfIsIsoUnit
+
+instance : (sigmaFunctor A B).Full := (sigmaFullyFaithful A B).full
+
+instance : (sigmaFunctor A B).Faithful := (sigmaFullyFaithful A B).faithful
+
+end PhiFunctor
+
+
+/-! ## §4 `Λ`, `Ψ` and the adjunction `↑ ⊣ ↓` -/
+
+section Lambda
+
+variable {A B : Cat.{u, u}}
+
+variable (A B) in
+/-- `ALGD-C2-PROF-D13` (prose, p.17–18).
+`Λ := ↓ ∘ Σ : Prof(A, B) → Span(A, B)`; `Λ(P) = (A ←F_P C_P →G_P B)` with `C_P = G^P ↓ F^P`. -/
+abbrev lambdaFunctor : Profunctor.{u} A B ⥤ Span A B :=
+  sigmaFunctor A B ⋙ commaFunctor A B
+
+/-- `C_P = G^P ↓ F^P`. -/
+abbrev CP (P : Profunctor.{u} A B) : Type u := Comma (collageInr P) (collageInl P)
+
+/-- `ALGD-C2-PROF-R08` (prose, p.18), in corrected form.
+`C_P` has objects `⟨b, a, f⟩` with `f ∈ P(b, a)`, and a morphism `⟨b, a, f⟩ → ⟨b', a', f'⟩` is a
+pair `⟨h : b → b', g : a → a'⟩` with `P(id_b, g)(f) = P(h, id_{a'})(f')`. The source writes
+`h : b' → b` and `P(h, g)(f) = f'`, which describes the category of elements of
+`P : B^op × A → Set` instead. -/
+def cpHomEquiv {P : Profunctor.{u} A B} (X Y : CP P) :
+    (X ⟶ Y) ≃ {p : (X.left ⟶ Y.left) × (X.right ⟶ Y.right) //
+      (P.map p.2).app (op X.left) X.hom = (P.obj Y.right).map p.1.op Y.hom} where
+  toFun f := ⟨(f.left, f.right), f.w.symm⟩
+  invFun p := ⟨p.1.1, p.1.2, p.2.symm⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Transformations `P ⇒ Q` correspond to transformations `G^P P₀ ⇒ F^Q P₁` on `C_P`. -/
+def cpNatTransEquiv (P Q : Profunctor.{u} A B) :
+    (P ⟶ Q) ≃ (Comma.fst (collageInr P) (collageInl P) ⋙ collageInr Q ⟶
+      Comma.snd (collageInr P) (collageInl P) ⋙ collageInl Q) where
+  toFun θ :=
+    { app := fun X ↦ (θ.app X.right).app (op X.left) X.hom
+      naturality := fun X Y f ↦ by
+        change (Q.obj Y.right).map f.left.op ((θ.app Y.right).app _ Y.hom) =
+          (Q.map f.right).app _ ((θ.app X.right).app _ X.hom)
+        exact (NatTrans.naturality_apply (θ.app Y.right) f.left.op Y.hom).symm.trans
+          ((congrArg (fun x ↦ (θ.app Y.right).app (op X.left) x) f.w).trans
+            (ConcreteCategory.congr_hom (congr_app (θ.naturality f.right) _) X.hom)) }
+  invFun ν :=
+    { app := fun a ↦
+        { app := fun b ↦ ↾ fun x ↦ ν.app ⟨b.unop, a, x⟩
+          naturality := fun b b' h ↦ by
+            ext x
+            have := ν.naturality (X := ⟨b'.unop, a, (P.obj a).map h x⟩) (Y := ⟨b.unop, a, x⟩)
+              ⟨h.unop, 𝟙 a, by
+                change (P.obj a).map h.unop.op x = (P.map (𝟙 a)).app _ ((P.obj a).map h x)
+                rw [P.map_id]
+                rfl⟩
+            change _ = (Q.map (𝟙 a)).app _ _ at this
+            rw [Q.map_id] at this
+            exact this.symm }
+      naturality := fun a a' g ↦ by
+        ext b x
+        have := ν.naturality (X := ⟨b.unop, a, x⟩) (Y := ⟨b.unop, a', (P.map g).app b x⟩)
+          ⟨𝟙 _, g, by
+            change (P.obj a').map (𝟙 b.unop).op ((P.map g).app b x) = (P.map g).app b x
+            rw [op_id, (P.obj a').map_id]
+            rfl⟩
+        exact (ConcreteCategory.congr_hom ((Q.obj a').map_id _) _).symm.trans this }
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- `Hom_{Prof}(P, Q) ≅ Hom_{Span}(Λ(P), Λ(Q))`. -/
+def lambdaHomEquiv (P Q : Profunctor.{u} A B) :
+    (P ⟶ Q) ≃ ((lambdaFunctor A B).obj P ⟶ (lambdaFunctor A B).obj Q) :=
+  (cpNatTransEquiv P Q).trans <|
+    (Comma.liftEquiv _ _ _ _).symm.trans <|
+      (Equiv.subtypeEquiv (Functor.equivCatHom _ _) (fun H ↦ by
+        constructor
+        · rintro ⟨h₁, h₂⟩
+          exact ⟨Cat.Hom.ext h₂, Cat.Hom.ext h₁⟩
+        · rintro ⟨h₁, h₂⟩
+          exact ⟨congrArg Cat.Hom.toFunctor h₂, congrArg Cat.Hom.toFunctor h₁⟩)).trans
+        (spanHomEquiv ((lambdaFunctor A B).obj P) ((lambdaFunctor A B).obj Q)).symm
+
+lemma lambdaHomEquiv_apply {P Q : Profunctor.{u} A B} (θ : P ⟶ Q) :
+    lambdaHomEquiv P Q θ = (lambdaFunctor A B).map θ := by
+  apply (spanHomEquiv _ _).injective
+  ext1
+  refine Cat.Hom.ext (CategoryTheory.Functor.ext (fun X ↦ ?_) (fun X Y f ↦ ?_))
+  · refine congrArg (Comma.mk X.left X.right) ?_
+    show _ = eqToHom _ ≫ _ ≫ eqToHom _
+    erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+    rfl
+  · refine Comma.hom_ext _ _ ?_ ?_
+    · erw [Comma.comp_left, Comma.comp_left]
+      erw [Comma.eqToHom_left, Comma.eqToHom_left]
+      dsimp [commaMap]
+      erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+      rfl
+    · erw [Comma.comp_right, Comma.comp_right]
+      erw [Comma.eqToHom_right, Comma.eqToHom_right]
+      dsimp [commaMap]
+      erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+      rfl
+
+variable (A B) in
+/-- `ALGD-C2-PROF-08` (命題 8, p.18–20).
+`Λ : Prof(A, B) → Span(A, B)` is fully faithful. A span morphism `Λ(P) → Λ(Q)` is a functor
+`C_P → C_Q` over `A` and `B`, hence a transformation assigning to `⟨b, a, f⟩` an element of
+`Q(b, a)` (`Comma.liftEquiv`), hence a transformation `P ⇒ Q` (`cpNatTransEquiv`). -/
+def lambdaFullyFaithful : (lambdaFunctor A B).FullyFaithful where
+  preimage {P Q} f := (lambdaHomEquiv P Q).symm f
+  map_preimage {P Q} f := by rw [← lambdaHomEquiv_apply, Equiv.apply_symm_apply]
+  preimage_map {P Q} θ := by rw [← lambdaHomEquiv_apply, Equiv.symm_apply_apply]
+
+instance : (lambdaFunctor A B).Full := (lambdaFullyFaithful A B).full
+
+instance : (lambdaFunctor A B).Faithful := (lambdaFullyFaithful A B).faithful
+
+end Lambda
+
+section PhiLambda
+
+variable {A B : Cat.{u, u}}
+
+/-- `C_{Φ⟨F,G⟩} → G ↓ F`, `⟨b, a, f⟩ ↦ ⟨b, a, f⟩`. -/
+def cpPhiToComma (s : Cospan A B) : CP (phiHom s) ⥤ Comma s.inr.toFunctor s.inl.toFunctor :=
+  Comma.liftFunctor _ _ (Comma.fst _ _) (Comma.snd _ _)
+    { app := fun X ↦ X.hom
+      naturality := fun _ _ f ↦ f.w }
+
+/-- `G ↓ F → C_{Φ⟨F,G⟩}`, `⟨b, a, f⟩ ↦ ⟨b, a, f⟩`. -/
+def commaToCpPhi (s : Cospan A B) : Comma s.inr.toFunctor s.inl.toFunctor ⥤ CP (phiHom s) :=
+  Comma.liftFunctor _ _ (Comma.fst _ _) (Comma.snd _ _)
+    { app := fun X ↦ X.hom
+      naturality := fun _ _ f ↦ f.w }
+
+/-- `Λ(Φ⟨F, G⟩) ≅ ↓⟨F, G⟩`: `C_{Φ⟨F,G⟩}` and `G ↓ F` are isomorphic over `A` and `B`. -/
+def phiLambdaIsoApp (s : Cospan A B) :
+    (lambdaFunctor A B).obj (phiHom s) ≅ (commaFunctor A B).obj s :=
+  Cone.ext
+    { hom := (cpPhiToComma s).toCatHom
+      inv := (commaToCpPhi s).toCatHom
+      hom_inv_id := rfl
+      inv_hom_id := rfl }
+    (by rintro ⟨⟨⟩⟩ <;> rfl)
+
+variable (A B) in
+/-- `ALGD-C2-PROF-09` (命題 9, p.20–21).
+`Λ ∘ Φ ≅ ↓`: since `Φ⟨F, G⟩ ≅ Hom_C(G−, F−)`, `C_{Φ⟨F,G⟩} ≅ G ↓ F` (`phiLambdaIsoApp`), and under
+this isomorphism `Λ(Φ(H))` is the functor given by `H : Hom_C(Gb, Fa) → Hom_D(Lb, Ka)`. -/
+def phiLambdaIso : phiFunctor A B ⋙ lambdaFunctor A B ≅ commaFunctor A B :=
+  NatIso.ofComponents phiLambdaIsoApp (fun {s t} H ↦ by
+    apply (spanHomEquiv _ _).injective
+    ext1
+    refine Cat.Hom.ext (CategoryTheory.Functor.ext (fun X ↦ ?_) (fun X Y f ↦ ?_))
+    · refine congrArg (Comma.mk X.left X.right) ?_
+      show eqToHom _ ≫ _ ≫ eqToHom _ = _
+      erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+      rfl
+    · refine Comma.hom_ext _ _ ?_ ?_
+      · erw [Comma.comp_left, Comma.comp_left]
+        erw [Comma.eqToHom_left, Comma.eqToHom_left]
+        dsimp [commaMap]
+        erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+        rfl
+      · erw [Comma.comp_right, Comma.comp_right]
+        erw [Comma.eqToHom_right, Comma.eqToHom_right]
+        dsimp [commaMap]
+        erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+        rfl)
+
+end PhiLambda
+
+section Psi
+
+variable {A B : Cat.{u, u}}
+
+/-- `ALGD-C2-PROF-D12` (prose, p.15).
+For a span `A ←F C →G B`, `Ψ⟨F, G⟩ := F†(yG) : A ⇸ B`. -/
+def psiObj (t : Span A B) : Profunctor.{u} A B :=
+  t.fst.toFunctor.leftKanExtension (t.snd.toFunctor ⋙ yoneda)
+
+/-- Transformations `yG ⇒ PF` correspond to transformations `G^P G ⇒ F^P F` (Yoneda). -/
+def yonedaCollageEquiv {C : Type u} [SmallCategory C] (F : C ⥤ A) (G : C ⥤ B)
+    (P : Profunctor.{u} A B) :
+    (G ⋙ yoneda ⟶ F ⋙ P) ≃ (G ⋙ collageInr P ⟶ F ⋙ collageInl P) where
+  toFun θ :=
+    { app := fun c ↦ yonedaEquiv (θ.app c)
+      naturality := fun c c' f ↦
+        (yonedaEquiv_naturality (θ.app c') (G.map f)).trans
+          ((congrArg yonedaEquiv (θ.naturality f)).trans (yonedaEquiv_comp _ _)) }
+  invFun ν :=
+    { app := fun c ↦ yonedaEquiv.symm (ν.app c)
+      naturality := fun c c' f ↦ yonedaEquiv.injective (by
+        change yonedaEquiv (yoneda.map (G.map f) ≫ yonedaEquiv.symm (ν.app c')) =
+          yonedaEquiv (yonedaEquiv.symm (ν.app c) ≫ P.map (F.map f))
+        rw [← yonedaEquiv_naturality, yonedaEquiv_comp]
+        erw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+        exact ν.naturality f) }
+  left_inv θ := by ext c : 2; exact Equiv.symm_apply_apply _ _
+  right_inv ν := by ext c; exact Equiv.apply_symm_apply _ _
+
+/-- `Hom_{Prof}(Ψ⟨F, G⟩, P) ≅ Hom_{Span}(⟨F, G⟩, Λ(P))`: by the universal property of `F†(yG)`,
+the Yoneda lemma and the strict universal property of `C_P = G^P ↓ F^P`. -/
+def psiHomEquiv (t : Span A B) (P : Profunctor.{u} A B) :
+    (psiObj t ⟶ P) ≃ (t ⟶ (lambdaFunctor A B).obj P) :=
+  (Functor.homEquivOfIsLeftKanExtension _ (t.fst.toFunctor.leftKanExtensionUnit _) P).trans <|
+    (yonedaCollageEquiv t.fst.toFunctor t.snd.toFunctor P).trans <|
+      (Comma.liftEquiv _ _ _ _).symm.trans <|
+        (Equiv.subtypeEquiv (Functor.equivCatHom _ _) (fun H ↦ by
+          constructor
+          · rintro ⟨h₁, h₂⟩
+            exact ⟨Cat.Hom.ext h₂, Cat.Hom.ext h₁⟩
+          · rintro ⟨h₁, h₂⟩
+            exact ⟨congrArg Cat.Hom.toFunctor h₂, congrArg Cat.Hom.toFunctor h₁⟩)).trans
+          (spanHomEquiv t ((lambdaFunctor A B).obj P)).symm
+
+lemma psiHomEquiv_hom (t : Span A B) (P : Profunctor.{u} A B) (h : psiObj t ⟶ P) :
+    (psiHomEquiv t P h).hom.toFunctor = Comma.liftFunctor _ _ t.snd.toFunctor t.fst.toFunctor
+      (yonedaCollageEquiv t.fst.toFunctor t.snd.toFunctor P
+        (t.fst.toFunctor.leftKanExtensionUnit _ ≫ Functor.whiskerLeft _ h)) :=
+  rfl
+
+lemma lambdaHomEquiv_hom (P Q : Profunctor.{u} A B) (θ : P ⟶ Q) :
+    (lambdaHomEquiv P Q θ).hom.toFunctor =
+      Comma.liftFunctor _ _ (Comma.fst _ _) (Comma.snd _ _) (cpNatTransEquiv P Q θ) :=
+  rfl
+
+lemma psiHomEquiv_naturality (t : Span A B) (P P' : Profunctor.{u} A B) (g : P ⟶ P')
+    (h : psiObj t ⟶ P) :
+    psiHomEquiv t P' (h ≫ g) = psiHomEquiv t P h ≫ (lambdaFunctor A B).map g := by
+  rw [← lambdaHomEquiv_apply]
+  apply (spanHomEquiv _ _).injective
+  ext1
+  refine Cat.Hom.ext ?_
+  change (psiHomEquiv t P' (h ≫ g)).hom.toFunctor =
+    (psiHomEquiv t P h).hom.toFunctor ⋙ (lambdaHomEquiv P P' g).hom.toFunctor
+  rw [psiHomEquiv_hom, psiHomEquiv_hom, lambdaHomEquiv_hom]
+  refine CategoryTheory.Functor.ext (fun c ↦ ?_) (fun c c' f ↦ ?_)
+  · refine congrArg (Comma.mk _ _) ?_
+    change yonedaEquiv _ = (g.app _).app _ (yonedaEquiv _)
+    rw [← yonedaEquiv_comp]
+    congr 1
+  · refine Comma.hom_ext _ _ ?_ ?_
+    · erw [Comma.comp_left, Comma.comp_left, Comma.eqToHom_left, Comma.eqToHom_left]
+      erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+      rfl
+    · erw [Comma.comp_right, Comma.comp_right, Comma.eqToHom_right, Comma.eqToHom_right]
+      erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+      rfl
+
+variable (A B) in
+/-- `ALGD-C2-PROF-07` (命題 7, p.15–17).
+`Ψ : Span(A, B) → Prof(A, B)`, `⟨F, G⟩ ↦ F†(yG)`, is a functor. `Ψ(H)` is the transformation
+induced by the universal property of the left Kan extension `F†(yG)`; here it is obtained through
+the natural bijection `psiHomEquiv`, which is built from that universal property. -/
+def psiFunctor : Span A B ⥤ Profunctor.{u} A B :=
+  Adjunction.leftAdjointOfEquiv (G := lambdaFunctor A B) psiHomEquiv
+    (fun t _ _ g h ↦ psiHomEquiv_naturality t _ _ g h)
+
+variable (A B) in
+/-- The adjunction `Ψ ⊣ Λ`. -/
+def psiLambdaAdj : psiFunctor A B ⊣ lambdaFunctor A B :=
+  Adjunction.adjunctionOfEquivLeft psiHomEquiv
+    (fun t _ _ g h ↦ psiHomEquiv_naturality t _ _ g h)
+
+variable (A B) in
+/-- `ALGD-C2-PROF-12` (命題 12, p.24–27).
+`Ψ ⊣ Λ : Span(A, B) → Prof(A, B)`, and the counit `ε : ΨΛ ⇒ id` is invertible, so
+`Ψ ∘ Λ ≅ id`. The counit is invertible because `Λ` is fully faithful (命題 8). -/
+theorem psi_lambda_adjunction :
+    IsIso (psiLambdaAdj A B).counit ∧
+      Nonempty (lambdaFunctor A B ⋙ psiFunctor A B ≅ 𝟭 (Profunctor.{u} A B)) :=
+  ⟨inferInstance, ⟨asIso (psiLambdaAdj A B).counit⟩⟩
+
+variable (A B) in
+/-- `ALGD-C2-PROF-D14` (prose, p.27).
+`↑ := Σ ∘ Ψ : Span(A, B) → Cospan(A, B)`. -/
+abbrev upFunctor : Span A B ⥤ Cospan A B := psiFunctor A B ⋙ sigmaFunctor A B
+
+variable (A B) in
+/-- `ALGD-C2-PROF-R10` (prose, p.27).
+`↑ ⊣ ↓`: composing `Ψ ⊣ Λ` and `Σ ⊣ Φ` gives `ΣΨ ⊣ ΛΦ`, and `ΛΦ ≅ ↓` (命題 9). -/
+def upDownAdj : upFunctor A B ⊣ commaFunctor A B :=
+  ((psiLambdaAdj A B).comp (sigmaPhiAdj A B)).ofNatIsoRight (phiLambdaIso A B)
+
+variable (A B) in
+/-- `ALGD-C2-PROF-13` (定理 13, p.27).
+The functor `↓ : Cospan(A, B) → Span(A, B)` has a left adjoint `↑`. -/
+theorem commaFunctor_isRightAdjoint : (commaFunctor A B).IsRightAdjoint :=
+  ⟨_, ⟨upDownAdj A B⟩⟩
+
+end Psi
+
+section Idempotent
+
+variable {A B : Cat.{u, u}}
+
+lemma upDownAdj_unit_app (x : Span A B) :
+    (upDownAdj A B).unit.app x =
+      ((psiLambdaAdj A B).unit.app x ≫ (lambdaFunctor A B).map
+        ((sigmaPhiAdj A B).unit.app ((psiFunctor A B).obj x))) ≫
+        (phiLambdaIso A B).hom.app ((upFunctor A B).obj x) := by
+  rw [← Adjunction.homEquiv_id, upDownAdj, Adjunction.homEquiv_ofNatIsoRight_apply,
+    Adjunction.homEquiv_id, Adjunction.comp_unit_app]
+
+variable (A B) in
+/-- `ALGD-C2-PROF-R11` (prose, p.28).
+Since `Λ` and `Σ` are fully faithful, `↑ ⊣ ↓` is idempotent: `↑η` is invertible (condition (1)
+of 「随伴関手」 定理 31). `↑η = ΣΨ(η^Ψ) ≫ ΣΨΛ(η^Σ Ψ) ≫ ↑(ΛΦ ≅ ↓)`, where `Ψη^Ψ` is invertible
+because the counit of `Ψ ⊣ Λ` is, and `η^Σ` is invertible. -/
+theorem upDown_idempotent (x : Span A B) :
+    IsIso ((upFunctor A B).map ((upDownAdj A B).unit.app x)) := by
+  have h₁ : IsIso ((psiFunctor A B).map ((psiLambdaAdj A B).unit.app x)) :=
+    isIso_of_comp_hom_eq_id ((psiLambdaAdj A B).counit.app _)
+      ((psiLambdaAdj A B).left_triangle_components x)
+  rw [upDownAdj_unit_app, Functor.map_comp, Functor.map_comp]
+  have h₂ : IsIso ((upFunctor A B).map ((psiLambdaAdj A B).unit.app x)) :=
+    Functor.map_isIso (sigmaFunctor A B) _
+  infer_instance
+
+end Idempotent
+
+section CommaCocomma
+
+variable {A B : Cat.{u, u}}
+
+variable (A B) in
+/-- `ALGD-C2-PROF-D15` (prose, p.28).
+`Comma(A, B) ⊂ Span(A, B)` is the full subcategory of the spans `x` with `↓(z) ≅ x` for some
+cospan `z`, and `Cocomma(A, B) ⊂ Cospan(A, B)` (`CocommaSub`) that of the cospans `x` with
+`↑(z) ≅ x` for some span `z`: the essential images of `↓` and `↑`. -/
+abbrev CommaSub : Type _ := (commaFunctor A B).EssImageSubcategory
+
+variable (A B) in
+/-- `Cocomma(A, B)`, the essential image of `↑`. -/
+abbrev CocommaSub : Type _ := (upFunctor A B).EssImageSubcategory
+
+/-- Equal properties give equivalent full subcategories. -/
+def fullSubcategoryCongr {C : Type*} [Category C] {P Q : ObjectProperty C} (h : P = Q) :
+    P.FullSubcategory ≌ Q.FullSubcategory :=
+  CategoryTheory.Equivalence.mk (ObjectProperty.ιOfLE h.le) (ObjectProperty.ιOfLE h.ge) (Iso.refl _) (Iso.refl _)
+
+lemma essImage_lambda_eq : (lambdaFunctor A B).essImage = (commaFunctor A B).essImage := by
+  funext x
+  apply propext
+  constructor
+  · rintro ⟨P, ⟨e⟩⟩
+    exact ⟨(sigmaFunctor A B).obj P, ⟨e⟩⟩
+  · rintro ⟨z, ⟨e⟩⟩
+    exact ⟨(phiFunctor A B).obj z, ⟨(phiLambdaIso A B).app z ≪≫ e⟩⟩
+
+lemma essImage_sigma_eq : (sigmaFunctor A B).essImage = (upFunctor A B).essImage := by
+  funext x
+  apply propext
+  constructor
+  · rintro ⟨P, ⟨e⟩⟩
+    exact ⟨(lambdaFunctor A B).obj P,
+      ⟨(sigmaFunctor A B).mapIso (asIso ((psiLambdaAdj A B).counit.app P)) ≪≫ e⟩⟩
+  · rintro ⟨y, ⟨e⟩⟩
+    exact ⟨(psiFunctor A B).obj y, ⟨e⟩⟩
+
+variable (A B) in
+/-- `ALGD-C2-PROF-R12` (prose, p.28).
+`Comma(A, B) ≃ Prof(A, B) ≃ Cocomma(A, B)`: `Λ` is fully faithful with the same essential image as
+`↓` (命題 9), and `Σ` is fully faithful with the same essential image as `↑ = ΣΨ` (the counit of
+`Ψ ⊣ Λ` is invertible). -/
+theorem comma_prof_cocomma :
+    Nonempty (CommaSub A B ≌ Profunctor.{u} A B) ∧
+      Nonempty (Profunctor.{u} A B ≌ CocommaSub A B) :=
+  ⟨⟨(fullSubcategoryCongr essImage_lambda_eq).symm.trans
+      (lambdaFunctor A B).toEssImage.asEquivalence.symm⟩,
+    ⟨(sigmaFunctor A B).toEssImage.asEquivalence.trans
+      (fullSubcategoryCongr essImage_sigma_eq)⟩⟩
+
+end CommaCocomma
+
 /-! ## Axiom audit
 
 Each verified declaration depends only on `propext`, `Classical.choice` and `Quot.sound`. The
@@ -559,6 +1234,69 @@ output is pinned with `#guard_msgs`, so `lake build` fails if it changes. -/
 
 /-- info: 'ProjectEpisteme.AlgD.Prof.sigmaFunctor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.sigmaFunctor
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.kappaBar' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.kappaBar
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.cocomma_universal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.cocomma_universal
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.phiFunctor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.phiFunctor
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.sigmaPhiAdj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.sigmaPhiAdj
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.sigma_phi_adjunction' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.sigma_phi_adjunction
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.sigmaFullyFaithful' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.sigmaFullyFaithful
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.lambdaFunctor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.lambdaFunctor
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.cpHomEquiv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.cpHomEquiv
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.lambdaFullyFaithful' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.lambdaFullyFaithful
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.phiLambdaIso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.phiLambdaIso
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.psiObj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.psiObj
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.psiFunctor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.psiFunctor
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.psiLambdaAdj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.psiLambdaAdj
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.psi_lambda_adjunction' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.psi_lambda_adjunction
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.upFunctor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.upFunctor
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.upDownAdj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.upDownAdj
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.commaFunctor_isRightAdjoint' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.commaFunctor_isRightAdjoint
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.upDown_idempotent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.upDown_idempotent
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.CommaSub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.CommaSub
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.CocommaSub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.CocommaSub
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.comma_prof_cocomma' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.comma_prof_cocomma
 
 end ProjectEpisteme.AlgD.Prof
 
