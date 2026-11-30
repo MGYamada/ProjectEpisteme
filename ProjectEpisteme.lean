@@ -1,6 +1,10 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
 public import ProjectEpisteme.Category
+public import ProjectEpisteme.Category.AlgD.C0.Construction
+public import ProjectEpisteme.Category.AlgD.C0.Duality
+public import ProjectEpisteme.Category.AlgD.C0.Equivalence
+public import ProjectEpisteme.Category.AlgD.C0.Universality
 public import ProjectEpisteme.Category.AlgD.C1.Adjoint
 public import ProjectEpisteme.Category.AlgD.C1.Comma
 public import ProjectEpisteme.Category.AlgD.C1.Limit
@@ -23,3 +27,5 @@ public import ProjectEpisteme.Category.AlgD.C2.SimplexTop
 public import ProjectEpisteme.Category.Basic.Comma
 public import ProjectEpisteme.Category.Basic.Elements
 public import ProjectEpisteme.Category.Basic.FunctorCategory
+public import ProjectEpisteme.Category.Basic.PointedTop
+public import ProjectEpisteme.Category.Basic.Subcategory
