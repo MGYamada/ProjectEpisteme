@@ -8,9 +8,10 @@ public import Mathlib.CategoryTheory.Category.Cat
 public import Mathlib.CategoryTheory.Comma.Basic
 public import Mathlib.CategoryTheory.Functor.Currying
 public import Mathlib.CategoryTheory.Functor.KanExtension.Dense
+public import Mathlib.CategoryTheory.GuitartExact.KanExtension
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
 public import Mathlib.CategoryTheory.Limits.Types.Colimits
-public import Mathlib.CategoryTheory.Profunctor.Basic
+public import Mathlib.CategoryTheory.Profunctor.Comp
 public import ProjectEpisteme.Category.Basic.Comma
 
 /-!
@@ -21,8 +22,8 @@ Source: alg-d, 「全ての概念はKan拡張である」, Chapter 2, `profuncto
 SHA-256 `aa3a5613d08d63180c9baef015cad182d98400ff99a92306da084cd4e534fb48`,
 retrieved 2026-11-30. Ledger: `docs/ledger/algd/C2-PROF.md`.
 
-This module verifies §1 (命題 1 and 定理 2), the definitions of §2 with the unit laws, and §3–§4
-except 命題 3, R07, 補題 10, R09 and 命題 11, which are listed in the ledger.
+This module verifies every row of the ledger: §1 (命題 1 and 定理 2), §2 with the coend formula
+(命題 3), and §3–§4 up to Comma(A, B) ≃ Prof(A, B) ≃ Cocomma(A, B).
 
 ## Conventions
 
@@ -49,7 +50,7 @@ namespace ProjectEpisteme.AlgD.Prof
 
 open CategoryTheory Limits Functor Opposite
 
-universe v u
+universe w v u u₁ u₂ u₃ u₄ v₁ v₂ v₃ v₄
 
 /-! ## §1 Spans, cospans and the comma functor -/
 
@@ -311,9 +312,174 @@ extension: `(y†P) ∘ y ≅ P` since `y` is fully faithful, and `y†y ≅ id`
 theorem profComp_id (P : Profunctor.{u} A B) :
     Nonempty (profComp Profunctor.id P ≅ P) ∧ Nonempty (profComp P Profunctor.id ≅ P) :=
   ⟨⟨(asIso (yoneda.leftKanExtensionUnit P)).symm⟩,
-    ⟨isoWhiskerLeft P (IsDense.leftKanExtensionIso yoneda) ≪≫ P.rightUnitor⟩⟩
+    ⟨isoWhiskerLeft P (IsDense.leftKanExtensionIso yoneda) ≪≫ Functor.rightUnitor P⟩⟩
 
 end Profunctors
+
+/-! ### The coend formula (命題 3)
+
+mathlib's `Profunctor.comp` is the coend composition `(X ◇ Q)(d) = ∫^c X(c, d) × Q(−, c)`. For
+`F : C → D` and `E : C ⇸ B`, `F^* ◇ E = ∫^c Hom(Fc, −) × E(c)` is a pointwise left Kan extension of
+`E` along `F` (`coendIsPointwise`). With `F = y` and `Hom(y(b), X) ≅ X(b)` this is 命題 3. -/
+
+section CoendFormula
+
+variable {C : Type u} [SmallCategory C] {D : Type u₁} [Category.{u} D]
+  {B : Type u₂} [Category.{v₂} B] (F : C ⥤ D) (E : C ⥤ Bᵒᵖ ⥤ Type u)
+
+/-- `d ↦ ∫^c Hom_D(Fc, d) × E(c)`, mathlib's coend composition `F^* ◇ E`. -/
+abbrev coendKan : D ⥤ Bᵒᵖ ⥤ Type u := Profunctor.comp F.toProfunctorRev E
+
+variable {F E} in
+/-- The class of `⟨c, x, e⟩` in `∫^c Hom_D(Fc, d) × E(c)(b)`. -/
+def coendMk {d : D} {b : Bᵒᵖ} (c : C) (x : F.obj c ⟶ d) (e : (E.obj c).obj b) :
+    ((coendKan F E).obj d).obj b :=
+  Types.coend.ι (F.toProfunctorRev.compDiagram E d b.unop) c (x, e)
+
+lemma coendMk_surjective {d : D} {b : Bᵒᵖ} (z : ((coendKan F E).obj d).obj b) :
+    ∃ (c : C) (x : F.obj c ⟶ d) (e : (E.obj c).obj b), coendMk c x e = z := by
+  obtain ⟨⟨c, x, e⟩, rfl⟩ := Quot.exists_rep z
+  exact ⟨c, x, e, rfl⟩
+
+lemma coendKan_obj_map_coendMk (d : D) {b b' : Bᵒᵖ} (g : b ⟶ b') (c : C) (x : F.obj c ⟶ d)
+    (e : (E.obj c).obj b) :
+    ((coendKan F E).obj d).map g (coendMk c x e) = coendMk c x ((E.obj c).map g e) := by
+  change coendMk c (x ≫ 𝟙 d) _ = _
+  rw [Category.comp_id]
+  rfl
+
+lemma coendKan_map_app_coendMk {d d' : D} (φ : d ⟶ d') (b : Bᵒᵖ) (c : C) (x : F.obj c ⟶ d)
+    (e : (E.obj c).obj b) :
+    ((coendKan F E).map φ).app b (coendMk c x e) = coendMk c (x ≫ φ) e := by
+  change coendMk c (x ≫ φ) ((E.obj c).map (𝟙 b) e) = _
+  rw [(E.obj c).map_id]
+  rfl
+
+lemma coendMk_eq {c c' : C} (f : c ⟶ c') {d : D} {b : Bᵒᵖ} (x : F.obj c' ⟶ d)
+    (e : (E.obj c).obj b) :
+    coendMk (F := F) (E := E) c (F.map f ≫ x) e = coendMk c' x ((E.map f).app b e) :=
+  ConcreteCategory.congr_hom (Types.coend.condition.{u, u, u}
+    (F := F.toProfunctorRev.compDiagram E d b.unop) f)
+    ((x, e) : (F.obj c' ⟶ d) × (E.obj c).obj b)
+
+/-- The unit `E(c) → ∫^{c'} Hom_D(Fc', Fc) × E(c')`, `e ↦ ⟨c, id_{Fc}, e⟩`. -/
+def coendUnit : E ⟶ F ⋙ coendKan F E where
+  app c :=
+    { app b := ↾ fun e ↦ coendMk c (𝟙 (F.obj c)) e
+      naturality b b' g := by
+        ext e
+        exact (coendKan_obj_map_coendMk F E _ g c _ e).symm }
+  naturality c c' f := by
+    ext b e
+    change coendMk c' (𝟙 _) ((E.map f).app b e) =
+      ((coendKan F E).map (F.map f)).app b (coendMk c (𝟙 _) e)
+    rw [coendKan_map_app_coendMk, ← coendMk_eq, Category.id_comp, Category.comp_id]
+
+lemma coendKan_coconeAt_ι_app_apply (d : D) (j : CostructuredArrow F d) (b : Bᵒᵖ)
+    (e : (E.obj j.left).obj b) :
+    (((LeftExtension.mk (coendKan F E) (coendUnit F E)).coconeAt d).ι.app j).app b e =
+      coendMk j.left j.hom e := by
+  change ((coendKan F E).map j.hom).app b (coendMk j.left (𝟙 _) e) = _
+  rw [coendKan_map_app_coendMk, Category.id_comp]
+
+/-- The map out of the coend induced by a cocone over `⟨c, x : Fc → d⟩ ↦ E(c)(b)`. -/
+def coendDesc (d : D) (b : Bᵒᵖ)
+    (s : Cocone ((CostructuredArrow.proj F d ⋙ E) ⋙ (evaluation Bᵒᵖ (Type u)).obj b)) :
+    ((coendKan F E).obj d).obj b ⟶ s.pt :=
+  chosenCoend.desc (fun c ↦ ↾ fun (p : (F.obj c ⟶ d) × (E.obj c).obj b) ↦
+      s.ι.app (CostructuredArrow.mk p.1) p.2)
+    (by
+      intro c c' f
+      ext ⟨x, e⟩
+      exact (ConcreteCategory.congr_hom
+        (s.w (CostructuredArrow.homMk f : CostructuredArrow.mk (F.map f ≫ x) ⟶
+          CostructuredArrow.mk x)) e).symm)
+
+lemma coendDesc_coendMk (d : D) (b : Bᵒᵖ)
+    (s : Cocone ((CostructuredArrow.proj F d ⋙ E) ⋙ (evaluation Bᵒᵖ (Type u)).obj b))
+    (c : C) (x : F.obj c ⟶ d) (e : (E.obj c).obj b) :
+    coendDesc F E d b s (coendMk c x e) = s.ι.app (CostructuredArrow.mk x) e :=
+  rfl
+
+/-- `F^* ◇ E = ∫^c Hom_D(Fc, −) × E(c)`, with `coendUnit`, is a pointwise left Kan extension of
+`E` along `F`: at `d` and `b`, the coend is the colimit of `⟨c, x : Fc → d⟩ ↦ E(c)(b)`, because the
+coend relation `⟨c, (F f) ≫ x, e⟩ ∼ ⟨c', x, E(f)(e)⟩` is the relation of that colimit. -/
+def coendIsPointwise :
+    (LeftExtension.mk (coendKan F E) (coendUnit F E)).IsPointwiseLeftKanExtension := fun d ↦
+  evaluationJointlyReflectsColimits _ fun b ↦
+  { desc := coendDesc F E d b
+    fac := fun s j ↦ by
+      refine ConcreteCategory.hom_ext _ _ (fun e ↦ ?_)
+      change coendDesc F E d b s ((((LeftExtension.mk (coendKan F E)
+        (coendUnit F E)).coconeAt d).ι.app j).app b e) = s.ι.app j e
+      rw [coendKan_coconeAt_ι_app_apply, coendDesc_coendMk]
+      rfl
+    uniq := fun s m hm ↦ by
+      refine ConcreteCategory.hom_ext _ _ (fun z ↦ ?_)
+      obtain ⟨c, x, e, rfl⟩ := coendMk_surjective F E z
+      have h := ConcreteCategory.congr_hom (hm (CostructuredArrow.mk x)) e
+      change m ((((LeftExtension.mk (coendKan F E) (coendUnit F E)).coconeAt d).ι.app
+        (CostructuredArrow.mk x)).app b e) = s.ι.app (CostructuredArrow.mk x) e at h
+      rw [coendKan_coconeAt_ι_app_apply] at h
+      exact h.trans (coendDesc_coendMk F E d b s c x e).symm }
+
+instance : (coendKan F E).IsLeftKanExtension (coendUnit F E) :=
+  (coendIsPointwise F E).isLeftKanExtension
+
+instance : F.HasLeftKanExtension E := Functor.HasLeftKanExtension.mk _ (coendUnit F E)
+
+/-- `F†E ≅ F^* ◇ E = ∫^c Hom_D(Fc, −) × E(c)`. -/
+def coendKanIso : F.leftKanExtension E ≅ coendKan F E :=
+  Functor.leftKanExtensionUnique _ (F.leftKanExtensionUnit E) _ (coendUnit F E)
+
+end CoendFormula
+
+section CoendComp
+
+variable {A B C : Type u} [SmallCategory A] [SmallCategory B] [SmallCategory C]
+
+/-- `Hom_{B̂}(y(−), X) ≅ X`, naturally in `X` (Yoneda). -/
+def yonedaRevIso : (yoneda : B ⥤ Bᵒᵖ ⥤ Type u).toProfunctorRev ≅ 𝟭 (Bᵒᵖ ⥤ Type u) :=
+  NatIso.ofComponents
+    (fun X ↦ NatIso.ofComponents (fun b ↦ Equiv.toIso yonedaEquiv) (fun {b b'} g ↦ by
+      ext f
+      exact (yonedaEquiv_naturality' f g).symm))
+    (fun {X X'} α ↦ by
+      ext b f
+      rfl)
+
+/-- Right whiskering of an isomorphism for mathlib's coend composition. -/
+def compIsoWhiskerRight {P P' : Profunctor.{u} A B} (e : P ≅ P') (R : Profunctor.{u} B C) :
+    Profunctor.comp P R ≅ Profunctor.comp P' R where
+  hom := Profunctor.whiskerRight R e.hom
+  inv := Profunctor.whiskerRight R e.inv
+  hom_inv_id := by rw [← Profunctor.comp_whiskerRight, e.hom_inv_id, Profunctor.id_whiskerRight]
+  inv_hom_id := by rw [← Profunctor.comp_whiskerRight, e.inv_hom_id, Profunctor.id_whiskerRight]
+
+/-- `P ⋙ (X ◇ Q) ≅ (P ⋙ X) ◇ Q` for mathlib's coend composition; the two differ only through
+`P.map (𝟙 a) = 𝟙 (P.obj a)`. -/
+def compPrecompIso {A' : Type*} [Category A'] {D' : Type*} [Category D'] (P : A' ⥤ D')
+    (X : Profunctor.{u} D' B) (Q : Profunctor.{u} B C) :
+    P ⋙ Profunctor.comp X Q ≅ Profunctor.comp (P ⋙ X) Q :=
+  NatIso.ofComponents
+    (fun a ↦ NatIso.ofComponents (fun c ↦ Iso.refl _) (fun {c c'} f ↦
+      (Category.comp_id _).trans <|
+        (congrArg (fun t ↦ chosenCoend.map (Profunctor.compDiagramMap X Q t f.unop))
+          (P.map_id a).symm).trans (Category.id_comp _).symm))
+    (fun {a a'} g ↦ by
+      ext c : 2
+      exact (Category.comp_id _).trans (Category.id_comp _).symm)
+
+/-- `ALGD-C2-PROF-03` (命題 3, p.7).
+For `P : A ⇸ B` and `Q : B ⇸ C`, `Q ◇ P(a) ≅ ∫^{b∈B} P(b, a) × Q(−, b)`, naturally in `a`: the
+right-hand side is mathlib's coend composition `P.comp Q`. As in the source,
+`y†Q(X) ≅ ∫^b Hom(y(b), X) × Q(b)` (`coendKanIso`) `≅ ∫^b X(b) × Q(b)` (Yoneda). -/
+def profCompIsoComp (P : Profunctor.{u} A B) (Q : Profunctor.{u} B C) :
+    profComp P Q ≅ Profunctor.comp P Q :=
+  isoWhiskerLeft P (coendKanIso yoneda Q) ≪≫ compPrecompIso P yoneda.toProfunctorRev Q ≪≫
+    compIsoWhiskerRight (isoWhiskerLeft P yonedaRevIso ≪≫ Functor.rightUnitor P) Q
+
+end CoendComp
 
 /-! ## §3 Profunctors from functors, `Φ` and the collage `Σ` -/
 
@@ -960,6 +1126,202 @@ def phiLambdaIso : phiFunctor A B ⋙ lambdaFunctor A B ≅ commaFunctor A B :=
 
 end PhiLambda
 
+section Omega
+
+variable {C : Type u₁} [Category.{v₁} C] {X : Type u₂} [Category.{v₂} X]
+  {D : Type u₃} [Category.{v} D] {U : Type u₄} [Category.{v} U]
+  (F : C ⥤ D) (G : X ⥤ D) (E : C ⥤ U) (S : X ⥤ U)
+
+/-- `ALGD-C2-PROF-10` (補題 10, p.21–23).
+For cospans `X →G D ←F C` and `X →S U ←E C`, with `P₀ : F ↓ G → C` and `P₁ : F ↓ G → X`,
+`ω : Hom_{Prof(X, C)}(Hom_D(F−, G□), Hom_U(E−, S□)) ≅ Hom_{U^{F↓G}}(EP₀, SP₁)`, sending `θ` to
+`⟨c, x, f⟩ ↦ θ_{x,c}(f)`. It is natural in `S` (`omega_naturality`). The profunctors are
+`G ⋙ F^*` and `S ⋙ E^*`. -/
+def omega : (G ⋙ F.toProfunctorRev ⟶ S ⋙ E.toProfunctorRev) ≃
+    (Comma.fst F G ⋙ E ⟶ Comma.snd F G ⋙ S) where
+  toFun θ :=
+    { app j := (θ.app j.right).app (op j.left) j.hom
+      naturality j j' φ := by
+        have h₁ : (θ.app j'.right).app (op j.left) (F.map φ.left ≫ j'.hom) =
+            E.map φ.left ≫ (θ.app j'.right).app (op j'.left) j'.hom :=
+          NatTrans.naturality_apply (θ.app j'.right) φ.left.op j'.hom
+        have h₂ : (θ.app j'.right).app (op j.left) (j.hom ≫ G.map φ.right) =
+            (θ.app j.right).app (op j.left) j.hom ≫ S.map φ.right :=
+          ConcreteCategory.congr_hom (NatTrans.congr_app (θ.naturality φ.right)
+            (op j.left)) j.hom
+        change E.map φ.left ≫ (θ.app j'.right).app (op j'.left) j'.hom =
+          (θ.app j.right).app (op j.left) j.hom ≫ S.map φ.right
+        rw [← h₁, φ.w, h₂] }
+  invFun β :=
+    { app x :=
+        { app c := ↾ fun f ↦ β.app ⟨c.unop, x, f⟩
+          naturality c c' g := by
+            ext f
+            change β.app ⟨c'.unop, x, F.map g.unop ≫ f⟩ = E.map g.unop ≫ β.app ⟨c.unop, x, f⟩
+            have := β.naturality (⟨g.unop, 𝟙 x, by simp⟩ :
+              (⟨c'.unop, x, F.map g.unop ≫ f⟩ : Comma F G) ⟶ ⟨c.unop, x, f⟩)
+            simpa using this.symm }
+      naturality x x' v := by
+        ext c f
+        change β.app ⟨c.unop, x', f ≫ G.map v⟩ = β.app ⟨c.unop, x, f⟩ ≫ S.map v
+        have := β.naturality (⟨𝟙 c.unop, v, by simp⟩ :
+          (⟨c.unop, x, f⟩ : Comma F G) ⟶ ⟨c.unop, x', f ≫ G.map v⟩)
+        simpa using this }
+  left_inv θ := rfl
+  right_inv β := rfl
+
+/-- `ω` is natural in `S`. -/
+lemma omega_naturality {S S' : X ⥤ U} (σ : S ⟶ S')
+    (θ : G ⋙ F.toProfunctorRev ⟶ S ⋙ E.toProfunctorRev) :
+    omega F G E S' (θ ≫ Functor.whiskerRight σ E.toProfunctorRev) =
+      omega F G E S θ ≫ Functor.whiskerLeft (Comma.snd F G) σ :=
+  rfl
+
+/-- Natural transformations between functors from the terminal category are their components. -/
+def punitNatTransEquiv {V : Type*} [Category V] (P Q : Discrete PUnit.{w + 1} ⥤ V) :
+    (P ⟶ Q) ≃ (P.obj ⟨⟨⟩⟩ ⟶ Q.obj ⟨⟨⟩⟩) where
+  toFun θ := θ.app ⟨⟨⟩⟩
+  invFun f :=
+    { app := fun ⟨⟨⟩⟩ ↦ f
+      naturality := by
+        rintro ⟨⟨⟩⟩ ⟨⟨⟩⟩ g
+        obtain rfl : g = 𝟙 _ := Subsingleton.elim _ _
+        simp }
+  left_inv θ := by ext ⟨⟨⟩⟩; rfl
+  right_inv f := rfl
+
+/-- `ALGD-C2-PROF-R09` (prose, p.23).
+The case `X := 1` of 補題 10, with `d := G(∗)` and `u := S(∗)`:
+`Hom_Ĉ(Hom_D(F−, d), Hom_U(E−, u)) ≅ Hom_{U^{F↓d}}(EP₀, Δu)`, where `F ↓ d` is mathlib's
+`CostructuredArrow F d`. The right-hand side is the set of cocones over `EP₀` with vertex `u`,
+which is how 「Kan拡張」 characterizes pointwise left Kan extensions. -/
+def omegaPoint (d : D) (u : U) :
+    (F.toProfunctorRev.obj d ⟶ E.toProfunctorRev.obj u) ≃
+      (CostructuredArrow.proj F d ⋙ E ⟶ (Functor.const (CostructuredArrow F d)).obj u) :=
+  (punitNatTransEquiv (Functor.fromPUnit.{0} d ⋙ F.toProfunctorRev)
+    (Functor.fromPUnit.{0} u ⋙ E.toProfunctorRev)).symm.trans
+    (omega F (Functor.fromPUnit.{0} d) E (Functor.fromPUnit.{0} u))
+
+end Omega
+
+section CommaSquare
+
+variable {C : Type u₁} [Category.{v₁} C] {X : Type u₂} [Category.{v₂} X]
+  {D : Type u₃} [Category.{v₃} D] (F : C ⥤ D) (G : X ⥤ D)
+
+/-- The comma square `κ : P₀ ⋙ F ⇒ P₁ ⋙ G` of `F ↓ G`. -/
+abbrev commaSquare : TwoSquare (Comma.fst F G) (Comma.snd F G) F G := Comma.natTrans F G
+
+/-- For `x ∈ X`, the functor `P₁ ↓ x → F ↓ Gx`, `⟨⟨c, x', f⟩, g⟩ ↦ ⟨c, G(g) ∘ f⟩`, is final:
+every object of `d ↓ (P₁ ↓ x → F ↓ Gx)` is joined by a zigzag to `⟨⟨d.left, x, d.hom⟩, id⟩`. -/
+instance (x : X) : ((commaSquare F G).costructuredArrowRightwards x).Final := by
+  constructor
+  intro d
+  let A₀ : StructuredArrow d ((commaSquare F G).costructuredArrowRightwards x) :=
+    StructuredArrow.mk (Y := CostructuredArrow.mk (Y := (⟨d.left, x, d.hom⟩ : Comma F G)) (𝟙 x))
+      (CostructuredArrow.homMk (𝟙 d.left) (by simp))
+  have key : ∀ A : StructuredArrow d ((commaSquare F G).costructuredArrowRightwards x),
+      Zigzag A A₀ := by
+    intro A
+    have hw : F.map A.hom.left ≫ A.right.left.hom ≫ G.map A.right.hom = d.hom := A.hom.w
+    let A' : StructuredArrow d ((commaSquare F G).costructuredArrowRightwards x) :=
+      StructuredArrow.mk (Y := CostructuredArrow.mk
+        (Y := (⟨d.left, A.right.left.right, F.map A.hom.left ≫ A.right.left.hom⟩ : Comma F G))
+        A.right.hom) (CostructuredArrow.homMk (𝟙 d.left)
+          (by rw [F.map_id, Category.id_comp]; exact (Category.assoc _ _ _).trans hw))
+    let f : A' ⟶ A := StructuredArrow.homMk
+      (CostructuredArrow.homMk ⟨A.hom.left, 𝟙 _, by simp [A']⟩ (Category.id_comp _))
+      (by ext; exact Category.id_comp _)
+    let g : A' ⟶ A₀ := StructuredArrow.homMk
+      (CostructuredArrow.homMk ⟨𝟙 _, A.right.hom, by
+        rw [F.map_id, Category.id_comp]; exact hw.symm.trans (Category.assoc _ _ _).symm⟩
+        (Category.comp_id _))
+      (by ext; exact Category.id_comp _)
+    exact (Zigzag.of_inv f).trans (Zigzag.of_hom g)
+  have : Nonempty (StructuredArrow d ((commaSquare F G).costructuredArrowRightwards x)) := ⟨A₀⟩
+  exact zigzag_isConnected (fun A B ↦ (key A).trans (key B).symm)
+
+/-- Comma squares are Guitart exact. -/
+instance : (commaSquare F G).GuitartExact := by
+  rw [TwoSquare.guitartExact_iff_final]
+  intro x
+  infer_instance
+
+end CommaSquare
+
+section PointwiseComma
+
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₃} [Category.{v₃} D]
+  {U : Type u₄} [Category.{v₄} U] {F : C ⥤ D} {E : C ⥤ U} {T : D ⥤ U} (η : E ⟶ F ⋙ T)
+
+/-- For `G : X → D`, the composite `EP₀ ⇒ TFP₀ ⇒ TGP₁` of `η` and `κ`, as an extension of `EP₀`
+along `P₁ : F ↓ G → X`. -/
+abbrev commaExtension {X : Type u₂} [Category.{v₂} X] (G : X ⥤ D) :
+    (Comma.snd F G).LeftExtension (Comma.fst F G ⋙ E) :=
+  (LeftExtension.mk T η).compTwoSquare (commaSquare F G)
+
+lemma commaExtension_hom_app {X : Type u₂} [Category.{v₂} X] (G : X ⥤ D) (j : Comma F G) :
+    (commaExtension η G).hom.app j = η.app j.left ≫ T.map j.hom := by
+  simp
+
+/-- A cocone over `EP₀ : F ↓ d → U`, as a transformation `EP₀ ⇒ ΔsP₁` for `P₁ : F ↓ d → 1`. -/
+def coconeCommaPoint (d : D) (s : Cocone (CostructuredArrow.proj F d ⋙ E)) :
+    Comma.fst F (Functor.fromPUnit.{w} d) ⋙ E ⟶
+      Comma.snd F (Functor.fromPUnit.{w} d) ⋙ Functor.fromPUnit.{w} s.pt where
+  app j := s.ι.app (CostructuredArrow.mk j.hom)
+  naturality j j' φ := by
+    have := s.w (CostructuredArrow.homMk φ.left (by simp) :
+      CostructuredArrow.mk j.hom ⟶ CostructuredArrow.mk j'.hom)
+    simpa using this
+
+/-- If `T(d)`, with the composite of `κ` and `η`, is a left Kan extension of `EP₀` along
+`P₁ : F ↓ d → 1`, then `T` is a pointwise left Kan extension at `d`. -/
+def isPointwiseAt_of_commaPoint (d : D)
+    [(Functor.fromPUnit.{w} d ⋙ T).IsLeftKanExtension
+      (commaExtension η (Functor.fromPUnit.{w} d)).hom] :
+    (LeftExtension.mk T η).IsPointwiseLeftKanExtensionAt d where
+  desc s := (((Functor.fromPUnit.{w} d ⋙ T).homEquivOfIsLeftKanExtension
+    (commaExtension η (Functor.fromPUnit.{w} d)).hom (Functor.fromPUnit.{w} s.pt)).symm
+      (coconeCommaPoint d s)).app ⟨⟨⟩⟩
+  fac s j := by
+    have := NatTrans.congr_app (Equiv.apply_symm_apply
+      ((Functor.fromPUnit.{w} d ⋙ T).homEquivOfIsLeftKanExtension
+        (commaExtension η (Functor.fromPUnit.{w} d)).hom (Functor.fromPUnit.{w} s.pt))
+      (coconeCommaPoint d s)) ⟨j.left, ⟨⟨⟩⟩, j.hom⟩
+    rw [Functor.homEquivOfIsLeftKanExtension_apply_app, commaExtension_hom_app] at this
+    simp only [coconeCommaPoint, Category.assoc] at this
+    exact (Category.assoc _ _ _).trans this
+  uniq s m hm := by
+    let φ : Functor.fromPUnit.{w} d ⋙ T ⟶ Functor.fromPUnit.{w} s.pt :=
+      (punitNatTransEquiv _ _).symm m
+    have hφ : (Functor.fromPUnit.{w} d ⋙ T).homEquivOfIsLeftKanExtension
+        (commaExtension η (Functor.fromPUnit.{w} d)).hom (Functor.fromPUnit.{w} s.pt) φ =
+        coconeCommaPoint d s := by
+      ext j
+      rw [Functor.homEquivOfIsLeftKanExtension_apply_app, commaExtension_hom_app]
+      simpa [φ, punitNatTransEquiv, coconeCommaPoint] using hm (CostructuredArrow.mk j.hom)
+    rw [← hφ, Equiv.symm_apply_apply]
+    rfl
+
+/-- `ALGD-C2-PROF-11` (命題 11, p.23–24).
+`⟨T, η⟩` is a pointwise left Kan extension of `E : C → U` along `F : C → D` if and only if, for
+every category `X` and `G : X → D`, the composite of `κ : FP₀ ⇒ GP₁` (from `F ↓ G`) and `η`
+exhibits `TG` as a left Kan extension of `EP₀` along `P₁`. The categories `X` range over
+`Type w` with `Category.{w}`, for any fixed universe `w`. For `⇒`, comma squares are Guitart
+exact, and mathlib's `IsPointwiseLeftKanExtension.compTwoSquare` gives that `TG` is even a
+pointwise left Kan extension, for `X` in any universe. For `⇐`, `X := 1` and `G := d` give that
+`Td` is the colimit of `EP₀` over `F ↓ d` (`isPointwiseAt_of_commaPoint`). -/
+theorem isPointwise_iff_comma :
+    Nonempty ((LeftExtension.mk T η).IsPointwiseLeftKanExtension) ↔
+      ∀ (X : Type w) [Category.{w} X] (G : X ⥤ D),
+        (G ⋙ T).IsLeftKanExtension (commaExtension η G).hom :=
+  ⟨fun ⟨h⟩ _ _ G ↦ (h.compTwoSquare (commaSquare F G)).isLeftKanExtension,
+    fun h ↦ ⟨fun d ↦
+      have := h (Discrete PUnit.{w + 1}) (Functor.fromPUnit.{w} d)
+      isPointwiseAt_of_commaPoint η d⟩⟩
+
+end PointwiseComma
+
 section Psi
 
 variable {A B : Cat.{u, u}}
@@ -968,6 +1330,14 @@ variable {A B : Cat.{u, u}}
 For a span `A ←F C →G B`, `Ψ⟨F, G⟩ := F†(yG) : A ⇸ B`. -/
 def psiObj (t : Span A B) : Profunctor.{u} A B :=
   t.fst.toFunctor.leftKanExtension (t.snd.toFunctor ⋙ yoneda)
+
+/-- `ALGD-C2-PROF-R07` (prose, p.15).
+For a span `A ←F C →G B`, `G_* ◇ F^* ≅ F†(yG)`. Here the isomorphism goes through coends:
+`G_* ◇ F^* ≅ ∫^c Hom_A(Fc, −) × Hom_B(−, Gc)` (命題 3) `≅ F†(yG)` (`coendKanIso`), instead of the
+source's `y†(yG) ∘ F†y ≅ F†(yG)`. -/
+def profComp_toProfunctor_iso (t : Span A B) :
+    profComp t.fst.toFunctor.toProfunctorRev t.snd.toFunctor.toProfunctor ≅ psiObj t :=
+  profCompIsoComp _ _ ≪≫ (coendKanIso t.fst.toFunctor (t.snd.toFunctor ⋙ yoneda)).symm
 
 /-- Transformations `yG ⇒ PF` correspond to transformations `G^P G ⇒ F^P F` (Yoneda). -/
 def yonedaCollageEquiv {C : Type u} [SmallCategory C] (F : C ⥤ A) (G : C ⥤ B)
@@ -1297,6 +1667,24 @@ output is pinned with `#guard_msgs`, so `lake build` fails if it changes. -/
 
 /-- info: 'ProjectEpisteme.AlgD.Prof.comma_prof_cocomma' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.comma_prof_cocomma
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.profCompIsoComp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.profCompIsoComp
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.profComp_toProfunctor_iso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.profComp_toProfunctor_iso
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.omega' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.omega
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.omegaPoint' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.omegaPoint
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.isPointwise_iff_comma' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.isPointwise_iff_comma
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.coendIsPointwise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.coendIsPointwise
 
 end ProjectEpisteme.AlgD.Prof
 
