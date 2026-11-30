@@ -60,7 +60,8 @@ universe w₁ w₂ v u v₁ u₁
 
 /-! ## §1 Definitions and overview -/
 
-/-- `ALGD-C2-SIMPLEX-D01` (定義, p.1).
+/-- `ALGD-C2-SIMPLEX-D01`, `ALGD-SUP-KANSHORT-D24` (定義, p.1; restated as `kan_extension_short.pdf`
+定義, p.28).
 `[n] = {0, …, n}` is an ordered set regarded as a category, and Δ is the full subcategory of Cat
 on the `[n]`: `toCat` sends `⦋n⦌` to `Fin (n + 1)` and is fully faithful, and the morphisms of Δ
 are the order-preserving maps. -/
@@ -78,7 +79,8 @@ theorem toCat_fullSubcategory :
   · ext x
     rfl
 
-/-- `ALGD-C2-SIMPLEX-D02` (定義, p.1–2).
+/-- `ALGD-C2-SIMPLEX-D02`, `ALGD-SUP-KANSHORT-D25`, `ALGD-SUP-KANSHORT-D26` (定義, p.1–2; restated as
+`kan_extension_short.pdf` 定義 and prose, p.28).
 A simplicial set is a functor `Δ^op → Set` and a morphism is a natural transformation. The
 standard `n`-simplex `Δ^n = y([n])` has `Δ^n_k = Hom_Δ([k], [n])`, and `y` is fully faithful. -/
 theorem sSet_stdSimplex (n k : ℕ) :
@@ -87,14 +89,16 @@ theorem sSet_stdSimplex (n k : ℕ) :
     Nonempty stdSimplex.{u}.FullyFaithful :=
   ⟨rfl, ⟨stdSimplex.objEquiv⟩, ⟨stdSimplex.fullyFaithful⟩⟩
 
-/-- `ALGD-C2-SIMPLEX-R01` (prose, p.2).
+/-- `ALGD-C2-SIMPLEX-R01`, `ALGD-SUP-KANSHORT-R08` (prose, p.2; restated as
+`kan_extension_short.pdf` prose, p.28).
 Every simplicial set is a colimit of standard simplices: `X` is the colimit of `Δ^n` over the
 category of simplices `y ↓ X` (the diagram `CostructuredArrow.proj stdSimplex X ⋙ stdSimplex`). -/
 theorem isColimit_stdSimplex (X : SSet.{u}) :
     Nonempty (IsColimit (Presheaf.tautologicalCocone'.{u} X)) :=
   ⟨Presheaf.isColimitTautologicalCocone' X⟩
 
-/-- `ALGD-C2-SIMPLEX-D04` (prose, p.3).
+/-- `ALGD-C2-SIMPLEX-D04`, `ALGD-SUP-KANSHORT-D28` (prose, p.3; restated as
+`kan_extension_short.pdf` prose, p.29–30).
 For the inclusion `F : Δ → Cat`, the nerve `N = F†y` has `NC_n = Hom_Cat([n], C)`, the functors
 `[n] → C`, with `NC(β)` given by precomposition with `F(β)`; the fundamental category
 `τ₁ = y†F` is its left adjoint, mathlib's `hoFunctor ⊣ nerveFunctor`. -/

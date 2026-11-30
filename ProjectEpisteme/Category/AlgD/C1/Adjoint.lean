@@ -80,7 +80,8 @@ variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
 
 /-! ## §1 Adjunctions and universal arrows -/
 
-/-- `ALGD-C1-ADJOINT-D01` (定義, §1, p.1).
+/-- `ALGD-C1-ADJOINT-D01`, `ALGD-SUP-KANSHORT-D17` (定義, §1, p.1; restated as
+`kan_extension_short.pdf` 定義, p.14).
 An adjunction `⟨F, G, φ⟩` in the source's sense: bijections
 `φ_cd : Hom_D(Fc, d) → Hom_C(c, Gd)` natural in `c ∈ C` and `d ∈ D`. -/
 structure HomSetAdjunction (F : C ⥤ D) (G : D ⥤ C) where
@@ -258,7 +259,8 @@ A left adjoint is unique up to natural isomorphism. -/
 theorem leftAdjoint_unique {F' : C ⥤ D} (adj : F ⊣ G) (adj' : F' ⊣ G) : Nonempty (F ≅ F') :=
   ⟨adj.leftAdjointUniq adj'⟩
 
-/-- `ALGD-C1-ADJOINT-08` (定理 8, pp.7–8).
+/-- `ALGD-C1-ADJOINT-08`, `ALGD-SUP-KANSHORT-12` (定理 8, pp.7–8; restated as
+`kan_extension_short.pdf` 定理 12, p.14).
 Left adjoints preserve colimits: if `⟨c, μ⟩` is a colimit of `T : J → C`, then `⟨Fc, Fμ⟩` is a
 colimit of `FT`. -/
 theorem leftAdjoint_preserves_colimit (adj : F ⊣ G) {J : Type w} [Category.{w'} J] {T : J ⥤ C}
@@ -312,7 +314,8 @@ theorem adjunctionOfUniversalArrowsFrom_counit_app (F : C ⥤ D) (c : D → C)
     universalArrowFromEquiv, Equiv.symm_symm, Equiv.ofBijective_apply]
   exact (congrArg (· ≫ ε d) (F.map_id (c d))).trans (Category.id_comp (ε d))
 
-/-- `ALGD-C1-ADJOINT-10` (定理 10, pp.8–9).
+/-- `ALGD-C1-ADJOINT-10`, `ALGD-SUP-KANSHORT-11` (定理 10, pp.8–9; restated as
+`kan_extension_short.pdf` 定理 11, p.14).
 The dual results. For `F ⊣ G`: (a) `⟨Gd, ε_d⟩` with `ε_d = (id_{Gd})~` is a universal arrow from
 `F` to `d`, and the inverse bijection is `g ↦ ε_d ∘ Fg`; (b) the counit `ε` is natural;
 (c) a functor with a universal arrow from it to every object has a right adjoint;
@@ -362,7 +365,8 @@ theorem colim_adjunction (J : Type w) [Category.{w'} J] [HasColimitsOfShape J C]
     fun T ↦ ⟨colimitFlipCompColimIsoColimitCompColim T⟩,
     ⟨constLimAdj⟩⟩
 
-/-- `ALGD-C1-ADJOINT-12` (例 12, pp.9–10).
+/-- `ALGD-C1-ADJOINT-12`, `ALGD-SUP-KANSHORT-09` (例 12, pp.9–10; restated as
+`kan_extension_short.pdf` 例 9, p.14).
 The free abelian group functor is left adjoint to the forgetful functor `U : Ab → Set`, so `U`
 preserves limits. `U` has no right adjoint, because it does not preserve coproducts; here the
 failing coproduct is the empty one, since `U(0)` is not empty. -/

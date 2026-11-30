@@ -103,7 +103,8 @@ private theorem costructuredArrow_isTerminal_iff {X : Type*} [Category X] {Y : T
     exact ⟨IsTerminal.ofUniqueHom (fun Y ↦ CostructuredArrow.homMk (h Y.left Y.hom) (hw _ _))
       fun Y m ↦ CostructuredArrow.hom_ext _ _ (huniq _ _ m.left (CostructuredArrow.w m))⟩
 
-/-- `ALGD-C2-KAN-D01` (定義, §1, p.1–2).
+/-- `ALGD-C2-KAN-D01`, `ALGD-SUP-KANSHORT-D18` (定義, §1, p.1–2; restated as `kan_extension_short.pdf`
+定義, p.15).
 A left Kan extension of `E : C → U` along `F : C → D` is a universal arrow `⟨T, η⟩` from `E` to
 `F⁻¹`: `T : D → U` and `η : E ⇒ TF`, such that for every `S : D → U` and `θ : E ⇒ SF` there is
 a unique `τ : T ⇒ S` with `θ = τF ∘ η`. This is equivalent to mathlib's
@@ -121,7 +122,8 @@ theorem isLeftKanExtension_iff {F : C ⥤ D} {E : C ⥤ U} (T : D ⥤ U) (η : E
     obtain ⟨τ, hτ, huniq⟩ := h S θ
     exact ⟨τ, hτ.symm, fun τ' hτ' ↦ huniq τ' hτ'.symm⟩
 
-/-- `ALGD-C2-KAN-D03` (prose, §1, p.2).
+/-- `ALGD-C2-KAN-D03`, `ALGD-SUP-KANSHORT-D19` (prose, §1, p.2; restated as
+`kan_extension_short.pdf` ※ after 定義, p.15).
 A right Kan extension `⟨T, ε⟩` of `E` along `F` reverses the natural transformations:
 `ε : TF ⇒ E`, and for every `S : D → U` and `θ : SF ⇒ E` there is a unique `τ : S ⇒ T` with
 `θ = ε ∘ τF`. This is equivalent to mathlib's `Functor.IsRightKanExtension`. -/
@@ -206,7 +208,8 @@ theorem representable_iff_hasLeftKanExtension (F : C ⥤ D) (E : C ⥤ U) :
       fun S ↦ homEquivOfIsLeftKanExtension _ (F.leftKanExtensionUnit E) S, fun S S' τ σ ↦ ?_⟩
     simp [homEquivOfIsLeftKanExtension]
 
-/-- `ALGD-C2-KAN-02` (命題 2, p.3).
+/-- `ALGD-C2-KAN-02`, `ALGD-SUP-KANSHORT-R04`, `ALGD-SUP-KANSHORT-R06` (命題 2, p.3; restated as
+`kan_extension_short.pdf` prose, p.19–20).
 If every `E ∈ U^C` has a left Kan extension along `F`, then `F† : U^C → U^D` is left adjoint to
 `F⁻¹`, and the unit of `F† ⊣ F⁻¹` at `E` is the unit of `F † E`. Similarly, if every `E` has a
 right Kan extension, then `F‡` is right adjoint to `F⁻¹` with counit the counits of the right Kan
@@ -226,7 +229,8 @@ private theorem star_map {J : Type u₄} [Category.{v₄} J] {j j' : J} (f : j �
     (star.{w} J).map f = 𝟙 _ :=
   rfl
 
-/-- `ALGD-C2-KAN-03` (例 3, p.3–4).
+/-- `ALGD-C2-KAN-03`, `ALGD-SUP-KANSHORT-13` (例 3, p.3–4; restated as `kan_extension_short.pdf`
+例 13, p.15–18).
 For `E : J → U` and the unique functor `J → 1`, a cocone `⟨c, μ⟩` on `E` is a colimit iff the
 functor `1 → U` with value `c`, together with `μ : E ⇒ ∆c`, is a left Kan extension of `E` along
 `J → 1`: colimits are left Kan extensions whose unit is the colimit cocone. Dually, limits are
@@ -286,7 +290,8 @@ theorem colimit_iff_isLeftKanExtension {J : Type u₄} [Category.{v₄} J] (E : 
 
 /-! ## §2 Pointwise Kan extensions -/
 
-/-- `ALGD-C2-KAN-04` (定理 4, p.7).
+/-- `ALGD-C2-KAN-04`, `ALGD-SUP-KANSHORT-14` (定理 4, p.7; restated as `kan_extension_short.pdf`
+定理 14, p.19).
 If for every `d ∈ D` the colimit of `F ↓ d → C → U` exists, then the left Kan extension `F † E`
 exists and `F † E(d) ≅ colim(F ↓ d → C → U)`. The functor built in the proof is mathlib's
 `Functor.pointwiseLeftKanExtension`: `d ↦ colim(F ↓ d → C → U)`, with `Lf` induced by
@@ -298,7 +303,8 @@ theorem pointwise_leftKanExtension (F : C ⥤ D) (E : C ⥤ U)
     ∀ d : D, Nonempty ((F.leftKanExtension E).obj d ≅ colimit (CostructuredArrow.proj F d ⋙ E)) :=
   ⟨inferInstance, inferInstance, fun d ↦ ⟨F.leftKanExtensionObjIsoColimit E d⟩⟩
 
-/-- `ALGD-C2-KAN-05` (系 5, p.7).
+/-- `ALGD-C2-KAN-05`, `ALGD-SUP-KANSHORT-15` (系 5, p.7; restated as `kan_extension_short.pdf` 系 15,
+p.19).
 If `U` is cocomplete and `C` is small, then every `E : C → U` has a left Kan extension along
 `F : C → D`, so `F⁻¹ : U^D → U^C` has a left adjoint `F† ⊣ F⁻¹`. "Small" and "cocomplete" refer
 to the universe `v` of the hom-sets of `D` and `U`. -/
@@ -322,7 +328,8 @@ theorem presheaf_lan_adjunction {C : Type v} [SmallCategory C] {D : Type v} [Sma
     (F : C ⥤ D) : ((whiskeringLeft Cᵒᵖ Dᵒᵖ (Type v)).obj F.op).IsRightAdjoint :=
   (hasLeftKanExtension_of_cocomplete F.op).2
 
-/-- `ALGD-C2-KAN-07` (定理 7, p.7).
+/-- `ALGD-C2-KAN-07`, `ALGD-SUP-KANSHORT-16` (定理 7, p.7; restated as `kan_extension_short.pdf`
+定理 16, p.20).
 If for every `d ∈ D` the limit of `d ↓ F → C → U` exists, then the right Kan extension `F ‡ E`
 exists and `F ‡ E(d) ≅ lim(d ↓ F → C → U)`. -/
 theorem pointwise_rightKanExtension (F : C ⥤ D) (E : C ⥤ U)
@@ -333,7 +340,8 @@ theorem pointwise_rightKanExtension (F : C ⥤ D) (E : C ⥤ U)
   ⟨inferInstance, inferInstance, fun d ↦
     ⟨(isPointwiseRightKanExtensionOfIsRightKanExtension _ (F.rightKanExtensionCounit E) d).isoLimit⟩⟩
 
-/-- `ALGD-C2-KAN-R02` (prose after 定理 7, p.8).
+/-- `ALGD-C2-KAN-R02`, `ALGD-SUP-KANSHORT-R05` (prose after 定理 7, p.8; restated as
+`kan_extension_short.pdf` prose after 定理 16, p.20).
 If `U` is complete and `C` is small, every `E : C → U` has a right Kan extension along `F`, so
 `F⁻¹` has a right adjoint `F‡`. In particular, for small `C`, `D`, `F⁻¹ ⊣ F‡ : D̂ → Ĉ`. -/
 theorem hasRightKanExtension_of_complete {C : Type v} [SmallCategory C] {D : Type u₂}
@@ -346,7 +354,8 @@ theorem hasRightKanExtension_of_complete {C : Type v} [SmallCategory C] {D : Typ
   have : ∀ E : Cᵒᵖ ⥤ Type v, F'.op.HasRightKanExtension E := fun E ↦ inferInstance
   exact (F'.op.ranAdjunction (Type v)).isLeftAdjoint
 
-/-- `ALGD-C2-KAN-08` (例 8, p.8–9).
+/-- `ALGD-C2-KAN-08`, `ALGD-SUP-KANSHORT-17` (例 8, p.8–9; restated as `kan_extension_short.pdf`
+例 17, p.21–22).
 For a map `f : X → Y`, the preimage functor `f⁻¹ : P(Y) → P(X)` between the posets of subsets has
 the image functor `A ↦ f(A)` as left adjoint (the left Kan extension `f†`) and
 `f_!(A) = Y ∖ f(X ∖ A)` (`Set.kernImage`) as right adjoint. Hence `f⁻¹` preserves unions and
@@ -388,7 +397,8 @@ abbrev ex11F : Discrete PUnit.{1} ⥤ Fin 2 := fromPUnit 1
 /-- The functor `1 → {a, b}` with value `a`, used in 例 11. -/
 abbrev ex11E : Discrete PUnit.{1} ⥤ Discrete Bool := fromPUnit ⟨true⟩
 
-/-- `ALGD-C2-KAN-11` (例 11, p.11).
+/-- `ALGD-C2-KAN-11`, `ALGD-SUP-KANSHORT-R07` (例 11, p.11; restated as `kan_extension_short.pdf`
+prose and footnote 2, p.24).
 A left Kan extension need not be pointwise. For `F : 1 → 2 = {0 → 1}` with value `1` and
 `E : 1 → U = {a, b}` (discrete) with value `a`, the constant functor `∆a` with the identity unit
 is a left Kan extension of `E` along `F`; but `F ↓ 0` is empty and `{a, b}` has no initial
@@ -426,7 +436,8 @@ theorem leftKanExtension_not_pointwise :
 
 end Example11
 
-/-- `ALGD-C2-KAN-D05` (定義 (各点左 Kan 拡張), p.15–16).
+/-- `ALGD-C2-KAN-D05`, `ALGD-SUP-KANSHORT-D22` (定義 (各点左 Kan 拡張), p.15–16; restated as
+`kan_extension_short.pdf` prose, p.24).
 `⟨T, η⟩` is a pointwise left Kan extension of `E` along `F` iff for every `d ∈ D` the cocone
 `⟨T d, μ^d⟩` with `μ^d := Tκ ∘ ηP₀`, that is `μ^d_⟨c, f⟩ = T f ∘ η_c`, is a colimit of
 `F ↓ d → C → U`. mathlib's `LeftExtension.IsPointwiseLeftKanExtension` asks that every
@@ -974,8 +985,8 @@ theorem leftAdjoint_commutesWith {V : Type u₄} [Category.{v₄} V] (K : U ⥤ 
 
 /-! ## §4 The Yoneda embedding and Kan extensions -/
 
-/-- `ALGD-C2-KAN-29`, `ALGD-C2-SHEAF2-05` (系 29, p.33; restated as `sheaf_kan_extension.pdf` 系 5,
-p.2).
+/-- `ALGD-C2-KAN-29`, `ALGD-C2-SHEAF2-05`, `ALGD-SUP-KANSHORT-22` (系 29, p.33; restated as
+`sheaf_kan_extension.pdf` 系 5, p.2; and as `kan_extension_short.pdf` 系 22, p.25).
 `y † y ≅ id_Ĉ`: the left Kan extension of the Yoneda embedding along itself exists and is
 isomorphic to the identity. The source assumes `C` small; this holds for any locally small `C`,
 with `Ĉ = C^op → Type v₁`. -/
@@ -992,8 +1003,8 @@ theorem yoneda_isLeftKanExtension_id :
       (Functor.rightUnitor (yoneda : C ⥤ _)).inv).IsPointwiseLeftKanExtension :=
   ⟨inferInstance, (isDense_iff_nonempty_isPointwiseLeftKanExtension yoneda).1 inferInstance⟩
 
-/-- `ALGD-C2-KAN-30`, `ALGD-C2-SHEAF2-06` (系 30, p.33–34; restated as `sheaf_kan_extension.pdf`
-系 6, p.2).
+/-- `ALGD-C2-KAN-30`, `ALGD-C2-SHEAF2-06`, `ALGD-SUP-KANSHORT-23` (系 30, p.33–34; restated as
+`sheaf_kan_extension.pdf` 系 6, p.2; and as `kan_extension_short.pdf` 系 23, p.25).
 Every presheaf `P` on a small category `C` is a colimit of representables: there are a small
 `J` and `T : J → C` with `P ≅ colim(J → C → Ĉ)`. As in the source's proof, `J = y ↓ P` and the
 colimit cocone is the tautological one (`Presheaf.isColimitTautologicalCocone`). -/
@@ -1212,7 +1223,8 @@ theorem isPointwise_of_commutesWith_yoneda {F : C ⥤ D} {E : C ⥤ U} {T : D �
     Nonempty (LeftExtension.mk T η).IsPointwiseLeftKanExtension :=
   (isPointwise_iff_bijective T η).2 fun d u ↦ bijective_of_commutesWith_yoneda η d u (hu u)
 
-/-- `ALGD-C2-KAN-25`, `ALGD-C2-AFT-03` (定理 25, p.28–31; restated as `aft.pdf` 定理 3, p.2).
+/-- `ALGD-C2-KAN-25`, `ALGD-C2-AFT-03`, `ALGD-SUP-KANSHORT-20` (定理 25, p.28–31; restated as
+`aft.pdf` 定理 3, p.2; and as `kan_extension_short.pdf` 定理 20, p.24).
 For `F : C → D`, `E : C → U` and `T : D → U` the following are equivalent:
 (1) some `η : E ⇒ TF` makes `⟨T, η⟩` a pointwise left Kan extension of `E` along `F`;
 (2) some `η` makes `⟨T, η⟩` a left Kan extension with which every `Hom_U(−, u) : U → Set^op`
@@ -1505,8 +1517,8 @@ private theorem comp_iso_bijective {X Y Z : Cᵒᵖ ⥤ Type v} (e : Y ≅ Z) :
     Function.Bijective (fun k : X ⟶ Y ↦ k ≫ e.hom) :=
   ⟨fun k k' h ↦ by simpa using congrArg (· ≫ e.inv) h, fun β ↦ ⟨β ≫ e.inv, by simp⟩⟩
 
-/-- `ALGD-C2-KAN-28`, `ALGD-C2-SHEAF2-04` (系 28, p.32; restated as `sheaf_kan_extension.pdf` 系 4,
-p.2).
+/-- `ALGD-C2-KAN-28`, `ALGD-C2-SHEAF2-04`, `ALGD-SUP-KANSHORT-21` (系 28, p.32; restated as
+`sheaf_kan_extension.pdf` 系 4, p.2; and as `kan_extension_short.pdf` 系 21, p.24–25).
 For small `C` and `F : C → D`, `T := (d ↦ Hom_D(F−, d))` with the unit `(η_c)_a = F` is a
 pointwise left Kan extension of the Yoneda embedding `y : C → Ĉ` along `F`. Hence `F † y`
 exists and `F † y(d) ≅ Hom_D(F−, d)` naturally in `d`. -/
@@ -1757,8 +1769,8 @@ noncomputable def universalAdjunction (F : C ⥤ U) {L : (Cᵒᵖ ⥤ Type v) �
         rw [universalHomEquiv_app, universalHomEquiv_app]
         simp }
 
-/-- `ALGD-C2-KAN-45`, `ALGD-C2-SHEAF2-03` (定理 45, p.39–40; restated as `sheaf_kan_extension.pdf`
-定理 3, p.1–2).
+/-- `ALGD-C2-KAN-45`, `ALGD-C2-SHEAF2-03`, `ALGD-SUP-KANSHORT-24` (定理 45, p.39–40; restated as
+`sheaf_kan_extension.pdf` 定理 3, p.1–2; and as `kan_extension_short.pdf` 定理 24, p.25–26).
 For small `C`, `F : C → U` and a pointwise left Kan extension `⟨y† F, η⟩` of `F` along `y`, there
 is an adjunction `y† F ⊣ F† y : Ĉ → U`, where `F† y = (u ↦ Hom_U(F−, u))` (系 28). -/
 theorem universal_adjunction (F : C ⥤ U) {L : (Cᵒᵖ ⥤ Type v) ⥤ U} {η : F ⟶ yoneda ⋙ L}
@@ -1766,7 +1778,8 @@ theorem universal_adjunction (F : C ⥤ U) {L : (Cᵒᵖ ⥤ Type v) ⥤ U} {η 
     Nonempty (L ⊣ restrictYoneda F) :=
   ⟨universalAdjunction F h⟩
 
-/-- `ALGD-C2-KAN-46` (定理 46, p.40).
+/-- `ALGD-C2-KAN-46`, `ALGD-SUP-KANSHORT-25` (定理 46, p.40; restated as `kan_extension_short.pdf`
+定理 25, p.26).
 For small `C`, every adjunction `L ⊣ R : Ĉ → U` arises from 定理 45: with `F := L ∘ y`, `L` is a
 pointwise left Kan extension `y† F` (with the identity unit) and `R ≅ F† y`. -/
 theorem adjunction_eq_universal {L : (Cᵒᵖ ⥤ Type v) ⥤ U} {R : U ⥤ Cᵒᵖ ⥤ Type v} (adj : L ⊣ R) :
@@ -1807,7 +1820,8 @@ def prodRight (x : Type v) : Type v ⥤ Type v where
   obj X := X × x
   map f := ↾ fun p ↦ (f p.1, p.2)
 
-/-- `− × x ⊣ Hom_Set(x, −)` (currying). -/
+/-- `ALGD-SUP-KANSHORT-10` (`kan_extension_short.pdf` 例 10, p.14).
+`− × x ⊣ Hom_Set(x, −) : Set → Set` (currying), also used for 例 47 below. -/
 def prodRightAdjunction (x : Type v) : prodRight x ⊣ coyoneda.obj (op x) :=
   Adjunction.mkOfHomEquiv
     { homEquiv _ Y :=
@@ -1824,7 +1838,8 @@ noncomputable def rightAdjointIsoCoyoneda {V : Type u₄} [Category.{v} V] {L : 
   (Functor.rightUnitor R).symm ≪≫ isoWhiskerLeft R Coyoneda.punitIso.symm ≪≫
     (adj.corepresentableBy PUnit).toIso.symm
 
-/-- `ALGD-C2-KAN-47` (例 47, p.40–41).
+/-- `ALGD-C2-KAN-47`, `ALGD-SUP-KANSHORT-26` (例 47, p.40–41; restated as `kan_extension_short.pdf`
+例 26, p.26).
 Every adjunction `L ⊣ R : Set → Set` is `− × x ⊣ Hom_Set(x, −)` with `x := L(1)`: `R ≅ Hom(x, −)`
 and `L ≅ − × x`. Hence every equivalence `Set → Set` is isomorphic to the identity. The source
 derives the first part from 定理 46 with `C = 1`; here it follows from the uniqueness of
@@ -1854,7 +1869,8 @@ def yonedaSelfAdjunction (x : Type v) : (yoneda.obj x).rightOp ⊣ yoneda.obj x 
       homEquiv_naturality_left_symm _ _ := rfl
       homEquiv_naturality_right _ _ := rfl }
 
-/-- `ALGD-C2-KAN-48` (例 48, p.41).
+/-- `ALGD-C2-KAN-48`, `ALGD-SUP-KANSHORT-27` (例 48, p.41; restated as `kan_extension_short.pdf`
+例 27, p.27).
 Every adjunction `L ⊣ R : Set → Set^op` has `R ≅ Hom_Set(−, x)` and `L ≅ Hom_Set(−, x)` (as a
 functor to `Set^op`), where `x := L(1)`. Footnote 6: more precisely `L ≅ R^op`. -/
 theorem types_op_adjunction {L : Type v ⥤ (Type v)ᵒᵖ} {R : (Type v)ᵒᵖ ⥤ Type v} (adj : L ⊣ R) :
@@ -1865,7 +1881,8 @@ theorem types_op_adjunction {L : Type v ⥤ (Type v)ᵒᵖ} {R : (Type v)ᵒᵖ 
   let eR := rightAdjointIsoCoyoneda adj ≪≫ e
   exact ⟨⟨eR⟩, ⟨adj.leftAdjointUniq ((yonedaSelfAdjunction _).ofNatIsoRight eR.symm)⟩⟩
 
-/-- `ALGD-C2-KAN-49` (例 49, p.41–42).
+/-- `ALGD-C2-KAN-49`, `ALGD-SUP-KANSHORT-28` (例 49, p.41–42; restated as `kan_extension_short.pdf`
+例 28, p.27).
 For small `J` and `T : J → Set`, `lim T ≅ Hom_{Set^J}(∆1, T)`. The source obtains this from the
 adjunction `∆ ⊣ lim` and 定理 46; here it is the description of limits in `Set` by sections. -/
 theorem limit_iso_hom_const {J : Type v} [SmallCategory J] (T : J ⥤ Type v) :
@@ -1986,8 +2003,8 @@ section TopologicalSpaces
 
 open TopologicalSpace TopCat
 
-/-- `ALGD-C2-KAN-09`, `ALGD-C2-SHEAF2-R01` (例 9, p.9–10; recalled in `sheaf_kan_extension.pdf`
-§2, p.2).
+/-- `ALGD-C2-KAN-09`, `ALGD-C2-SHEAF2-R01`, `ALGD-SUP-KANSHORT-18` (例 9, p.9–10; recalled in
+`sheaf_kan_extension.pdf` §2, p.2; and as `kan_extension_short.pdf` 例 18, p.22–24).
 For a continuous `f : X → Y`, the direct image `f_* P (U) := P(f⁻¹ U)` is `F⁻¹` for
 `F := (f⁻¹)^op : O_Y^op → O_X^op`, the inverse image `f^*` is the left Kan extension `F†`, and
 `f^* ⊣ f_*`. In mathlib the first two are the definitions of `TopCat.Presheaf.pushforward` and
@@ -1998,8 +2015,8 @@ theorem pullback_pushforward {X Y : TopCat.{v}} (f : X ⟶ Y) :
     Nonempty (Presheaf.pullback (Type v) f ⊣ Presheaf.pushforward (Type v) f) :=
   ⟨rfl, rfl, ⟨Presheaf.pullbackPushforwardAdjunction (Type v) f⟩⟩
 
-/-- `ALGD-C2-KAN-10`, `ALGD-C2-SHEAF2-08` (formula (10), p.10; restated as
-`sheaf_kan_extension.pdf` formula (8), p.2).
+/-- `ALGD-C2-KAN-10`, `ALGD-C2-SHEAF2-08`, `ALGD-SUP-KANSHORT-19` (formula (10), p.10; restated as
+`sheaf_kan_extension.pdf` formula (8), p.2; and as `kan_extension_short.pdf` formula (19), p.23).
 The inverse image is computed by the pointwise formula `f^* P(U) ≅ colim_{V ⊃ f(U)} P(V)`: the
 value at `U` is the colimit over `F ↓ U`, and `⟨V, h⟩ ∈ F ↓ U` iff `V ⊃ f(U)`. -/
 theorem pullback_obj_iso_colimit {X Y : TopCat.{v}} (f : X ⟶ Y) (P : Y.Presheaf (Type v))
@@ -2204,6 +2221,9 @@ output is pinned with `#guard_msgs`, so `lake build` fails if it changes. -/
 
 /-- info: 'ProjectEpisteme.AlgD.Kan.adjunction_eq_universal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Kan.adjunction_eq_universal
+
+/-- info: 'ProjectEpisteme.AlgD.Kan.prodRightAdjunction' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Kan.prodRightAdjunction
 
 /-- info: 'ProjectEpisteme.AlgD.Kan.types_adjunction' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Kan.types_adjunction

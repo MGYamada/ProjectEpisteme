@@ -194,6 +194,123 @@ class LedgerCheckTests(unittest.TestCase):
         self.assertProblem("broken link docs/missing.md")
 
 
+SUP_INDEX = """
+## Supplementary (outside the chapter lists)
+
+| Slug | File | Title | English working title | Printed date | Index-page date | Pages | Numbered | Definitions | SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EXTRA | [extra.pdf](https://example.test/extra.pdf) | 補遺 | Extra | 2026-02-01 | 2026-02-01 更新 | 2 | 1 | 0 | `fed987` |
+"""
+
+SUP_LEDGER = """# ALGD-SUP-EXTRA — 補遺 (Extra)
+
+| Field | Value |
+| --- | --- |
+| Source | [extra.pdf](https://example.test/extra.pdf), supplementary |
+| Printed date | 2026-02-01 |
+| Pages | 2 |
+| SHA-256 | fed987 |
+| Numbered items | 1–1 (1 item, 0 equation labels) |
+| Unnumbered definitions | 0 (0 `定義.` blocks) |
+| Prose claims (R) | 1 |
+| Exercises | 0 |
+
+## Items
+
+| ID | Kind | Location | Statement (paraphrase) | mathlib candidates | Lean | Status | Assumptions | Review |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ALGD-SUP-EXTRA-01 | theorem | 定理 1, p.1 | True holds again | `trivial` | `ProjectEpisteme.Test.thm` | existing | — | shares ALGD-C1-TEST-01 |
+| ALGD-SUP-EXTRA-R01 | prose-claim | prose, p.2 | Something else | — | — | unreviewed | — | candidate only |
+"""
+
+
+class SupplementaryLedgerTests(unittest.TestCase):
+    """A supplementary ledger `SUP-<SLUG>.md` shares declarations but not the chapter totals."""
+
+    def setUp(self):
+        self.directory = TemporaryDirectory()
+        self.root = Path(self.directory.name)
+        files = {
+            "docs/algd-source-index.md": INDEX + SUP_INDEX,
+            "docs/ledger/algd/C1-TEST.md": LEDGER,
+            "docs/ledger/algd/SUP-EXTRA.md": SUP_LEDGER,
+            "docs/algd-coverage.md": COVERAGE,
+            "ProjectEpisteme/Test.lean": LEAN.replace(
+                "`ALGD-C1-TEST-01` ", "`ALGD-C1-TEST-01`, `ALGD-SUP-EXTRA-01` "),
+            "README.md": "# Readme\n",
+        }
+        for name, text in files.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        (self.root / "checks").mkdir()
+        self.assertEqual(ledger.run(self.root, write=True), [])
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def edit(self, name, old, new):
+        path = self.root / name
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+    def assertProblem(self, fragment, write=True):
+        errors = ledger.run(self.root, write=write)
+        self.assertTrue(any(fragment in error for error in errors),
+                        f"no problem containing {fragment!r} in {errors}")
+
+    def test_fixture_passes(self):
+        self.assertEqual(ledger.run(self.root), [])
+
+    def test_not_counted_in_chapter_totals(self):
+        coverage = (self.root / "docs/algd-coverage.md").read_text(encoding="utf-8")
+        self.assertIn("| Chapter 1 | 1 / 1 | 2 / 2 | 3 | 1 | 0 |", coverage)
+        self.assertIn("| **Chapters 1–1** | **1 / 1** | **2 / 2** | **3** | **1** | **0** |", coverage)
+        self.assertIn("Verified main-text items: **1** (1 numbered items and 0 definitions", coverage)
+        self.assertIn("Supplementary documents are outside the Chapter 1–1 totals above:", coverage)
+        self.assertIn("| Supplementary | 1 / 1 | 1 / 1 | 2 | 1 | 0 |", coverage)
+        self.assertIn("| **Supplementary** | **2** |", coverage)
+        self.assertIn("| ALGD-SUP-EXTRA-01 | `ProjectEpisteme.Test.thm` | existing |", coverage)
+        lean = (self.root / "checks/LedgerDeclarations.lean").read_text(encoding="utf-8")
+        self.assertIn('("ALGD-SUP-EXTRA-01", `ProjectEpisteme.Test.thm)', lean)
+
+    def test_not_yet_cataloged(self):
+        (self.root / "docs/ledger/algd/SUP-EXTRA.md").unlink()
+        self.edit("ProjectEpisteme/Test.lean", ", `ALGD-SUP-EXTRA-01`", "")
+        self.assertEqual(ledger.run(self.root, write=True), [])
+        coverage = (self.root / "docs/algd-coverage.md").read_text(encoding="utf-8")
+        self.assertIn("| Supplementary | 0 / 1 | 0 / 1 | — | — | not yet cataloged |", coverage)
+
+    def test_prefix_must_be_supplementary(self):
+        self.edit("docs/ledger/algd/SUP-EXTRA.md", "| ALGD-SUP-EXTRA-R01 |", "| ALGD-C1-EXTRA-R01 |")
+        self.assertProblem("ALGD-C1-EXTRA-R01 is not a well-formed ID for ALGD-SUP-EXTRA")
+
+    def test_title_prefix(self):
+        self.edit("docs/ledger/algd/SUP-EXTRA.md", "# ALGD-SUP-EXTRA — ", "# ALGD-C1-EXTRA — ")
+        self.assertProblem("title must start with '# ALGD-SUP-EXTRA — '")
+
+    def test_shared_docstring_required(self):
+        self.edit("ProjectEpisteme/Test.lean", ", `ALGD-SUP-EXTRA-01`", "")
+        self.assertProblem("ALGD-SUP-EXTRA-01 names ProjectEpisteme.Test.thm, whose docstring must start")
+
+    def test_section_must_match_file_name(self):
+        self.edit("docs/algd-source-index.md", SUP_INDEX, "")
+        self.edit("docs/algd-source-index.md", "`abc123` |\n",
+                  "`abc123` |\n" + SUP_INDEX.split("\n")[-2] + "\n")
+        self.assertProblem("docs/algd-source-index.md places EXTRA in chapter 1")
+        (self.root / "docs/ledger/algd/C1-TEST.md").rename(self.root / "docs/ledger/algd/SUP-TEST.md")
+        self.assertProblem("docs/algd-source-index.md places TEST in chapter 1")
+
+    def test_chapter_slug_in_supplementary_file(self):
+        (self.root / "docs/ledger/algd/SUP-EXTRA.md").rename(self.root / "docs/ledger/algd/C1-EXTRA.md")
+        self.assertProblem("places EXTRA in the Supplementary section")
+
+    def test_file_name(self):
+        (self.root / "docs/ledger/algd/SUP-EXTRA.md").rename(self.root / "docs/ledger/algd/X-EXTRA.md")
+        self.assertProblem("file name must be C<chapter>-<SLUG>.md or SUP-<SLUG>.md")
+
+
 class RepositoryTests(unittest.TestCase):
     def test_repository_passes(self):
         self.assertEqual(ledger.run(REPOSITORY), [])

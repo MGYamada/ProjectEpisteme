@@ -2,7 +2,7 @@
 
 **Environment:** Lean v4.35.0 · mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679`
 
-This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [source index](algd-source-index.md). The tables between the `GENERATED` markers are written by `python3 checks/ledger.py --write`. The **Ledger checks** CI job fails when they do not match the ledgers, so do not edit them by hand. The definitions follow the [Category strategy](Project_Episteme_Category_Strategy.md#6-ledger-and-verification-rules):
+This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [source index](algd-source-index.md). The supplementary note KANSHORT is reported in its own rows and does not count toward the Chapter 0–2 totals. The tables between the `GENERATED` markers are written by `python3 checks/ledger.py --write`. The **Ledger checks** CI job fails when they do not match the ledgers, so do not edit them by hand. The definitions follow the [Category strategy](Project_Episteme_Category_Strategy.md#6-ledger-and-verification-rules):
 
 - **Mapped** means an item has a ledger row.
 - **Verified** means all of the following: the row's status is `existing`, `bridged`, or `new-proved`; it names a Lean declaration; `lake build` succeeds; the axiom audit passes; and the statement has been reviewed against the source.
@@ -20,6 +20,12 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 | **Chapters 0–2** | **22 / 23** | **431 / 444** | **673** | **448** | **2** |
 
 Verified main-text items: **448** (292 numbered items and 156 definitions or prose claims). Exercises cataloged: **2**.
+
+Supplementary documents are outside the Chapter 0–2 totals above:
+
+| Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
+| --- | --- | --- | --- | --- | --- |
+| Supplementary | 1 / 1 | 29 / 29 | 66 | 57 | 0 |
 <!-- END GENERATED: summary -->
 
 The two Chapter 0 exercises are ALGD-C0-CDIAG-E01 and -E02. They will be proved in a later phase.
@@ -56,6 +62,8 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C2-SHEAF2](ledger/algd/C2-SHEAF2.md) | 45 | 24 (20 + 4) | 10 | 11 | 0 | 0 | 11 | 9 | 25 | 0 | 0 | 45 |
 | [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 13 | 20 | 42 | 0 | 4 | 75 |
 | **Chapter 2** | **309** | **190 (171 + 19)** | **71** | **48** | **0** | **0** | **60** | **77** | **157** | **0** | **15** | **294** |
+| [SUP-KANSHORT](ledger/algd/SUP-KANSHORT.md) | 66 | 29 (28 + 1) | 28 | 9 | 0 | 3 | 28 | 19 | 10 | 0 | 6 | 57 |
+| **Supplementary** | **66** | **29 (28 + 1)** | **28** | **9** | **0** | **3** | **28** | **19** | **10** | **0** | **6** | **57** |
 <!-- END GENERATED: by-document -->
 
 ## Verified declarations
@@ -511,6 +519,63 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C2-SIMPLEX-R10 | `ProjectEpisteme.AlgD.Simplex.nerve_iff_of_isCoskeletal` | new-proved |
 | ALGD-C2-SIMPLEX-D18 | `ProjectEpisteme.AlgD.Simplex.quasicategory_iff` | bridged |
 | ALGD-C2-SIMPLEX-R11 | `ProjectEpisteme.AlgD.Simplex.quasicategory_of_kanComplex_of_nerve` | existing |
+| ALGD-SUP-KANSHORT-D03 | `ProjectEpisteme.AlgD.Nat.vcomp_app` | existing |
+| ALGD-SUP-KANSHORT-D04 | `ProjectEpisteme.AlgD.Nat.functorCategory_hom_id_comp` | existing |
+| ALGD-SUP-KANSHORT-D05 | `ProjectEpisteme.AlgD.Nat.whiskerRight_app` | existing |
+| ALGD-SUP-KANSHORT-D06 | `ProjectEpisteme.AlgD.Nat.whiskerLeft_app` | existing |
+| ALGD-SUP-KANSHORT-D07 | `ProjectEpisteme.AlgD.Nat.horizontal_composites_eq` | bridged |
+| ALGD-SUP-KANSHORT-D09 | `CategoryTheory.yoneda` | existing |
+| ALGD-SUP-KANSHORT-D10 | `CategoryTheory.yoneda` | existing |
+| ALGD-SUP-KANSHORT-03 | `ProjectEpisteme.AlgD.Yoneda.yoneda_bijective` | existing |
+| ALGD-SUP-KANSHORT-04 | `ProjectEpisteme.AlgD.Yoneda.nonempty_iso_of_yoneda_iso` | existing |
+| ALGD-SUP-KANSHORT-05 | `ProjectEpisteme.AlgD.Yoneda.nonempty_iso_of_natural_equiv_hom_to` | bridged |
+| ALGD-SUP-KANSHORT-06 | `ProjectEpisteme.AlgD.Yoneda.nonempty_iso_of_natural_equiv_hom_from` | bridged |
+| ALGD-SUP-KANSHORT-D11 | `ProjectEpisteme.AlgD.CommaCategory.comma_category` | existing |
+| ALGD-SUP-KANSHORT-07 | `ProjectEpisteme.AlgD.CommaCategory.comma_id_fromPUnit` | existing |
+| ALGD-SUP-KANSHORT-D12 | `ProjectEpisteme.AlgD.CommaCategory.projections` | existing |
+| ALGD-SUP-KANSHORT-08 | `ProjectEpisteme.AlgD.CommaCategory.universal_property` | new-proved |
+| ALGD-SUP-KANSHORT-D14 | `ProjectEpisteme.AlgD.Limit.limit_iff_terminal_colimit_iff_initial` | bridged |
+| ALGD-SUP-KANSHORT-D15 | `ProjectEpisteme.AlgD.Limit.completeness_definitions` | existing |
+| ALGD-SUP-KANSHORT-R02 | `ProjectEpisteme.AlgD.Limit.types_colimit` | bridged |
+| ALGD-SUP-KANSHORT-R03 | `AddCommGrpCat.hasColimitsOfSize` | existing |
+| ALGD-SUP-KANSHORT-D16 | `ProjectEpisteme.AlgD.Limit.commutes_with_colimit_iff` | bridged |
+| ALGD-SUP-KANSHORT-D17 | `ProjectEpisteme.AlgD.Adjoint.HomSetAdjunction` | bridged |
+| ALGD-SUP-KANSHORT-09 | `ProjectEpisteme.AlgD.Adjoint.free_abelian_group` | bridged |
+| ALGD-SUP-KANSHORT-10 | `ProjectEpisteme.AlgD.Kan.prodRightAdjunction` | new-proved |
+| ALGD-SUP-KANSHORT-11 | `ProjectEpisteme.AlgD.Adjoint.counit_dual` | bridged |
+| ALGD-SUP-KANSHORT-12 | `ProjectEpisteme.AlgD.Adjoint.leftAdjoint_preserves_colimit` | existing |
+| ALGD-SUP-KANSHORT-D18 | `ProjectEpisteme.AlgD.Kan.isLeftKanExtension_iff` | bridged |
+| ALGD-SUP-KANSHORT-D19 | `ProjectEpisteme.AlgD.Kan.isRightKanExtension_iff` | bridged |
+| ALGD-SUP-KANSHORT-13 | `ProjectEpisteme.AlgD.Kan.colimit_iff_isLeftKanExtension` | bridged |
+| ALGD-SUP-KANSHORT-14 | `ProjectEpisteme.AlgD.Kan.pointwise_leftKanExtension` | existing |
+| ALGD-SUP-KANSHORT-15 | `ProjectEpisteme.AlgD.Kan.hasLeftKanExtension_of_cocomplete` | existing |
+| ALGD-SUP-KANSHORT-R04 | `ProjectEpisteme.AlgD.Kan.lan_ran_adjunction` | existing |
+| ALGD-SUP-KANSHORT-D21 | `ProjectEpisteme.AlgD.Nat.precomposition_obj_map` | existing |
+| ALGD-SUP-KANSHORT-16 | `ProjectEpisteme.AlgD.Kan.pointwise_rightKanExtension` | existing |
+| ALGD-SUP-KANSHORT-R05 | `ProjectEpisteme.AlgD.Kan.hasRightKanExtension_of_complete` | existing |
+| ALGD-SUP-KANSHORT-R06 | `ProjectEpisteme.AlgD.Kan.lan_ran_adjunction` | existing |
+| ALGD-SUP-KANSHORT-17 | `ProjectEpisteme.AlgD.Kan.preimage_adjoints` | bridged |
+| ALGD-SUP-KANSHORT-18 | `ProjectEpisteme.AlgD.Kan.pullback_pushforward` | existing |
+| ALGD-SUP-KANSHORT-19 | `ProjectEpisteme.AlgD.Kan.pullback_obj_iso_colimit` | bridged |
+| ALGD-SUP-KANSHORT-R07 | `ProjectEpisteme.AlgD.Kan.leftKanExtension_not_pointwise` | new-proved |
+| ALGD-SUP-KANSHORT-D22 | `ProjectEpisteme.AlgD.Kan.coconeAt_eq` | existing |
+| ALGD-SUP-KANSHORT-20 | `ProjectEpisteme.AlgD.Kan.pointwise_tfae` | new-proved |
+| ALGD-SUP-KANSHORT-21 | `ProjectEpisteme.AlgD.Kan.restrictYoneda_isPointwise` | new-proved |
+| ALGD-SUP-KANSHORT-22 | `ProjectEpisteme.AlgD.Kan.yoneda_lan_yoneda` | existing |
+| ALGD-SUP-KANSHORT-23 | `ProjectEpisteme.AlgD.Kan.presheaf_colimit_of_representables` | existing |
+| ALGD-SUP-KANSHORT-24 | `ProjectEpisteme.AlgD.Kan.universal_adjunction` | new-proved |
+| ALGD-SUP-KANSHORT-25 | `ProjectEpisteme.AlgD.Kan.adjunction_eq_universal` | new-proved |
+| ALGD-SUP-KANSHORT-26 | `ProjectEpisteme.AlgD.Kan.types_adjunction` | new-proved |
+| ALGD-SUP-KANSHORT-27 | `ProjectEpisteme.AlgD.Kan.types_op_adjunction` | new-proved |
+| ALGD-SUP-KANSHORT-28 | `ProjectEpisteme.AlgD.Kan.limit_iso_hom_const` | existing |
+| ALGD-SUP-KANSHORT-29 | `ProjectEpisteme.AlgD.Sheaf2.sheaf_equiv_etale` | new-proved |
+| ALGD-SUP-KANSHORT-D24 | `ProjectEpisteme.AlgD.Simplex.toCat_fullSubcategory` | bridged |
+| ALGD-SUP-KANSHORT-D25 | `ProjectEpisteme.AlgD.Simplex.sSet_stdSimplex` | bridged |
+| ALGD-SUP-KANSHORT-D26 | `ProjectEpisteme.AlgD.Simplex.sSet_stdSimplex` | bridged |
+| ALGD-SUP-KANSHORT-R08 | `ProjectEpisteme.AlgD.Simplex.isColimit_stdSimplex` | existing |
+| ALGD-SUP-KANSHORT-D27 | `ProjectEpisteme.AlgD.Simplex.realization_singular` | bridged |
+| ALGD-SUP-KANSHORT-R09 | `ProjectEpisteme.AlgD.Simplex.realization_stdSimplex` | existing |
+| ALGD-SUP-KANSHORT-D28 | `ProjectEpisteme.AlgD.Simplex.nerve_adjunction` | bridged |
 <!-- END GENERATED: verified -->
 
 Every project declaration depends only on `[propext, Classical.choice, Quot.sound]`. Two mechanisms check this: `checks/AxiomAudit.lean` covers the whole library, and the `#guard_msgs` blocks in each source module cover the individual source items. `checks/LedgerDeclarations.lean` checks that each declaration named above exists.
