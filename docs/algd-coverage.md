@@ -15,17 +15,17 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 | Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
 | --- | --- | --- | --- | --- | --- |
 | Chapter 0 | 8 / 8 | 120 / 120 | 189 | 180 | 2 |
-| Chapter 1 | 5 / 5 | 121 / 121 | 175 | 154 | 0 |
+| Chapter 1 | 5 / 5 | 121 / 121 | 175 | 159 | 0 |
 | Chapter 2 | 10 / 10 | 203 / 203 | 349 | 334 | 0 |
-| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **668** | **2** |
+| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **673** | **2** |
 
-Verified main-text items: **668** (422 numbered items and 246 definitions or prose claims). Exercises cataloged: **2** (0 verified).
+Verified main-text items: **673** (422 numbered items and 251 definitions or prose claims). Exercises cataloged: **2** (0 verified).
 
 Supplementary documents are outside the Chapter 0–2 totals above:
 
 | Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
 | --- | --- | --- | --- | --- | --- |
-| Supplementary | 1 / 1 | 29 / 29 | 66 | 58 | 0 |
+| Supplementary | 1 / 1 | 29 / 29 | 66 | 60 | 0 |
 <!-- END GENERATED: summary -->
 
 The two Chapter 0 exercises are ALGD-C0-CDIAG-E01 and -E02. They will be proved in a later phase.
@@ -52,8 +52,8 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C1-COMMA](ledger/algd/C1-COMMA.md) | 10 | 8 (8 + 0) | 2 | 0 | 0 | 0 | 3 | 2 | 4 | 0 | 1 | 9 |
 | [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 13 | 17 | 13 | 0 | 8 | 43 |
 | [C1-NAT](ledger/algd/C1-NAT.md) | 23 | 13 (13 + 0) | 8 | 2 | 0 | 0 | 12 | 6 | 4 | 0 | 1 | 22 |
-| [C1-YONEDA](ledger/algd/C1-YONEDA.md) | 19 | 11 (9 + 2) | 5 | 3 | 0 | 5 | 7 | 4 | 1 | 0 | 2 | 12 |
-| **Chapter 1** | **175** | **121 (115 + 6)** | **38** | **16** | **0** | **5** | **61** | **48** | **45** | **3** | **13** | **154** |
+| [C1-YONEDA](ledger/algd/C1-YONEDA.md) | 19 | 11 (9 + 2) | 5 | 3 | 0 | 0 | 12 | 4 | 1 | 0 | 2 | 17 |
+| **Chapter 1** | **175** | **121 (115 + 6)** | **38** | **16** | **0** | **0** | **66** | **48** | **45** | **3** | **13** | **159** |
 | [C2-AFT](ledger/algd/C2-AFT.md) | 36 | 24 (23 + 1) | 11 | 1 | 0 | 0 | 4 | 16 | 15 | 0 | 1 | 35 |
 | [C2-COYONEDA](ledger/algd/C2-COYONEDA.md) | 6 | 2 (2 + 0) | 0 | 4 | 0 | 0 | 1 | 2 | 3 | 0 | 0 | 6 |
 | [C2-END](ledger/algd/C2-END.md) | 21 | 9 (9 + 0) | 6 | 6 | 0 | 0 | 2 | 6 | 13 | 0 | 0 | 21 |
@@ -65,8 +65,8 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C2-SHEAF2](ledger/algd/C2-SHEAF2.md) | 45 | 24 (20 + 4) | 10 | 11 | 0 | 0 | 11 | 9 | 25 | 0 | 0 | 45 |
 | [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 13 | 20 | 42 | 0 | 4 | 75 |
 | **Chapter 2** | **349** | **203 (184 + 19)** | **86** | **60** | **0** | **0** | **63** | **82** | **189** | **0** | **15** | **334** |
-| [SUP-KANSHORT](ledger/algd/SUP-KANSHORT.md) | 66 | 29 (28 + 1) | 28 | 9 | 0 | 2 | 29 | 19 | 10 | 0 | 6 | 58 |
-| **Supplementary** | **66** | **29 (28 + 1)** | **28** | **9** | **0** | **2** | **29** | **19** | **10** | **0** | **6** | **58** |
+| [SUP-KANSHORT](ledger/algd/SUP-KANSHORT.md) | 66 | 29 (28 + 1) | 28 | 9 | 0 | 0 | 31 | 19 | 10 | 0 | 6 | 60 |
+| **Supplementary** | **66** | **29 (28 + 1)** | **28** | **9** | **0** | **0** | **31** | **19** | **10** | **0** | **6** | **60** |
 <!-- END GENERATED: by-document -->
 
 ## Verified declarations
@@ -396,9 +396,14 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C1-NAT-D07 | `ProjectEpisteme.AlgD.Nat.partial_functors` | existing |
 | ALGD-C1-NAT-D08 | `ProjectEpisteme.AlgD.Nat.curry_map_app` | existing |
 | ALGD-C1-NAT-R02 | `ProjectEpisteme.AlgD.Nat.curry_bijective` | existing |
+| ALGD-C1-YONEDA-D01 | `ProjectEpisteme.AlgD.Yoneda.homFunctor_obj_map` | existing |
+| ALGD-C1-YONEDA-R01 | `ProjectEpisteme.AlgD.Yoneda.homFunctor_map_id_comp` | existing |
 | ALGD-C1-YONEDA-D02 | `CategoryTheory.yoneda` | existing |
+| ALGD-C1-YONEDA-D03 | `ProjectEpisteme.AlgD.Yoneda.homBifunctor_obj_map` | existing |
+| ALGD-C1-YONEDA-R02 | `ProjectEpisteme.AlgD.Yoneda.homBifunctor_map_id_comp` | existing |
 | ALGD-C1-YONEDA-D04 | `CategoryTheory.yoneda` | existing |
 | ALGD-C1-YONEDA-01 | `ProjectEpisteme.AlgD.Yoneda.yoneda_bijective` | existing |
+| ALGD-C1-YONEDA-R03 | `ProjectEpisteme.AlgD.Yoneda.coyoneda_bijective` | existing |
 | ALGD-C1-YONEDA-02 | `ProjectEpisteme.AlgD.Yoneda.yoneda_map_bijective` | existing |
 | ALGD-C1-YONEDA-03 | `ProjectEpisteme.AlgD.Yoneda.isIso_iff_isIso_yonedaEquiv` | bridged |
 | ALGD-C1-YONEDA-04 | `ProjectEpisteme.AlgD.Yoneda.nonempty_iso_of_yoneda_iso` | existing |
@@ -748,6 +753,8 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-SUP-KANSHORT-D05 | `ProjectEpisteme.AlgD.Nat.whiskerRight_app` | existing |
 | ALGD-SUP-KANSHORT-D06 | `ProjectEpisteme.AlgD.Nat.whiskerLeft_app` | existing |
 | ALGD-SUP-KANSHORT-D07 | `ProjectEpisteme.AlgD.Nat.horizontal_composites_eq` | bridged |
+| ALGD-SUP-KANSHORT-D08 | `ProjectEpisteme.AlgD.Yoneda.homFunctor_obj_map` | existing |
+| ALGD-SUP-KANSHORT-R01 | `ProjectEpisteme.AlgD.Yoneda.homFunctor_map_id_comp` | existing |
 | ALGD-SUP-KANSHORT-D09 | `CategoryTheory.yoneda` | existing |
 | ALGD-SUP-KANSHORT-D10 | `CategoryTheory.yoneda` | existing |
 | ALGD-SUP-KANSHORT-03 | `ProjectEpisteme.AlgD.Yoneda.yoneda_bijective` | existing |

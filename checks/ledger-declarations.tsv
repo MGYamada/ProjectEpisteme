@@ -323,9 +323,14 @@ ALGD-C1-NAT-13	ProjectEpisteme.AlgD.Nat.powerset_iso_functorCategory
 ALGD-C1-NAT-D07	ProjectEpisteme.AlgD.Nat.partial_functors
 ALGD-C1-NAT-D08	ProjectEpisteme.AlgD.Nat.curry_map_app
 ALGD-C1-NAT-R02	ProjectEpisteme.AlgD.Nat.curry_bijective
+ALGD-C1-YONEDA-D01	ProjectEpisteme.AlgD.Yoneda.homFunctor_obj_map
+ALGD-C1-YONEDA-R01	ProjectEpisteme.AlgD.Yoneda.homFunctor_map_id_comp
 ALGD-C1-YONEDA-D02	CategoryTheory.yoneda
+ALGD-C1-YONEDA-D03	ProjectEpisteme.AlgD.Yoneda.homBifunctor_obj_map
+ALGD-C1-YONEDA-R02	ProjectEpisteme.AlgD.Yoneda.homBifunctor_map_id_comp
 ALGD-C1-YONEDA-D04	CategoryTheory.yoneda
 ALGD-C1-YONEDA-01	ProjectEpisteme.AlgD.Yoneda.yoneda_bijective
+ALGD-C1-YONEDA-R03	ProjectEpisteme.AlgD.Yoneda.coyoneda_bijective
 ALGD-C1-YONEDA-02	ProjectEpisteme.AlgD.Yoneda.yoneda_map_bijective
 ALGD-C1-YONEDA-03	ProjectEpisteme.AlgD.Yoneda.isIso_iff_isIso_yonedaEquiv
 ALGD-C1-YONEDA-04	ProjectEpisteme.AlgD.Yoneda.nonempty_iso_of_yoneda_iso
@@ -675,6 +680,8 @@ ALGD-SUP-KANSHORT-D04	ProjectEpisteme.AlgD.Nat.functorCategory_hom_id_comp
 ALGD-SUP-KANSHORT-D05	ProjectEpisteme.AlgD.Nat.whiskerRight_app
 ALGD-SUP-KANSHORT-D06	ProjectEpisteme.AlgD.Nat.whiskerLeft_app
 ALGD-SUP-KANSHORT-D07	ProjectEpisteme.AlgD.Nat.horizontal_composites_eq
+ALGD-SUP-KANSHORT-D08	ProjectEpisteme.AlgD.Yoneda.homFunctor_obj_map
+ALGD-SUP-KANSHORT-R01	ProjectEpisteme.AlgD.Yoneda.homFunctor_map_id_comp
 ALGD-SUP-KANSHORT-D09	CategoryTheory.yoneda
 ALGD-SUP-KANSHORT-D10	CategoryTheory.yoneda
 ALGD-SUP-KANSHORT-03	ProjectEpisteme.AlgD.Yoneda.yoneda_bijective
