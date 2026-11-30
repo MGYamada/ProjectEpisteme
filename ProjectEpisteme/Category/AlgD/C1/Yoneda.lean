@@ -43,7 +43,8 @@ universe w v u
 
 variable {C : Type u} [Category.{v} C]
 
-/-- `ALGD-C1-YONEDA-01` (定理 1, 米田の補題, p.2).
+/-- `ALGD-C1-YONEDA-01`, `ALGD-SUP-KANSHORT-03` (定理 1, 米田の補題, p.2; restated as
+`kan_extension_short.pdf` 定理 3, p.9).
 For an object `a` and a presheaf `P : Cᵒᵖ ⥤ Type v`, the map
 `Hom_Ĉ(y(a), P) → P(a)`, `θ ↦ θ_a(id_a)`, is a bijection. -/
 theorem yoneda_bijective (a : C) (P : Cᵒᵖ ⥤ Type v) :
@@ -67,13 +68,15 @@ theorem isIso_iff_isIso_yonedaEquiv {a b : C} (θ : yoneda.obj a ⟶ yoneda.obj 
   conv_lhs => rw [← h]
   exact (isIso_iff_of_reflects_iso _ yoneda)
 
-/-- `ALGD-C1-YONEDA-04` (系 4, p.5).
+/-- `ALGD-C1-YONEDA-04`, `ALGD-SUP-KANSHORT-04` (系 4, p.5; restated as `kan_extension_short.pdf`
+系 4, p.9).
 If `y(a) ≅ y(b)` then `a ≅ b`. -/
 theorem nonempty_iso_of_yoneda_iso {a b : C} (h : Nonempty (yoneda.obj a ≅ yoneda.obj b)) :
     Nonempty (a ≅ b) :=
   h.map Yoneda.fullyFaithful.preimageIso
 
-/-- `ALGD-C1-YONEDA-05` (定理 5, p.5).
+/-- `ALGD-C1-YONEDA-05`, `ALGD-SUP-KANSHORT-05` (定理 5, p.5; restated as `kan_extension_short.pdf`
+定理 5, p.9).
 If there are bijections `Hom_C(x, a) ≅ Hom_C(x, b)` natural in `x ∈ C`, then `a ≅ b`.
 Naturality in `x` is stated as `e (g ∘ h) = (e h) ∘ g` for `g : x' → x`, that is,
 `e (g ≫ h) = g ≫ e h`. -/
@@ -83,7 +86,8 @@ theorem nonempty_iso_of_natural_equiv_hom_to {a b : C} (e : ∀ x : C, (x ⟶ a)
   ⟨Yoneda.ext a b (fun {x} ↦ e x) (fun {x} ↦ (e x).symm) (fun _ ↦ (e _).symm_apply_apply _)
     (fun _ ↦ (e _).apply_symm_apply _) he⟩
 
-/-- `ALGD-C1-YONEDA-06` (定理 6, p.5).
+/-- `ALGD-C1-YONEDA-06`, `ALGD-SUP-KANSHORT-06` (定理 6, p.5; restated as `kan_extension_short.pdf`
+定理 6, p.9).
 If there are bijections `Hom_C(a, x) ≅ Hom_C(b, x)` natural in `x ∈ C`, then `a ≅ b`.
 Naturality in `x` is stated as `e (h ≫ g) = e h ≫ g` for `g : x → x'`. -/
 theorem nonempty_iso_of_natural_equiv_hom_from {a b : C} (e : ∀ x : C, (a ⟶ x) ≃ (b ⟶ x))

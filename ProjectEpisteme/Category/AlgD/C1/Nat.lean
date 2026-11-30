@@ -46,21 +46,24 @@ universe w v₁ v₂ v₃ v₄ v₅ u₁ u₂ u₃ u₄ u₅
 variable {A : Type u₁} [Category.{v₁} A] {B : Type u₂} [Category.{v₂} B]
   {C : Type u₃} [Category.{v₃} C] {D : Type u₄} [Category.{v₄} D]
 
-/-- `ALGD-C1-NAT-D01` (prose, §1, p.2).
+/-- `ALGD-C1-NAT-D01`, `ALGD-SUP-KANSHORT-D03` (prose, §1, p.2; restated as
+`kan_extension_short.pdf` prose, §2, p.3–4).
 For `θ : F ⇒ G` and `σ : G ⇒ H`, the vertical composite `σ ∘ θ` has components
 `(σ ∘ θ)_a = σ_a ∘ θ_a`. -/
 theorem vcomp_app {F G H : C ⥤ D} (θ : F ⟶ G) (σ : G ⟶ H) (a : C) :
     (θ ≫ σ).app a = θ.app a ≫ σ.app a :=
   NatTrans.comp_app θ σ a
 
-/-- `ALGD-C1-NAT-D02` (prose, §1, p.2–3).
+/-- `ALGD-C1-NAT-D02`, `ALGD-SUP-KANSHORT-D05` (prose, §1, p.2–3; restated as
+`kan_extension_short.pdf` prose, §2, p.4–5).
 For `θ : F ⇒ G` between functors `A → B` and `H : B → C`, the whiskering `Hθ : HF ⇒ HG` has
 components `(Hθ)_a = H(θ_a)`. -/
 theorem whiskerRight_app {F G : A ⥤ B} (θ : F ⟶ G) (H : B ⥤ C) (a : A) :
     (whiskerRight θ H).app a = H.map (θ.app a) :=
   rfl
 
-/-- `ALGD-C1-NAT-D03` (prose, §1, p.3–4).
+/-- `ALGD-C1-NAT-D03`, `ALGD-SUP-KANSHORT-D06` (prose, §1, p.3–4; restated as
+`kan_extension_short.pdf` prose, §2, p.5–6).
 For `F : A → B` and `θ : G ⇒ H` between functors `B → C`, the whiskering `θF : GF ⇒ HF` has
 components `(θF)_a = θ_{Fa}`. -/
 theorem whiskerLeft_app (F : A ⥤ B) {G H : B ⥤ C} (θ : G ⟶ H) (a : A) :
@@ -75,7 +78,8 @@ example {C₀ C₁ C₂ C₃ : Type*} [Category C₀] [Category C₁] [Category 
     (θ : F₀ ⋙ F₁ ⟶ F₂) (σ : F₃ ⟶ F₁ ⋙ F₄) : F₀ ⋙ F₃ ⟶ F₂ ⋙ F₄ :=
   whiskerLeft F₀ σ ≫ whiskerRight θ F₄
 
-/-- `ALGD-C1-NAT-02` (例 2, p.5–6).
+/-- `ALGD-C1-NAT-02`, `ALGD-SUP-KANSHORT-D07` (例 2, p.5–6; restated as `kan_extension_short.pdf`
+prose after 例 2, p.8).
 For `θ : F₀ ⇒ F₁` (functors `A → B`) and `σ : G₀ ⇒ G₁` (functors `B → C`), the two composites
 `σF₁ ∘ G₀θ` and `G₁θ ∘ σF₀` agree. The first is the source's horizontal composite, and the
 second part identifies it with mathlib's `θ ◫ σ`. -/
@@ -106,7 +110,8 @@ theorem horizontal_eq_vertical_of_id {F G : C ⥤ C} (θ : F ⟶ 𝟭 C) (σ : �
       θ ≫ σ = (whiskerRight σ F ≫ whiskerLeft G θ : 𝟭 C ⋙ F ⟶ G ⋙ 𝟭 C) := by
   constructor <;> ext a <;> simp
 
-/-- `ALGD-C1-NAT-D04` (prose, §2, p.8).
+/-- `ALGD-C1-NAT-D04`, `ALGD-SUP-KANSHORT-D04` (prose, §2, p.8; restated as
+`kan_extension_short.pdf` prose, §2, p.4).
 The functor category `D^C`: its morphisms `F → G` are the natural transformations `F ⇒ G`,
 the identity `id_F` has components `id_{Fa}`, and composition is vertical composition. -/
 theorem functorCategory_hom_id_comp {F G H : C ⥤ D} :
@@ -169,7 +174,8 @@ theorem postcomposition_obj_map {M : Type u₅} [Category.{v₅} M] (F : C ⥤ D
       ((whiskeringRight M C D).obj F).map θ = whiskerRight θ F :=
   ⟨rfl, rfl⟩
 
-/-- `ALGD-C1-NAT-D06` (prose, §2, p.11).
+/-- `ALGD-C1-NAT-D06`, `ALGD-SUP-KANSHORT-D21` (prose, §2, p.11; restated as
+`kan_extension_short.pdf` prose, §7, p.20).
 Precomposition with `F : C → D` is a functor `F⁻¹ : M^D → M^C` sending `G` to `GF` and `θ` to
 `θF`. -/
 theorem precomposition_obj_map {M : Type u₅} [Category.{v₅} M] (F : C ⥤ D) {G H : D ⥤ M}

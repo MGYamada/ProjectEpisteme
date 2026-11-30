@@ -6,7 +6,7 @@ The index page states three global conventions. Categories are locally small unl
 
 Each PDF numbers its items with one counter shared across kinds (定理, 命題, 補題, 系, 例) and displayed equation labels. Definitions (`定義.`) are unnumbered. The "Numbered" column is the largest number used in the PDF. "Definitions" counts `定義.` blocks only. The Chapter 0–1 counts are confirmed by their ledgers, and `checks/ledger.py` compares each ledger header with this index. The Chapter 2 counts come from extracted PDF text and are confirmed when that chapter is cataloged. Definitions introduced in prose are counted in the ledgers. In Chapters 0–1 the only exercises are two unnumbered 練習問題 at the end of commutative_diagram.pdf (`ALGD-C0-CDIAG-E01`, `-E02`). Chapter 2 will be checked for exercises when it is cataloged.
 
-The ledger IDs have the form `ALGD-C<chapter>-<SLUG>-<nn>`. See the [Category strategy](Project_Episteme_Category_Strategy.md#4-source-ids).
+The ledger IDs have the form `ALGD-C<chapter>-<SLUG>-<nn>`, and `ALGD-SUP-<SLUG>-<nn>` for the supplementary note. See the [Category strategy](Project_Episteme_Category_Strategy.md#4-source-ids).
 
 ## Chapter 0: 圏論入門 (introduction)
 
@@ -52,7 +52,7 @@ The ledger IDs have the form `ALGD-C<chapter>-<SLUG>-<nn>`. See the [Category st
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | KANSHORT | [kan_extension_short.pdf](https://alg-d.com/math/kan_extension/kan_extension_short.pdf) | 可能な限り最短でKan拡張に到達する | Reaching Kan extensions as quickly as possible | 2026-07-17 | 2026-07-17 更新 | 30 | 29 | 9 | `410c45dfa33b6a76eae8620112e8ae04138c6a5560d4fb9a619cf9744939e965` |
 
-KANSHORT is linked from the announcement block of the index page, not from a chapter. It is not part of the Chapter 0–2 completion criterion. Its items should point to the same Lean declarations as the corresponding Chapter 1–2 items, using the ID prefix `ALGD-SUP-KANSHORT`.
+KANSHORT is linked from the announcement block of the index page, not from a chapter. It is not part of the Chapter 0–2 completion criterion. Its items should point to the same Lean declarations as the corresponding Chapter 1–2 items, using the ID prefix `ALGD-SUP-KANSHORT`. Its counts are confirmed by its ledger, [`SUP-KANSHORT.md`](ledger/algd/SUP-KANSHORT.md): the 29 numbers are 28 items and the equation label (19), and the 9 `定義.` blocks give 10 rows next to 18 definitions in prose. It has no exercises.
 
 ## Totals
 
