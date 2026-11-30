@@ -250,7 +250,9 @@ ALGD-C1-ADJOINT-48	ProjectEpisteme.AlgD.Adjoint.top_adjoint_triple
 ALGD-C1-ADJOINT-49	ProjectEpisteme.AlgD.Adjoint.monoid_ring
 ALGD-C1-ADJOINT-50	ProjectEpisteme.AlgD.Adjoint.Ex50.polynomial_adjunction
 ALGD-C1-ADJOINT-51	ProjectEpisteme.AlgD.Adjoint.Ex51.fractionField_adjunction
+ALGD-C1-ADJOINT-53	ProjectEpisteme.AlgD.Adjoint.Ex53.free_lattice
 ALGD-C1-ADJOINT-54	ProjectEpisteme.AlgD.Adjoint.stoneCech_adjunction
+ALGD-C1-ADJOINT-55	ProjectEpisteme.AlgD.Adjoint.Ex55.unitBall_isRightAdjoint
 ALGD-C1-ADJOINT-56	ProjectEpisteme.AlgD.Adjoint.Ex56.idem_adjunctions
 ALGD-C1-COMMA-D01	ProjectEpisteme.AlgD.CommaCategory.comma_category
 ALGD-C1-COMMA-01	ProjectEpisteme.AlgD.CommaCategory.comma_id_fromPUnit

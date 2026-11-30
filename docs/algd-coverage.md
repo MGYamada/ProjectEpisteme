@@ -15,11 +15,11 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 | Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
 | --- | --- | --- | --- | --- | --- |
 | Chapter 0 | 8 / 8 | 120 / 120 | 189 | 183 | 2 |
-| Chapter 1 | 5 / 5 | 121 / 121 | 175 | 159 | 0 |
+| Chapter 1 | 5 / 5 | 121 / 121 | 175 | 161 | 0 |
 | Chapter 2 | 10 / 10 | 203 / 203 | 349 | 334 | 0 |
-| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **676** | **2** |
+| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **678** | **2** |
 
-Verified main-text items: **674** (423 numbered items and 251 definitions or prose claims). Exercises cataloged: **2** (2 verified).
+Verified main-text items: **676** (425 numbered items and 251 definitions or prose claims). Exercises cataloged: **2** (2 verified).
 
 Supplementary documents are outside the Chapter 0–2 totals above:
 
@@ -48,12 +48,12 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C0-SHEAF](ledger/algd/C0-SHEAF.md) | 13 | 8 (7 + 1) | 4 | 1 | 0 | 0 | 1 | 4 | 7 | 0 | 1 | 12 |
 | [C0-UNIV](ledger/algd/C0-UNIV.md) | 23 | 14 (14 + 0) | 7 | 2 | 0 | 0 | 0 | 12 | 10 | 0 | 1 | 22 |
 | **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **0** | **57** | **53** | **73** | **2** | **4** | **183** |
-| [C1-ADJOINT](ledger/algd/C1-ADJOINT.md) | 72 | 56 (55 + 1) | 9 | 7 | 0 | 0 | 26 | 19 | 23 | 3 | 1 | 68 |
+| [C1-ADJOINT](ledger/algd/C1-ADJOINT.md) | 72 | 56 (55 + 1) | 9 | 7 | 0 | 0 | 26 | 19 | 25 | 1 | 1 | 70 |
 | [C1-COMMA](ledger/algd/C1-COMMA.md) | 10 | 8 (8 + 0) | 2 | 0 | 0 | 0 | 3 | 2 | 4 | 0 | 1 | 9 |
 | [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 13 | 17 | 13 | 0 | 8 | 43 |
 | [C1-NAT](ledger/algd/C1-NAT.md) | 23 | 13 (13 + 0) | 8 | 2 | 0 | 0 | 12 | 6 | 4 | 0 | 1 | 22 |
 | [C1-YONEDA](ledger/algd/C1-YONEDA.md) | 19 | 11 (9 + 2) | 5 | 3 | 0 | 0 | 12 | 4 | 1 | 0 | 2 | 17 |
-| **Chapter 1** | **175** | **121 (115 + 6)** | **38** | **16** | **0** | **0** | **66** | **48** | **45** | **3** | **13** | **159** |
+| **Chapter 1** | **175** | **121 (115 + 6)** | **38** | **16** | **0** | **0** | **66** | **48** | **47** | **1** | **13** | **161** |
 | [C2-AFT](ledger/algd/C2-AFT.md) | 36 | 24 (23 + 1) | 11 | 1 | 0 | 0 | 4 | 16 | 15 | 0 | 1 | 35 |
 | [C2-COYONEDA](ledger/algd/C2-COYONEDA.md) | 6 | 2 (2 + 0) | 0 | 4 | 0 | 0 | 1 | 2 | 3 | 0 | 0 | 6 |
 | [C2-END](ledger/algd/C2-END.md) | 21 | 9 (9 + 0) | 6 | 6 | 0 | 0 | 2 | 6 | 13 | 0 | 0 | 21 |
@@ -323,7 +323,9 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C1-ADJOINT-49 | `ProjectEpisteme.AlgD.Adjoint.monoid_ring` | new-proved |
 | ALGD-C1-ADJOINT-50 | `ProjectEpisteme.AlgD.Adjoint.Ex50.polynomial_adjunction` | new-proved |
 | ALGD-C1-ADJOINT-51 | `ProjectEpisteme.AlgD.Adjoint.Ex51.fractionField_adjunction` | new-proved |
+| ALGD-C1-ADJOINT-53 | `ProjectEpisteme.AlgD.Adjoint.Ex53.free_lattice` | new-proved |
 | ALGD-C1-ADJOINT-54 | `ProjectEpisteme.AlgD.Adjoint.stoneCech_adjunction` | existing |
+| ALGD-C1-ADJOINT-55 | `ProjectEpisteme.AlgD.Adjoint.Ex55.unitBall_isRightAdjoint` | new-proved |
 | ALGD-C1-ADJOINT-56 | `ProjectEpisteme.AlgD.Adjoint.Ex56.idem_adjunctions` | new-proved |
 | ALGD-C1-COMMA-D01 | `ProjectEpisteme.AlgD.CommaCategory.comma_category` | existing |
 | ALGD-C1-COMMA-01 | `ProjectEpisteme.AlgD.CommaCategory.comma_id_fromPUnit` | existing |

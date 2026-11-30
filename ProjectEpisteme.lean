@@ -11,6 +11,8 @@ public import ProjectEpisteme.Category.AlgD.C0.Intro
 public import ProjectEpisteme.Category.AlgD.C0.Sheaf
 public import ProjectEpisteme.Category.AlgD.C0.Universality
 public import ProjectEpisteme.Category.AlgD.C1.Adjoint
+public import ProjectEpisteme.Category.AlgD.C1.AdjointBanach
+public import ProjectEpisteme.Category.AlgD.C1.AdjointLattice
 public import ProjectEpisteme.Category.AlgD.C1.Comma
 public import ProjectEpisteme.Category.AlgD.C1.Limit
 public import ProjectEpisteme.Category.AlgD.C1.Nat
