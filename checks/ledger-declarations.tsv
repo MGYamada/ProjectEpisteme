@@ -7,6 +7,8 @@ ALGD-C0-CDIAG-01	ProjectEpisteme.AlgD.CommDiagram.square_isCommutative_iff
 ALGD-C0-CDIAG-R01	ProjectEpisteme.AlgD.CommDiagram.triangle_isCommutative_iff
 ALGD-C0-CDIAG-02	ProjectEpisteme.AlgD.CommDiagram.hexagon_isCommutative_iff
 ALGD-C0-CDIAG-03	ProjectEpisteme.AlgD.CommDiagram.right_square_commutes
+ALGD-C0-CDIAG-E01	ProjectEpisteme.AlgD.CommDiagram.outer_boundary_commutes
+ALGD-C0-CDIAG-E02	ProjectEpisteme.AlgD.CommDiagram.cube_commutes
 ALGD-C0-CONSTR-D01	ProjectEpisteme.AlgD.Construction.product_category
 ALGD-C0-CONSTR-01	ProjectEpisteme.AlgD.Construction.discrete_prod
 ALGD-C0-CONSTR-02	ProjectEpisteme.AlgD.Construction.singleObj_prod
@@ -59,6 +61,7 @@ ALGD-C0-EQUIV-D02	ProjectEpisteme.AlgD.CatEquivalence.natIso_iff
 ALGD-C0-EQUIV-01	ProjectEpisteme.AlgD.CatEquivalence.natTrans_iff_mulActionHom
 ALGD-C0-EQUIV-02	ProjectEpisteme.AlgD.CatEquivalence.evalNatTrans_isIso
 ALGD-C0-EQUIV-D03	ProjectEpisteme.AlgD.CatEquivalence.equivalence_iff
+ALGD-C0-EQUIV-03	ProjectEpisteme.AlgD.CatEquivalence.Gelfand.gelfand_naimark
 ALGD-C0-EQUIV-D04	ProjectEpisteme.AlgD.CatEquivalence.functor_properties
 ALGD-C0-EQUIV-R01	ProjectEpisteme.AlgD.CatEquivalence.forget_grp_conservative_not_essInjective
 ALGD-C0-EQUIV-04	ProjectEpisteme.AlgD.CatEquivalence.conservative_of_fullyFaithful
@@ -247,7 +250,9 @@ ALGD-C1-ADJOINT-48	ProjectEpisteme.AlgD.Adjoint.top_adjoint_triple
 ALGD-C1-ADJOINT-49	ProjectEpisteme.AlgD.Adjoint.monoid_ring
 ALGD-C1-ADJOINT-50	ProjectEpisteme.AlgD.Adjoint.Ex50.polynomial_adjunction
 ALGD-C1-ADJOINT-51	ProjectEpisteme.AlgD.Adjoint.Ex51.fractionField_adjunction
+ALGD-C1-ADJOINT-53	ProjectEpisteme.AlgD.Adjoint.Ex53.free_lattice
 ALGD-C1-ADJOINT-54	ProjectEpisteme.AlgD.Adjoint.stoneCech_adjunction
+ALGD-C1-ADJOINT-55	ProjectEpisteme.AlgD.Adjoint.Ex55.unitBall_isRightAdjoint
 ALGD-C1-ADJOINT-56	ProjectEpisteme.AlgD.Adjoint.Ex56.idem_adjunctions
 ALGD-C1-COMMA-D01	ProjectEpisteme.AlgD.CommaCategory.comma_category
 ALGD-C1-COMMA-01	ProjectEpisteme.AlgD.CommaCategory.comma_id_fromPUnit
@@ -323,9 +328,14 @@ ALGD-C1-NAT-13	ProjectEpisteme.AlgD.Nat.powerset_iso_functorCategory
 ALGD-C1-NAT-D07	ProjectEpisteme.AlgD.Nat.partial_functors
 ALGD-C1-NAT-D08	ProjectEpisteme.AlgD.Nat.curry_map_app
 ALGD-C1-NAT-R02	ProjectEpisteme.AlgD.Nat.curry_bijective
+ALGD-C1-YONEDA-D01	ProjectEpisteme.AlgD.Yoneda.homFunctor_obj_map
+ALGD-C1-YONEDA-R01	ProjectEpisteme.AlgD.Yoneda.homFunctor_map_id_comp
 ALGD-C1-YONEDA-D02	CategoryTheory.yoneda
+ALGD-C1-YONEDA-D03	ProjectEpisteme.AlgD.Yoneda.homBifunctor_obj_map
+ALGD-C1-YONEDA-R02	ProjectEpisteme.AlgD.Yoneda.homBifunctor_map_id_comp
 ALGD-C1-YONEDA-D04	CategoryTheory.yoneda
 ALGD-C1-YONEDA-01	ProjectEpisteme.AlgD.Yoneda.yoneda_bijective
+ALGD-C1-YONEDA-R03	ProjectEpisteme.AlgD.Yoneda.coyoneda_bijective
 ALGD-C1-YONEDA-02	ProjectEpisteme.AlgD.Yoneda.yoneda_map_bijective
 ALGD-C1-YONEDA-03	ProjectEpisteme.AlgD.Yoneda.isIso_iff_isIso_yonedaEquiv
 ALGD-C1-YONEDA-04	ProjectEpisteme.AlgD.Yoneda.nonempty_iso_of_yoneda_iso
@@ -675,6 +685,8 @@ ALGD-SUP-KANSHORT-D04	ProjectEpisteme.AlgD.Nat.functorCategory_hom_id_comp
 ALGD-SUP-KANSHORT-D05	ProjectEpisteme.AlgD.Nat.whiskerRight_app
 ALGD-SUP-KANSHORT-D06	ProjectEpisteme.AlgD.Nat.whiskerLeft_app
 ALGD-SUP-KANSHORT-D07	ProjectEpisteme.AlgD.Nat.horizontal_composites_eq
+ALGD-SUP-KANSHORT-D08	ProjectEpisteme.AlgD.Yoneda.homFunctor_obj_map
+ALGD-SUP-KANSHORT-R01	ProjectEpisteme.AlgD.Yoneda.homFunctor_map_id_comp
 ALGD-SUP-KANSHORT-D09	CategoryTheory.yoneda
 ALGD-SUP-KANSHORT-D10	CategoryTheory.yoneda
 ALGD-SUP-KANSHORT-03	ProjectEpisteme.AlgD.Yoneda.yoneda_bijective

@@ -109,10 +109,44 @@ theorem isFinalColim_iff_isColimit_whisker (K : I ⥤ J) :
       simp
 
 /-- `ALGD-C2-AFT-06` (命題 6, p.5–6).
-A right adjoint functor is final. -/
+A right adjoint functor is final. The source's parenthetical remark, that 命題 2 follows by taking
+a terminal object as the right adjoint, is `colimit_of_isTerminal`. -/
 theorem isFinalColim_of_isRightAdjoint (K : I ⥤ J) [K.IsRightAdjoint] :
     IsFinalColim.{w, w'} K :=
   isFinalColim_of_final K
+
+/-- A terminal object as a right adjoint (the remark in 命題 6): for a terminal object `t` of `J`,
+the functor `t : 1 → J` selecting `t` is right adjoint to the unique functor `! : J → 1`. The unit
+at `j` is the unique morphism `j → t`, and the counit is the identity of the object of `1`. -/
+def starFromPUnitAdjunction {t : J} (ht : IsTerminal t) :
+    Functor.star.{w} J ⊣ Functor.fromPUnit.{w} t :=
+  Adjunction.mkOfUnitCounit
+    { unit := { app := fun j ↦ ht.from j, naturality := fun _ _ _ ↦ ht.hom_ext _ _ }
+      counit := { app := fun _ ↦ 𝟙 _, naturality := fun _ _ _ ↦ Subsingleton.elim _ _ }
+      left_triangle := by ext; exact Subsingleton.elim _ _
+      right_triangle := by ext; exact ht.hom_ext _ _ }
+
+/-- The remark in 命題 6 (p.5): 命題 2 follows from 命題 6 by taking a terminal object as the right
+adjoint. If `J` has a terminal object `t`, every `F : J → C` has a colimit and `colim F ≅ F(t)`.
+Proof: `t : 1 → J` is a right adjoint (`starFromPUnitAdjunction`), hence final by 命題 6
+(`isFinalColim_of_isRightAdjoint`); the colimit of `F ∘ t : 1 → C` is `F(t)`, so `colim F` exists
+and `F(t) = colim (F ∘ t) → colim F` is an isomorphism. The conclusion is that of the declaration
+for 命題 2 in `Kan.lean`, which is proved without final functors. -/
+theorem colimit_of_isTerminal {C : Type w} [Category.{w'} C] (F : J ⥤ C) {t : J}
+    (ht : IsTerminal t) : HasColimit F ∧ ∀ [HasColimit F], Nonempty (colimit F ≅ F.obj t) := by
+  let K : Discrete PUnit.{1} ⥤ J := Functor.fromPUnit.{0} t
+  have : K.IsRightAdjoint := (starFromPUnitAdjunction ht).isRightAdjoint
+  -- the colimit of a functor out of `1` is its value
+  let c : Cocone (K ⋙ F) :=
+    { pt := F.obj t
+      ι := Discrete.natTrans fun _ ↦ 𝟙 (F.obj t) }
+  have hc : IsColimit c :=
+    { desc := fun s ↦ s.ι.app ⟨PUnit.unit⟩
+      fac := fun s _ ↦ Category.id_comp _
+      uniq := fun s m hm ↦ by rw [← hm ⟨PUnit.unit⟩]; exact (Category.id_comp m).symm }
+  have : HasColimit (K ⋙ F) := ⟨⟨⟨c, hc⟩⟩⟩
+  obtain ⟨hF, hiso⟩ := isFinalColim_of_isRightAdjoint.{w, w'} K C F
+  exact ⟨hF, ⟨(asIso (colimit.pre F K)).symm ≪≫ colimit.isoColimitCocone ⟨c, hc⟩⟩⟩
 
 /-- `ALGD-C2-AFT-07` (例 7, p.6).
 A functor that is an equivalence of categories is final. -/
@@ -547,21 +581,75 @@ A small category is well-copowered. -/
 theorem isWellCopowered_of_smallCategory (C : Type v) [SmallCategory C] : IsWellCopowered C :=
   isWellCopowered_iff.2 inferInstance
 
+/-- The object `⟨x/R, f_R⟩` of `Epi_x` in 例 14: the quotient map `f_R : x → x/R` of an
+equivalence relation `R` on a set `x`. The source's `E_x` is `Setoid x`. -/
+def quotientMap {x : Type v} (R : Setoid x) : EpiUnder x :=
+  ⟨Under.mk (↾(Quotient.mk R)), (epi_iff_surjective _).2 Quotient.mk_surjective⟩
+
+/-- `Q_x` is skeletal (例 14, p.13): if the quotient maps `⟨x/R, f_R⟩` and `⟨x/R', f_R'⟩` are
+isomorphic in `Epi_x`, i.e. there is a bijection `h : x/R → x/R'` with `h ∘ f_R = f_R'`, then
+`R = R'`. A morphism `⟨x/R, f_R⟩ → ⟨x/R', f_R'⟩` already gives `R ⊂ R'`. -/
+theorem setoid_eq_of_quotientMap_iso {x : Type v} {R R' : Setoid x}
+    (e : quotientMap R ≅ quotientMap R') : R = R' := by
+  have key : ∀ {S S' : Setoid x} (f : quotientMap S ⟶ quotientMap S') (a b : x),
+      S a b → S' a b := fun {S S'} f a b hab ↦ by
+    have hw : ∀ c : x, f.hom.right (Quotient.mk S c) = Quotient.mk S' c := fun c ↦
+      congrArg (fun g : x ⟶ Quotient S' ↦ g c) (Under.w f.hom)
+    exact Quotient.exact
+      ((hw a).symm.trans ((congrArg f.hom.right (Quotient.sound hab)).trans (hw b)))
+  ext a b
+  exact ⟨key e.hom a b, key e.inv a b⟩
+
+/-- Every object of `Epi_x` is isomorphic to a quotient map (例 14, p.13): for `⟨z, f⟩ ∈ Epi_x`
+let `R` be the kernel of `f`, `aRb ⇔ f(a) = f(b)`. Then `h : x/R → z`, `h([a]) = f(a)`, is a
+bijection with `h ∘ f_R = f`, so `⟨x/R, f_R⟩ ≅ ⟨z, f⟩`. -/
+noncomputable def quotientMapKerIso {x : Type v} (X : EpiUnder x) :
+    quotientMap (Setoid.ker X.obj.hom) ≅ X :=
+  (epiProp x).fullyFaithfulι.preimageIso (Under.isoMk
+    (Setoid.quotientKerEquivOfSurjective _ ((epi_iff_surjective _).1 X.property)).toIso
+    (by ext a; rfl))
+
+/-- The isomorphism `quotientMapKerIso` is the source's `h([a]) = f(a)`. -/
+theorem quotientMapKerIso_hom_apply {x : Type v} (X : EpiUnder x) (a : x) :
+    (quotientMapKerIso X).hom.hom.right (Quotient.mk _ a) = X.obj.hom a :=
+  rfl
+
+/-- The full subcategory `Q_x ⊂ Epi_x` of 例 14, as a property of objects: its objects are the
+quotient maps `⟨x/R, f_R⟩` of the equivalence relations `R` on `x`. -/
+def quotientMapProp (x : Type v) : ObjectProperty (EpiUnder x) :=
+  fun X ↦ ∃ R : Setoid x, quotientMap R = X
+
+/-- `Q_x` is a skeleton of `Epi_x` (例 14, p.12–13): the full subcategory `Q_x` is skeletal
+(`setoid_eq_of_quotientMap_iso`), and every object of `Epi_x` is isomorphic to one of `Q_x`
+(`quotientMapKerIso`). This is the definition of a skeleton in 「圏同値」 (定義, p.13) written out
+for `quotientMapProp x`; that module is not imported, since source-layer modules do not import
+each other. -/
+theorem isSkeleton_quotientMapProp (x : Type v) :
+    Skeletal (quotientMapProp x).FullSubcategory ∧
+      ∀ X : EpiUnder x, ∃ s : (quotientMapProp x).FullSubcategory,
+        Nonempty ((quotientMapProp x).ι.obj s ≅ X) := by
+  refine ⟨?_, fun X ↦ ⟨⟨quotientMap (Setoid.ker X.obj.hom), _, rfl⟩, ⟨quotientMapKerIso X⟩⟩⟩
+  rintro ⟨_, R, rfl⟩ ⟨_, R', rfl⟩ ⟨e⟩
+  obtain rfl := setoid_eq_of_quotientMap_iso ((quotientMapProp x).ι.mapIso e)
+  rfl
+
+/-- `Quot_x = Q_x` (例 14, p.13): sending an equivalence relation `R` on `x` to the class of
+`⟨x/R, f_R⟩` in `Quot_x` (mathlib's `Skeleton` of `Epi_x`) is a bijection. It is injective because
+`Q_x` is skeletal and surjective because every object of `Epi_x` is isomorphic to a quotient
+map. -/
+theorem toSkeleton_quotientMap_bijective (x : Type v) :
+    Function.Bijective fun R : Setoid x ↦ (toSkeleton (quotientMap R) : Quotients x) :=
+  ⟨fun _ _ h ↦ setoid_eq_of_quotientMap_iso (toSkeleton_eq_toSkeleton_iff.1 h).some,
+    fun Y ↦ ⟨Setoid.ker ((fromSkeleton _).obj Y).obj.hom,
+      (congr_toSkeleton_of_iso (quotientMapKerIso _)).trans (toSkeleton_fromSkeleton_obj Y)⟩⟩
+
 /-- `ALGD-C2-AFT-14` (例 14, p.12–13).
-Set is well-copowered: every epimorphism `f : x → z` is isomorphic in `Epi_x` to the quotient map
-`x → x/R` for the equivalence relation `R` with `aRb ⇔ f(a) = f(b)`, so the quotient maps by
-equivalence relations on `x` give all of `Quot_x`. -/
-theorem isWellCopowered_type : IsWellCopowered (Type v) := fun x ↦ by
-  let φ : Setoid x → Quotients x := fun s ↦
-    toSkeleton (⟨Under.mk (↾(Quotient.mk s)),
-      (epi_iff_surjective _).2 Quotient.mk_surjective⟩ : EpiUnder x)
-  refine small_of_surjective (f := φ) fun Y ↦ ?_
-  obtain ⟨X, rfl⟩ : ∃ X, toSkeleton X = Y := ⟨_, toSkeleton_fromSkeleton_obj Y⟩
-  have hs : Function.Surjective X.obj.hom := (epi_iff_surjective _).1 X.property
-  let e : Quotient (Setoid.ker X.obj.hom) ≃ X.obj.right :=
-    Setoid.quotientKerEquivOfSurjective _ hs
-  refine ⟨Setoid.ker X.obj.hom, congr_toSkeleton_of_iso ?_⟩
-  exact (epiProp x).fullyFaithfulι.preimageIso (Under.isoMk e.toIso (by ext a; rfl))
+Set is well-copowered: for a set `x`, the quotient maps `f_R : x → x/R` by the equivalence
+relations `R` on `x` form a skeleton `Q_x` of `Epi_x` (`isSkeleton_quotientMapProp`), so `Quot_x`
+is in bijection with the set of equivalence relations on `x`
+(`toSkeleton_quotientMap_bijective`) and is a set. -/
+theorem isWellCopowered_type : IsWellCopowered (Type v) := fun x ↦
+  small_of_surjective (toSkeleton_quotientMap_bijective x).2
 
 end WellCopowered
 
@@ -979,5 +1067,33 @@ output is pinned with `#guard_msgs`, so `lake build` fails if it changes. -/
 /-- info: 'ProjectEpisteme.AlgD.AFT.preservesColimits_iff_isLeftAdjoint_of_isDense' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms ProjectEpisteme.AlgD.AFT.preservesColimits_iff_isLeftAdjoint_of_isDense
+
+/-- info: 'ProjectEpisteme.AlgD.AFT.starFromPUnitAdjunction' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.AFT.starFromPUnitAdjunction
+
+/-- info: 'ProjectEpisteme.AlgD.AFT.colimit_of_isTerminal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.AFT.colimit_of_isTerminal
+
+/-- info: 'ProjectEpisteme.AlgD.AFT.setoid_eq_of_quotientMap_iso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.AFT.setoid_eq_of_quotientMap_iso
+
+/-- info: 'ProjectEpisteme.AlgD.AFT.quotientMapKerIso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.AFT.quotientMapKerIso
+
+/-- info: 'ProjectEpisteme.AlgD.AFT.quotientMapKerIso_hom_apply' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.AFT.quotientMapKerIso_hom_apply
+
+/-- info: 'ProjectEpisteme.AlgD.AFT.isSkeleton_quotientMapProp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.AFT.isSkeleton_quotientMapProp
+
+/-- info: 'ProjectEpisteme.AlgD.AFT.toSkeleton_quotientMap_bijective' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.AFT.toSkeleton_quotientMap_bijective
 
 end ProjectEpisteme.AlgD.AFT

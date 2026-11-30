@@ -1340,9 +1340,41 @@ theorem coyoneda_preserves_limit (c : C) {J : Type*} [Category J] {T : J ⥤ C} 
   ⟨fun _ _ ↦ rfl, ⟨isLimitOfPreserves _ hs⟩⟩
 
 /-- `ALGD-C1-LIMIT-31` (定理 31, p.26).
-The Yoneda embedding `y : C → Ĉ` commutes with limits. -/
+The Yoneda embedding `y : C → Ĉ` commutes with limits. Footnote 8, that `y` need not commute
+with colimits, is `yoneda_not_preserves_colimits` below. -/
 theorem yoneda_preserves_limits : PreservesLimitsOfSize.{w, w} (yoneda : C ⥤ Cᵒᵖ ⥤ Type v) :=
   inferInstance
+
+/-- A representable presheaf is never an initial object of `Ĉ`: a morphism from `y(a)` to the
+constant presheaf at the empty set would send `id_a ∈ Hom_C(a, a)` to an element of the empty
+set. -/
+theorem yoneda_obj_not_isInitial (a : C) : IsEmpty (IsInitial (yoneda.obj a)) :=
+  ⟨fun h ↦ ((h.to ((Functor.const Cᵒᵖ).obj PEmpty.{v + 1})).app (Opposite.op a) (𝟙 a)).elim⟩
+
+/-- If `a` is an initial object of `C`, that is, a colimit of the empty diagram, then `y` does
+not commute with this colimit, because `y(a)` is not initial in `Ĉ`. -/
+theorem yoneda_not_preserves_initial {a : C} (ha : IsInitial a) :
+    ¬ PreservesColimit (Functor.empty.{0} C) (yoneda : C ⥤ Cᵒᵖ ⥤ Type v) :=
+  fun _ ↦ (yoneda_obj_not_isInitial a).false (ha.isInitialObj yoneda a)
+
+/-- Footnote 8 to 定理 31 (p.26): the Yoneda embedding need not commute with colimits. In the
+category `1` with one object and one arrow (`Discrete PUnit`), the object `∗` is initial, so it is
+the colimit of the empty diagram. Its representable presheaf has the one-element value
+`Hom(∗, ∗)`, while the initial presheaf has the empty value. So `y : 1 → 1̂` does not preserve
+colimits of the empty shape, and it does not preserve colimits of any size `w`, in contrast to
+`yoneda_preserves_limits`. -/
+theorem yoneda_not_preserves_colimits :
+    ¬ PreservesColimitsOfShape (Discrete PEmpty.{1})
+        (yoneda : Discrete PUnit.{v + 1} ⥤ (Discrete PUnit.{v + 1})ᵒᵖ ⥤ Type v) ∧
+      ¬ PreservesColimitsOfSize.{w, w}
+        (yoneda : Discrete PUnit.{v + 1} ⥤ (Discrete PUnit.{v + 1})ᵒᵖ ⥤ Type v) := by
+  have h : ¬ PreservesColimitsOfShape (Discrete PEmpty.{1})
+      (yoneda : Discrete PUnit.{v + 1} ⥤ (Discrete PUnit.{v + 1})ᵒᵖ ⥤ Type v) := fun _ ↦
+    yoneda_not_preserves_initial
+      (IsInitial.ofUniqueHom (X := (⟨PUnit.unit⟩ : Discrete PUnit.{v + 1}))
+        (fun _ ↦ Discrete.eqToHom (Subsingleton.elim _ _)) (fun _ _ ↦ Subsingleton.elim _ _))
+      inferInstance
+  exact ⟨h, fun _ ↦ h (preservesColimitsOfSize_shrink.{0, w, 0, w} _).preservesColimitsOfShape⟩
 
 /-- `ALGD-C1-LIMIT-32` (命題 32, p.27).
 For any category `J` and cocomplete `C`, evaluation `ev_j : C^J → C` commutes with small
@@ -1519,5 +1551,14 @@ expected output is pinned with `#guard_msgs`, so `lake build` fails if it change
 
 /-- info: 'ProjectEpisteme.AlgD.Limit.Ex23.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Limit.Ex23.counterexample
+
+/-- info: 'ProjectEpisteme.AlgD.Limit.yoneda_obj_not_isInitial' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Limit.yoneda_obj_not_isInitial
+
+/-- info: 'ProjectEpisteme.AlgD.Limit.yoneda_not_preserves_initial' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Limit.yoneda_not_preserves_initial
+
+/-- info: 'ProjectEpisteme.AlgD.Limit.yoneda_not_preserves_colimits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Limit.yoneda_not_preserves_colimits
 
 end ProjectEpisteme.AlgD.Limit

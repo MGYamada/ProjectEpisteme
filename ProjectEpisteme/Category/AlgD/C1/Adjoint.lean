@@ -70,7 +70,9 @@ retrieved 2026-11-26. Ledger: `docs/ledger/algd/C1-ADJOINT.md`.
   定理 41 is stated for the curried functor `X ⥤ C ⥤ D` with the parameter first.
 * 例 50 is stated for commutative rings and 例 51 with injective morphisms in `Dom`; the source
   leaves both hypotheses implicit.
-* Not formalized (mathlib lacks the prerequisites; see the ledger): 例 52, 53 and 55.
+* Not formalized (mathlib lacks Henselization; see the ledger): 例 52. 例 53 and 例 55 are in the
+  modules `AdjointLattice` and `AdjointBanach`, which construct the free lattice and the category
+  `Ban₁`, so that this module imports neither the order-theoretic categories nor analysis.
 -/
 
 @[expose] public section

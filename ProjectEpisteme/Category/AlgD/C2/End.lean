@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Comma
+public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Functor.Currying
 public import Mathlib.CategoryTheory.Functor.KanExtension.Pointwise
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
@@ -39,6 +40,9 @@ retrieved 2026-11-26. Ledger: `docs/ledger/algd/C2-END.md`.
   initial objects of the comma categories `x ↓ Hom_C(a, −)` and `x ↓ Hom_C(−, a)`. They are
   coproducts and products of constant families (`isCopower_iff_isColimit`,
   `isPower_iff_isLimit`); 定理 9 and its dual take them in that form.
+* The functors `⊙ : Set × C → C` and `⋔ : Set^op × C → C` are defined for a given choice of
+  copowers, respectively powers, of every object by every set (`copowerBifunctor`,
+  `powerBifunctor`). A map of sets is a morphism of `Type v`.
 -/
 
 @[expose] public section
@@ -744,7 +748,11 @@ theorem isPower_iff (x : Type v) (a c : E) (u : x → (c ⟶ a)) :
 /-- `ALGD-C2-END-R05` (prose after 定義, p.9).
 By the universal property, `Hom_E(x ⊙ a, b) ≅ Hom_Set(x, Hom_E(a, b))` and
 `Hom_E(b, x ⋔ a) ≅ Hom_Set(x, Hom_E(b, a))`; if all copowers (powers) of `a` exist, then
-`− ⊙ a ⊣ Hom_E(a, −) : Set → E` and `− ⋔ a ⊣ Hom_E(−, a) : Set → E^op`. -/
+`− ⊙ a ⊣ Hom_E(a, −) : Set → E` and `− ⋔ a ⊣ Hom_E(−, a) : Set → E^op`.
+The functors `⊙ : Set × E → E` and `⋔ : Set^op × E → E` are `copowerBifunctor` and
+`powerBifunctor` below. For each fixed `a` their restrictions are left adjoints of `Hom_E(a, −)`
+and `Hom_E(−, a)` (`copowerBifunctorAdjunction`, `powerBifunctorAdjunction`) and agree with any
+other left adjoint (`copowerBifunctor_sectL_iso`, `powerBifunctor_sectL_iso`). -/
 theorem copower_power_adjunctions (a : E) :
     (∀ (x : Type v) (c : E) (u : x → (a ⟶ c)), IsCopower x a c u →
       ∀ b, Function.Bijective fun h : c ⟶ b ↦ fun i ↦ u i ≫ h) ∧
@@ -768,6 +776,280 @@ theorem copower_power_adjunctions (a : E) :
       obtain ⟨c, u, hu⟩ := h x
       exact ((isPower_iff x a c u).1 hu).some.hasInitial
     exact isRightAdjointOfStructuredArrowInitials _
+
+/-! ### The functors `⊙` and `⋔` in two variables
+
+Given copowers `⟨x ⊙ a, u⟩` (powers `⟨x ⋔ a, u⟩`) of every `a ∈ E` by every `x ∈ Set`, the
+universal properties define the action on a map of sets and on a morphism of `E`. -/
+
+section CopowerBifunctor
+
+/-- The morphism `c → b` out of a copower `⟨c, u⟩` of `a` by `x` whose composite with `u_i` is
+`g_i`, for a family `g : x → Hom_E(a, b)`. -/
+noncomputable def IsCopower.desc {x : Type v} {a c : E} {u : x → (a ⟶ c)}
+    (h : IsCopower x a c u) {b : E} (g : x → (a ⟶ b)) : c ⟶ b :=
+  (h b g).exists.choose
+
+@[reassoc (attr := simp)]
+lemma IsCopower.fac {x : Type v} {a c : E} {u : x → (a ⟶ c)} (h : IsCopower x a c u) {b : E}
+    (g : x → (a ⟶ b)) (i : x) : u i ≫ h.desc g = g i :=
+  (h b g).exists.choose_spec i
+
+lemma IsCopower.hom_ext {x : Type v} {a c : E} {u : x → (a ⟶ c)} (h : IsCopower x a c u) {b : E}
+    {f f' : c ⟶ b} (w : ∀ i, u i ≫ f = u i ≫ f') : f = f' :=
+  (h b fun i ↦ u i ≫ f').unique w fun _ ↦ rfl
+
+variable {P : Type v → E → E} {u : ∀ (x : Type v) (a : E), x → (a ⟶ P x a)}
+  (hu : ∀ (x : Type v) (a : E), IsCopower x a (P x a) (u x a))
+
+/-- The action of `⊙` on a map of sets `f : x → y`: the morphism `f ⊙ a : x ⊙ a → y ⊙ a` with
+`(f ⊙ a) ∘ u_i = u_{f i}`. -/
+noncomputable def copowerMapSet {x y : Type v} (f : x ⟶ y) (a : E) : P x a ⟶ P y a :=
+  (hu x a).desc fun i ↦ u y a (f i)
+
+/-- The action of `⊙` on a morphism `g : a → b` of `E`: the morphism `x ⊙ g : x ⊙ a → x ⊙ b` with
+`(x ⊙ g) ∘ u_i = u_i ∘ g`. -/
+noncomputable def copowerMapObj (x : Type v) {a b : E} (g : a ⟶ b) : P x a ⟶ P x b :=
+  (hu x a).desc fun i ↦ g ≫ u x b i
+
+@[reassoc (attr := simp)]
+lemma copowerMapSet_fac {x y : Type v} (f : x ⟶ y) (a : E) (i : x) :
+    u x a i ≫ copowerMapSet hu f a = u y a (f i) :=
+  (hu x a).fac _ i
+
+@[reassoc (attr := simp)]
+lemma copowerMapObj_fac (x : Type v) {a b : E} (g : a ⟶ b) (i : x) :
+    u x a i ≫ copowerMapObj hu x g = g ≫ u x b i :=
+  (hu x a).fac _ i
+
+lemma copowerMapSet_id (x : Type v) (a : E) : copowerMapSet hu (𝟙 x) a = 𝟙 (P x a) :=
+  (hu x a).hom_ext fun i ↦ by simp
+
+lemma copowerMapSet_comp {x y z : Type v} (f : x ⟶ y) (f' : y ⟶ z) (a : E) :
+    copowerMapSet hu (f ≫ f') a = copowerMapSet hu f a ≫ copowerMapSet hu f' a :=
+  (hu x a).hom_ext fun i ↦ by simp
+
+lemma copowerMapObj_id (x : Type v) (a : E) : copowerMapObj hu x (𝟙 a) = 𝟙 (P x a) :=
+  (hu x a).hom_ext fun i ↦ by simp
+
+lemma copowerMapObj_comp (x : Type v) {a b c : E} (g : a ⟶ b) (g' : b ⟶ c) :
+    copowerMapObj hu x (g ≫ g') = copowerMapObj hu x g ≫ copowerMapObj hu x g' :=
+  (hu x a).hom_ext fun i ↦ by simp
+
+/-- The two actions of `⊙` commute: `(y ⊙ g) ∘ (f ⊙ a) = (f ⊙ b) ∘ (x ⊙ g)`. -/
+@[reassoc]
+lemma copowerMapSet_comp_copowerMapObj {x y : Type v} (f : x ⟶ y) {a b : E} (g : a ⟶ b) :
+    copowerMapSet hu f a ≫ copowerMapObj hu y g = copowerMapObj hu x g ≫ copowerMapSet hu f b :=
+  (hu x a).hom_ext fun i ↦ by simp
+
+/-- The functor `⊙ : Set × E → E` of the prose after 定義, p.9, for given copowers
+`⟨P x a, u x a⟩` of every `a ∈ E` by every `x ∈ Set`. Its objects are the given copowers
+(`copowerBifunctor_obj`), and `(f, g) : (x, a) → (y, b)` goes to the morphism `h` with
+`h ∘ u_i = u_{f i} ∘ g` (`copowerBifunctor_map_fac`). -/
+noncomputable abbrev copowerBifunctor : Type v × E ⥤ E where
+  obj p := P p.1 p.2
+  map {p q} φ := copowerMapSet hu φ.1 p.2 ≫ copowerMapObj hu q.1 φ.2
+  map_id p := by
+    change copowerMapSet hu (𝟙 p.1) p.2 ≫ copowerMapObj hu p.1 (𝟙 p.2) = 𝟙 (P p.1 p.2)
+    rw [copowerMapSet_id, copowerMapObj_id, Category.comp_id]
+  map_comp {p q r} φ ψ := by
+    change copowerMapSet hu (φ.1 ≫ ψ.1) p.2 ≫ copowerMapObj hu r.1 (φ.2 ≫ ψ.2) =
+      (copowerMapSet hu φ.1 p.2 ≫ copowerMapObj hu q.1 φ.2) ≫
+        copowerMapSet hu ψ.1 q.2 ≫ copowerMapObj hu r.1 ψ.2
+    rw [copowerMapSet_comp, copowerMapObj_comp, Category.assoc, Category.assoc,
+      copowerMapSet_comp_copowerMapObj_assoc]
+
+lemma copowerBifunctor_obj (x : Type v) (a : E) : (copowerBifunctor hu).obj (x, a) = P x a :=
+  rfl
+
+lemma copowerBifunctor_map_fac {x y : Type v} {a b : E} (f : x ⟶ y) (g : a ⟶ b) (i : x) :
+    u x a i ≫ (copowerBifunctor hu).map (f ×ₘ g) = g ≫ u y b (f i) := by
+  change u x a i ≫ copowerMapSet hu f a ≫ copowerMapObj hu y g = g ≫ u y b (f i)
+  simp
+
+/-- For each fixed `a`, `− ⊙ a ⊣ Hom_E(a, −) : Set → E`, where `− ⊙ a` is the restriction of
+`copowerBifunctor` along `x ↦ (x, a)`. The bijection
+`Hom_E(x ⊙ a, b) ≅ Hom_Set(x, Hom_E(a, b))` is `h ↦ (i ↦ h ∘ u_i)`
+(`copowerBifunctorAdjunction_homEquiv_apply`), and the unit is `u`
+(`copowerBifunctorAdjunction_unit_app`). -/
+noncomputable def copowerBifunctorAdjunction (a : E) :
+    Prod.sectL (Type v) a ⋙ copowerBifunctor hu ⊣ coyoneda.obj (op a) :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := fun x b ↦
+        { toFun := fun h ↦ ↾fun i ↦ u x a i ≫ h
+          invFun := fun g ↦ (hu x a).desc fun i ↦ g i
+          left_inv := fun h ↦ (hu x a).hom_ext fun i ↦ (hu x a).fac _ i
+          right_inv := fun g ↦ by
+            ext i
+            exact (hu x a).fac _ i }
+      homEquiv_naturality_left_symm := fun {x' x b} f g ↦ (hu x' a).hom_ext fun i ↦ by
+        refine ((hu x' a).fac _ i).trans ?_
+        change g (f i) = u x' a i ≫ (copowerMapSet hu f a ≫ copowerMapObj hu x (𝟙 a)) ≫
+          (hu x a).desc fun i ↦ g i
+        rw [copowerMapObj_id, Category.comp_id, copowerMapSet_fac_assoc, IsCopower.fac]
+      homEquiv_naturality_right := fun {x b b'} h g ↦ by
+        ext i
+        exact (Category.assoc (u x a i) h g).symm }
+
+lemma copowerBifunctorAdjunction_homEquiv_apply (a : E) {x : Type v} {b : E} (h : P x a ⟶ b)
+    (i : x) : (copowerBifunctorAdjunction hu a).homEquiv x b h i = u x a i ≫ h := by
+  rw [copowerBifunctorAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  rfl
+
+lemma copowerBifunctorAdjunction_unit_app (a : E) (x : Type v) (i : x) :
+    (copowerBifunctorAdjunction hu a).unit.app x i = u x a i := by
+  rw [copowerBifunctorAdjunction, Adjunction.mkOfHomEquiv_unit_app]
+  exact Category.comp_id (u x a i)
+
+/-- For each fixed `a`, the restriction `− ⊙ a` of `copowerBifunctor` agrees with every left
+adjoint `L` of `Hom_E(a, −)`, in particular with the one that `copower_power_adjunctions` gives:
+there is a natural isomorphism `− ⊙ a ≅ L` that carries the universal arrows `u` to the unit of
+`L ⊣ Hom_E(a, −)`. -/
+theorem copowerBifunctor_sectL_iso (a : E) {L : Type v ⥤ E} (adj : L ⊣ coyoneda.obj (op a)) :
+    ∃ e : Prod.sectL (Type v) a ⋙ copowerBifunctor hu ≅ L,
+      ∀ (x : Type v) (i : x), u x a i ≫ e.hom.app x = adj.unit.app x i := by
+  refine ⟨(copowerBifunctorAdjunction hu a).leftAdjointUniq adj, fun x i ↦ ?_⟩
+  have h := ConcreteCategory.congr_hom
+    ((copowerBifunctorAdjunction hu a).unit_leftAdjointUniq_hom_app adj x) i
+  rw [← h]
+  exact congrArg (· ≫ _) (copowerBifunctorAdjunction_unit_app hu a x i).symm
+
+end CopowerBifunctor
+
+section PowerBifunctor
+
+/-- The morphism `b → c` into a power `⟨c, u⟩` of `a` by `x` whose composite with `u_i` is `g_i`,
+for a family `g : x → Hom_E(b, a)`. -/
+noncomputable def IsPower.lift {x : Type v} {a c : E} {u : x → (c ⟶ a)} (h : IsPower x a c u)
+    {b : E} (g : x → (b ⟶ a)) : b ⟶ c :=
+  (h b g).exists.choose
+
+@[reassoc (attr := simp)]
+lemma IsPower.fac {x : Type v} {a c : E} {u : x → (c ⟶ a)} (h : IsPower x a c u) {b : E}
+    (g : x → (b ⟶ a)) (i : x) : h.lift g ≫ u i = g i :=
+  (h b g).exists.choose_spec i
+
+lemma IsPower.hom_ext {x : Type v} {a c : E} {u : x → (c ⟶ a)} (h : IsPower x a c u) {b : E}
+    {f f' : b ⟶ c} (w : ∀ i, f ≫ u i = f' ≫ u i) : f = f' :=
+  (h b fun i ↦ f' ≫ u i).unique w fun _ ↦ rfl
+
+variable {Q : Type v → E → E} {u : ∀ (x : Type v) (a : E), x → (Q x a ⟶ a)}
+  (hu : ∀ (x : Type v) (a : E), IsPower x a (Q x a) (u x a))
+
+/-- The action of `⋔` on a map of sets `f : x → y`, contravariant: the morphism
+`f ⋔ a : y ⋔ a → x ⋔ a` with `u_i ∘ (f ⋔ a) = u_{f i}`. -/
+noncomputable def powerMapSet {x y : Type v} (f : x ⟶ y) (a : E) : Q y a ⟶ Q x a :=
+  (hu x a).lift fun i ↦ u y a (f i)
+
+/-- The action of `⋔` on a morphism `g : a → b` of `E`: the morphism `x ⋔ g : x ⋔ a → x ⋔ b` with
+`u_i ∘ (x ⋔ g) = g ∘ u_i`. -/
+noncomputable def powerMapObj (x : Type v) {a b : E} (g : a ⟶ b) : Q x a ⟶ Q x b :=
+  (hu x b).lift fun i ↦ u x a i ≫ g
+
+@[reassoc (attr := simp)]
+lemma powerMapSet_fac {x y : Type v} (f : x ⟶ y) (a : E) (i : x) :
+    powerMapSet hu f a ≫ u x a i = u y a (f i) :=
+  (hu x a).fac _ i
+
+@[reassoc (attr := simp)]
+lemma powerMapObj_fac (x : Type v) {a b : E} (g : a ⟶ b) (i : x) :
+    powerMapObj hu x g ≫ u x b i = u x a i ≫ g :=
+  (hu x b).fac _ i
+
+lemma powerMapSet_id (x : Type v) (a : E) : powerMapSet hu (𝟙 x) a = 𝟙 (Q x a) :=
+  (hu x a).hom_ext fun i ↦ by simp
+
+lemma powerMapSet_comp {x y z : Type v} (f : x ⟶ y) (f' : y ⟶ z) (a : E) :
+    powerMapSet hu (f ≫ f') a = powerMapSet hu f' a ≫ powerMapSet hu f a :=
+  (hu x a).hom_ext fun i ↦ by simp
+
+lemma powerMapObj_id (x : Type v) (a : E) : powerMapObj hu x (𝟙 a) = 𝟙 (Q x a) :=
+  (hu x a).hom_ext fun i ↦ by simp
+
+lemma powerMapObj_comp (x : Type v) {a b c : E} (g : a ⟶ b) (g' : b ⟶ c) :
+    powerMapObj hu x (g ≫ g') = powerMapObj hu x g ≫ powerMapObj hu x g' :=
+  (hu x c).hom_ext fun i ↦ by simp
+
+/-- The two actions of `⋔` commute: `(x ⋔ g) ∘ (f ⋔ a) = (f ⋔ b) ∘ (y ⋔ g)`. -/
+@[reassoc]
+lemma powerMapSet_comp_powerMapObj {x y : Type v} (f : x ⟶ y) {a b : E} (g : a ⟶ b) :
+    powerMapSet hu f a ≫ powerMapObj hu x g = powerMapObj hu y g ≫ powerMapSet hu f b :=
+  (hu x b).hom_ext fun i ↦ by simp
+
+/-- The functor `⋔ : Set^op × E → E` of the prose after 定義, p.9, for given powers
+`⟨Q x a, u x a⟩` of every `a ∈ E` by every `x ∈ Set`. Its objects are the given powers
+(`powerBifunctor_obj`), and for `f : x → y` and `g : a → b` the pair `(f, g) : (y, a) → (x, b)` of
+`Set^op × E` goes to the morphism `h` with `u_i ∘ h = g ∘ u_{f i}` (`powerBifunctor_map_fac`). -/
+noncomputable abbrev powerBifunctor : (Type v)ᵒᵖ × E ⥤ E where
+  obj p := Q p.1.unop p.2
+  map {p q} φ := powerMapSet hu φ.1.unop p.2 ≫ powerMapObj hu q.1.unop φ.2
+  map_id p := by
+    change powerMapSet hu (𝟙 p.1.unop) p.2 ≫ powerMapObj hu p.1.unop (𝟙 p.2) = 𝟙 (Q p.1.unop p.2)
+    rw [powerMapSet_id, powerMapObj_id, Category.comp_id]
+  map_comp {p q r} φ ψ := by
+    change powerMapSet hu (ψ.1.unop ≫ φ.1.unop) p.2 ≫ powerMapObj hu r.1.unop (φ.2 ≫ ψ.2) =
+      (powerMapSet hu φ.1.unop p.2 ≫ powerMapObj hu q.1.unop φ.2) ≫
+        powerMapSet hu ψ.1.unop q.2 ≫ powerMapObj hu r.1.unop ψ.2
+    rw [powerMapSet_comp, powerMapObj_comp, Category.assoc, Category.assoc,
+      powerMapSet_comp_powerMapObj_assoc]
+
+lemma powerBifunctor_obj (x : Type v) (a : E) : (powerBifunctor hu).obj (op x, a) = Q x a :=
+  rfl
+
+lemma powerBifunctor_map_fac {x y : Type v} {a b : E} (f : x ⟶ y) (g : a ⟶ b) (i : x) :
+    (powerBifunctor hu).map (f.op ×ₘ g) ≫ u x b i = u y a (f i) ≫ g := by
+  change (powerMapSet hu f a ≫ powerMapObj hu x g) ≫ u x b i = u y a (f i) ≫ g
+  simp
+
+/-- For each fixed `a`, `− ⋔ a ⊣ Hom_E(−, a) : Set → E^op`, where `− ⋔ a : Set → E^op` is the
+restriction of `powerBifunctor` along `x ↦ (x, a)`. The bijection
+`Hom_E(b, x ⋔ a) ≅ Hom_Set(x, Hom_E(b, a))` is `h ↦ (i ↦ u_i ∘ h)`
+(`powerBifunctorAdjunction_homEquiv_apply`), and the unit is `u`
+(`powerBifunctorAdjunction_unit_app`). -/
+noncomputable def powerBifunctorAdjunction (a : E) :
+    (Prod.sectL (Type v)ᵒᵖ a ⋙ powerBifunctor hu).rightOp ⊣ yoneda.obj a :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := fun x b ↦
+        { toFun := fun h ↦ ↾fun i ↦ h.unop ≫ u x a i
+          invFun := fun g ↦ ((hu x a).lift fun i ↦ g i).op
+          left_inv := fun h ↦ Quiver.Hom.unop_inj <| (hu x a).hom_ext fun i ↦ (hu x a).fac _ i
+          right_inv := fun g ↦ by
+            ext i
+            exact (hu x a).fac _ i }
+      homEquiv_naturality_left_symm := fun {x' x b} f g ↦ Quiver.Hom.unop_inj <|
+        (hu x' a).hom_ext fun i ↦ by
+          refine ((hu x' a).fac _ i).trans ?_
+          change g (f i) = (((hu x a).lift fun i ↦ g i) ≫
+            powerMapSet hu f a ≫ powerMapObj hu x' (𝟙 a)) ≫ u x' a i
+          rw [powerMapObj_id, Category.comp_id, Category.assoc, powerMapSet_fac, IsPower.fac]
+      homEquiv_naturality_right := fun {x b b'} h g ↦ by
+        ext i
+        exact Category.assoc g.unop h.unop (u x a i) }
+
+lemma powerBifunctorAdjunction_homEquiv_apply (a : E) {x : Type v} {b : E} (h : b ⟶ Q x a)
+    (i : x) : (powerBifunctorAdjunction hu a).homEquiv x (op b) h.op i = h ≫ u x a i := by
+  rw [powerBifunctorAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  rfl
+
+lemma powerBifunctorAdjunction_unit_app (a : E) (x : Type v) (i : x) :
+    (powerBifunctorAdjunction hu a).unit.app x i = u x a i := by
+  rw [powerBifunctorAdjunction, Adjunction.mkOfHomEquiv_unit_app]
+  exact Category.id_comp (u x a i)
+
+/-- For each fixed `a`, the restriction `− ⋔ a : Set → E^op` of `powerBifunctor` agrees with every
+left adjoint `L` of `Hom_E(−, a)`, in particular with the one that `copower_power_adjunctions`
+gives: there is a natural isomorphism `− ⋔ a ≅ L` that carries the universal arrows `u` to the
+unit of `L ⊣ Hom_E(−, a)`. -/
+theorem powerBifunctor_sectL_iso (a : E) {L : Type v ⥤ Eᵒᵖ} (adj : L ⊣ yoneda.obj a) :
+    ∃ e : (Prod.sectL (Type v)ᵒᵖ a ⋙ powerBifunctor hu).rightOp ≅ L,
+      ∀ (x : Type v) (i : x), (e.hom.app x).unop ≫ u x a i = adj.unit.app x i := by
+  refine ⟨(powerBifunctorAdjunction hu a).leftAdjointUniq adj, fun x i ↦ ?_⟩
+  have h := ConcreteCategory.congr_hom
+    ((powerBifunctorAdjunction hu a).unit_leftAdjointUniq_hom_app adj x) i
+  rw [← h]
+  exact congrArg (_ ≫ ·) (powerBifunctorAdjunction_unit_app hu a x i).symm
+
+end PowerBifunctor
 
 /-- `ALGD-C2-END-08` (例 8, p.9).
 In Set, `x ⊙ a ≅ x × a` (since `− × a ⊣ Hom_Set(a, −)`) and `x ⋔ a ≅ Hom_Set(x, a) = a^x`. -/
@@ -1125,6 +1407,62 @@ subset of them. The output is pinned with `#guard_msgs`, so `lake build` fails i
 /-- info: 'ProjectEpisteme.AlgD.Ends.copower_power_adjunctions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms ProjectEpisteme.AlgD.Ends.copower_power_adjunctions
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.copowerMapSet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.copowerMapSet
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.copowerMapObj' depends on axioms: [Classical.choice] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.copowerMapObj
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.copowerMapSet_comp_copowerMapObj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.copowerMapSet_comp_copowerMapObj
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.copowerBifunctor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.copowerBifunctor
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.copowerBifunctor_map_fac' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.copowerBifunctor_map_fac
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.copowerBifunctorAdjunction' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.copowerBifunctorAdjunction
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.copowerBifunctor_sectL_iso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.copowerBifunctor_sectL_iso
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.powerMapSet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.powerMapSet
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.powerMapObj' depends on axioms: [Classical.choice] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.powerMapObj
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.powerMapSet_comp_powerMapObj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.powerMapSet_comp_powerMapObj
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.powerBifunctor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.powerBifunctor
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.powerBifunctor_map_fac' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.powerBifunctor_map_fac
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.powerBifunctorAdjunction' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.powerBifunctorAdjunction
+
+/-- info: 'ProjectEpisteme.AlgD.Ends.powerBifunctor_sectL_iso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProjectEpisteme.AlgD.Ends.powerBifunctor_sectL_iso
 
 /-- info: 'ProjectEpisteme.AlgD.Ends.isCopower_prod_isPower_fun' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

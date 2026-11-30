@@ -14,23 +14,23 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 <!-- BEGIN GENERATED: summary -->
 | Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
 | --- | --- | --- | --- | --- | --- |
-| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 180 | 2 |
-| Chapter 1 | 5 / 5 | 121 / 121 | 175 | 154 | 0 |
+| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 183 | 2 |
+| Chapter 1 | 5 / 5 | 121 / 121 | 175 | 161 | 0 |
 | Chapter 2 | 10 / 10 | 203 / 203 | 349 | 334 | 0 |
-| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **668** | **2** |
+| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **678** | **2** |
 
-Verified main-text items: **668** (422 numbered items and 246 definitions or prose claims). Exercises cataloged: **2** (0 verified).
+Verified main-text items: **676** (425 numbered items and 251 definitions or prose claims). Exercises cataloged: **2** (2 verified).
 
 Supplementary documents are outside the Chapter 0–2 totals above:
 
 | Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
 | --- | --- | --- | --- | --- | --- |
-| Supplementary | 1 / 1 | 29 / 29 | 66 | 58 | 0 |
+| Supplementary | 1 / 1 | 29 / 29 | 66 | 60 | 0 |
 <!-- END GENERATED: summary -->
 
-The two Chapter 0 exercises are ALGD-C0-CDIAG-E01 and -E02. They will be proved in a later phase.
+The two Chapter 0 exercises are ALGD-C0-CDIAG-E01 and -E02. Both are verified. They count as exercises, not as main-text items.
 
-For the proof route for each unreviewed or blocked item, and for source comparisons still needed in rows counted as verified, see the [remaining Category proofs](Project_Episteme_Category_Strategy.md#11-remaining-category-proofs).
+For the proof route for each blocked item, and for the proofs completed since the first review, see the [remaining Category proofs](Project_Episteme_Category_Strategy.md#11-remaining-category-proofs).
 
 ## By document
 
@@ -39,21 +39,21 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 <!-- BEGIN GENERATED: by-document -->
 | Ledger | Rows | Numbered (items + equations) | D | R | E | unreviewed | existing | bridged | new-proved | blocked | non-propositional | Verified |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [C0-CDIAG](ledger/algd/C0-CDIAG.md) | 9 | 3 (1 + 2) | 3 | 1 | 2 | 2 | 0 | 1 | 5 | 0 | 1 | 6 |
+| [C0-CDIAG](ledger/algd/C0-CDIAG.md) | 9 | 3 (1 + 2) | 3 | 1 | 2 | 0 | 0 | 1 | 7 | 0 | 1 | 8 |
 | [C0-CONSTR](ledger/algd/C0-CONSTR.md) | 19 | 12 (12 + 0) | 7 | 0 | 0 | 0 | 5 | 6 | 8 | 0 | 0 | 19 |
 | [C0-DUAL](ledger/algd/C0-DUAL.md) | 29 | 20 (20 + 0) | 7 | 2 | 0 | 0 | 11 | 13 | 4 | 0 | 1 | 28 |
-| [C0-EQUIV](ledger/algd/C0-EQUIV.md) | 30 | 20 (20 + 0) | 7 | 3 | 0 | 0 | 6 | 7 | 16 | 1 | 0 | 29 |
+| [C0-EQUIV](ledger/algd/C0-EQUIV.md) | 30 | 20 (20 + 0) | 7 | 3 | 0 | 0 | 6 | 7 | 17 | 0 | 0 | 30 |
 | [C0-FUNDGPD](ledger/algd/C0-FUNDGPD.md) | 22 | 11 (11 + 0) | 7 | 4 | 0 | 0 | 11 | 5 | 4 | 2 | 0 | 20 |
 | [C0-INTRO](ledger/algd/C0-INTRO.md) | 44 | 32 (32 + 0) | 8 | 4 | 0 | 0 | 23 | 5 | 16 | 0 | 0 | 44 |
 | [C0-SHEAF](ledger/algd/C0-SHEAF.md) | 13 | 8 (7 + 1) | 4 | 1 | 0 | 0 | 1 | 4 | 7 | 0 | 1 | 12 |
 | [C0-UNIV](ledger/algd/C0-UNIV.md) | 23 | 14 (14 + 0) | 7 | 2 | 0 | 0 | 0 | 12 | 10 | 0 | 1 | 22 |
-| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **2** | **57** | **53** | **70** | **3** | **4** | **180** |
-| [C1-ADJOINT](ledger/algd/C1-ADJOINT.md) | 72 | 56 (55 + 1) | 9 | 7 | 0 | 0 | 26 | 19 | 23 | 3 | 1 | 68 |
+| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **0** | **57** | **53** | **73** | **2** | **4** | **183** |
+| [C1-ADJOINT](ledger/algd/C1-ADJOINT.md) | 72 | 56 (55 + 1) | 9 | 7 | 0 | 0 | 26 | 19 | 25 | 1 | 1 | 70 |
 | [C1-COMMA](ledger/algd/C1-COMMA.md) | 10 | 8 (8 + 0) | 2 | 0 | 0 | 0 | 3 | 2 | 4 | 0 | 1 | 9 |
-| [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 13 | 17 | 13 | 0 | 8 | 43 |
-| [C1-NAT](ledger/algd/C1-NAT.md) | 23 | 13 (13 + 0) | 8 | 2 | 0 | 0 | 12 | 6 | 4 | 0 | 1 | 22 |
-| [C1-YONEDA](ledger/algd/C1-YONEDA.md) | 19 | 11 (9 + 2) | 5 | 3 | 0 | 5 | 7 | 4 | 1 | 0 | 2 | 12 |
-| **Chapter 1** | **175** | **121 (115 + 6)** | **38** | **16** | **0** | **5** | **61** | **48** | **45** | **3** | **13** | **154** |
+| [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 12 | 17 | 14 | 0 | 8 | 43 |
+| [C1-NAT](ledger/algd/C1-NAT.md) | 23 | 13 (13 + 0) | 8 | 2 | 0 | 0 | 11 | 6 | 5 | 0 | 1 | 22 |
+| [C1-YONEDA](ledger/algd/C1-YONEDA.md) | 19 | 11 (9 + 2) | 5 | 3 | 0 | 0 | 12 | 4 | 1 | 0 | 2 | 17 |
+| **Chapter 1** | **175** | **121 (115 + 6)** | **38** | **16** | **0** | **0** | **64** | **48** | **49** | **1** | **13** | **161** |
 | [C2-AFT](ledger/algd/C2-AFT.md) | 36 | 24 (23 + 1) | 11 | 1 | 0 | 0 | 4 | 16 | 15 | 0 | 1 | 35 |
 | [C2-COYONEDA](ledger/algd/C2-COYONEDA.md) | 6 | 2 (2 + 0) | 0 | 4 | 0 | 0 | 1 | 2 | 3 | 0 | 0 | 6 |
 | [C2-END](ledger/algd/C2-END.md) | 21 | 9 (9 + 0) | 6 | 6 | 0 | 0 | 2 | 6 | 13 | 0 | 0 | 21 |
@@ -63,10 +63,10 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C2-LOG](ledger/algd/C2-LOG.md) | 14 | 8 (8 + 0) | 3 | 3 | 0 | 0 | 0 | 2 | 12 | 0 | 0 | 14 |
 | [C2-PROF](ledger/algd/C2-PROF.md) | 40 | 13 (13 + 0) | 15 | 12 | 0 | 0 | 3 | 5 | 32 | 0 | 0 | 40 |
 | [C2-SHEAF2](ledger/algd/C2-SHEAF2.md) | 45 | 24 (20 + 4) | 10 | 11 | 0 | 0 | 11 | 9 | 25 | 0 | 0 | 45 |
-| [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 13 | 20 | 42 | 0 | 4 | 75 |
-| **Chapter 2** | **349** | **203 (184 + 19)** | **86** | **60** | **0** | **0** | **63** | **82** | **189** | **0** | **15** | **334** |
-| [SUP-KANSHORT](ledger/algd/SUP-KANSHORT.md) | 66 | 29 (28 + 1) | 28 | 9 | 0 | 2 | 29 | 19 | 10 | 0 | 6 | 58 |
-| **Supplementary** | **66** | **29 (28 + 1)** | **28** | **9** | **0** | **2** | **29** | **19** | **10** | **0** | **6** | **58** |
+| [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 12 | 20 | 43 | 0 | 4 | 75 |
+| **Chapter 2** | **349** | **203 (184 + 19)** | **86** | **60** | **0** | **0** | **62** | **82** | **190** | **0** | **15** | **334** |
+| [SUP-KANSHORT](ledger/algd/SUP-KANSHORT.md) | 66 | 29 (28 + 1) | 28 | 9 | 0 | 0 | 31 | 19 | 10 | 0 | 6 | 60 |
+| **Supplementary** | **66** | **29 (28 + 1)** | **28** | **9** | **0** | **0** | **31** | **19** | **10** | **0** | **6** | **60** |
 <!-- END GENERATED: by-document -->
 
 ## Verified declarations
@@ -80,6 +80,8 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C0-CDIAG-R01 | `ProjectEpisteme.AlgD.CommDiagram.triangle_isCommutative_iff` | new-proved |
 | ALGD-C0-CDIAG-02 | `ProjectEpisteme.AlgD.CommDiagram.hexagon_isCommutative_iff` | new-proved |
 | ALGD-C0-CDIAG-03 | `ProjectEpisteme.AlgD.CommDiagram.right_square_commutes` | new-proved |
+| ALGD-C0-CDIAG-E01 | `ProjectEpisteme.AlgD.CommDiagram.outer_boundary_commutes` | new-proved |
+| ALGD-C0-CDIAG-E02 | `ProjectEpisteme.AlgD.CommDiagram.cube_commutes` | new-proved |
 | ALGD-C0-CONSTR-D01 | `ProjectEpisteme.AlgD.Construction.product_category` | existing |
 | ALGD-C0-CONSTR-01 | `ProjectEpisteme.AlgD.Construction.discrete_prod` | bridged |
 | ALGD-C0-CONSTR-02 | `ProjectEpisteme.AlgD.Construction.singleObj_prod` | new-proved |
@@ -132,6 +134,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C0-EQUIV-01 | `ProjectEpisteme.AlgD.CatEquivalence.natTrans_iff_mulActionHom` | new-proved |
 | ALGD-C0-EQUIV-02 | `ProjectEpisteme.AlgD.CatEquivalence.evalNatTrans_isIso` | new-proved |
 | ALGD-C0-EQUIV-D03 | `ProjectEpisteme.AlgD.CatEquivalence.equivalence_iff` | bridged |
+| ALGD-C0-EQUIV-03 | `ProjectEpisteme.AlgD.CatEquivalence.Gelfand.gelfand_naimark` | new-proved |
 | ALGD-C0-EQUIV-D04 | `ProjectEpisteme.AlgD.CatEquivalence.functor_properties` | bridged |
 | ALGD-C0-EQUIV-R01 | `ProjectEpisteme.AlgD.CatEquivalence.forget_grp_conservative_not_essInjective` | new-proved |
 | ALGD-C0-EQUIV-04 | `ProjectEpisteme.AlgD.CatEquivalence.conservative_of_fullyFaithful` | existing |
@@ -320,7 +323,9 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C1-ADJOINT-49 | `ProjectEpisteme.AlgD.Adjoint.monoid_ring` | new-proved |
 | ALGD-C1-ADJOINT-50 | `ProjectEpisteme.AlgD.Adjoint.Ex50.polynomial_adjunction` | new-proved |
 | ALGD-C1-ADJOINT-51 | `ProjectEpisteme.AlgD.Adjoint.Ex51.fractionField_adjunction` | new-proved |
+| ALGD-C1-ADJOINT-53 | `ProjectEpisteme.AlgD.Adjoint.Ex53.free_lattice` | new-proved |
 | ALGD-C1-ADJOINT-54 | `ProjectEpisteme.AlgD.Adjoint.stoneCech_adjunction` | existing |
+| ALGD-C1-ADJOINT-55 | `ProjectEpisteme.AlgD.Adjoint.Ex55.unitBall_isRightAdjoint` | new-proved |
 | ALGD-C1-ADJOINT-56 | `ProjectEpisteme.AlgD.Adjoint.Ex56.idem_adjunctions` | new-proved |
 | ALGD-C1-COMMA-D01 | `ProjectEpisteme.AlgD.CommaCategory.comma_category` | existing |
 | ALGD-C1-COMMA-01 | `ProjectEpisteme.AlgD.CommaCategory.comma_id_fromPUnit` | existing |
@@ -369,7 +374,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C1-LIMIT-D13 | `ProjectEpisteme.AlgD.Limit.commutes_with_colimit_iff` | bridged |
 | ALGD-C1-LIMIT-D14 | `ProjectEpisteme.AlgD.Limit.cocontinuous_continuous_iff` | existing |
 | ALGD-C1-LIMIT-30 | `ProjectEpisteme.AlgD.Limit.coyoneda_preserves_limit` | existing |
-| ALGD-C1-LIMIT-31 | `ProjectEpisteme.AlgD.Limit.yoneda_preserves_limits` | existing |
+| ALGD-C1-LIMIT-31 | `ProjectEpisteme.AlgD.Limit.yoneda_preserves_limits` | new-proved |
 | ALGD-C1-LIMIT-32 | `ProjectEpisteme.AlgD.Limit.evaluation_preserves_colimits` | existing |
 | ALGD-C1-LIMIT-R03 | `ProjectEpisteme.AlgD.Limit.evaluation_preserves_limits` | existing |
 | ALGD-C1-LIMIT-33 | `ProjectEpisteme.AlgD.Limit.epi_mono_iff_app` | bridged |
@@ -381,7 +386,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C1-NAT-03 | `ProjectEpisteme.AlgD.Nat.interchange` | bridged |
 | ALGD-C1-NAT-04 | `ProjectEpisteme.AlgD.Nat.horizontal_eq_vertical_of_id` | bridged |
 | ALGD-C1-NAT-D04 | `ProjectEpisteme.AlgD.Nat.functorCategory_hom_id_comp` | existing |
-| ALGD-C1-NAT-R01 | `ProjectEpisteme.AlgD.Nat.functorCategory_locallySmall` | existing |
+| ALGD-C1-NAT-R01 | `ProjectEpisteme.AlgD.Nat.functorCategory_locallySmall` | new-proved |
 | ALGD-C1-NAT-05 | `ProjectEpisteme.AlgD.Nat.functorCategory_zero_one` | new-proved |
 | ALGD-C1-NAT-06 | `ProjectEpisteme.AlgD.Nat.functorCategory_singleObj` | bridged |
 | ALGD-C1-NAT-07 | `ProjectEpisteme.AlgD.Nat.functorCategory_discrete_two` | new-proved |
@@ -396,9 +401,14 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C1-NAT-D07 | `ProjectEpisteme.AlgD.Nat.partial_functors` | existing |
 | ALGD-C1-NAT-D08 | `ProjectEpisteme.AlgD.Nat.curry_map_app` | existing |
 | ALGD-C1-NAT-R02 | `ProjectEpisteme.AlgD.Nat.curry_bijective` | existing |
+| ALGD-C1-YONEDA-D01 | `ProjectEpisteme.AlgD.Yoneda.homFunctor_obj_map` | existing |
+| ALGD-C1-YONEDA-R01 | `ProjectEpisteme.AlgD.Yoneda.homFunctor_map_id_comp` | existing |
 | ALGD-C1-YONEDA-D02 | `CategoryTheory.yoneda` | existing |
+| ALGD-C1-YONEDA-D03 | `ProjectEpisteme.AlgD.Yoneda.homBifunctor_obj_map` | existing |
+| ALGD-C1-YONEDA-R02 | `ProjectEpisteme.AlgD.Yoneda.homBifunctor_map_id_comp` | existing |
 | ALGD-C1-YONEDA-D04 | `CategoryTheory.yoneda` | existing |
 | ALGD-C1-YONEDA-01 | `ProjectEpisteme.AlgD.Yoneda.yoneda_bijective` | existing |
+| ALGD-C1-YONEDA-R03 | `ProjectEpisteme.AlgD.Yoneda.coyoneda_bijective` | existing |
 | ALGD-C1-YONEDA-02 | `ProjectEpisteme.AlgD.Yoneda.yoneda_map_bijective` | existing |
 | ALGD-C1-YONEDA-03 | `ProjectEpisteme.AlgD.Yoneda.isIso_iff_isIso_yonedaEquiv` | bridged |
 | ALGD-C1-YONEDA-04 | `ProjectEpisteme.AlgD.Yoneda.nonempty_iso_of_yoneda_iso` | existing |
@@ -676,7 +686,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C2-SIMPLEX-D05 | `ProjectEpisteme.AlgD.Simplex.δ_σ_spec` | bridged |
 | ALGD-C2-SIMPLEX-01 | `ProjectEpisteme.AlgD.Simplex.mem_of_δ_σ` | existing |
 | ALGD-C2-SIMPLEX-02 | `ProjectEpisteme.AlgD.Simplex.cosimplicial_identities` | existing |
-| ALGD-C2-SIMPLEX-R03 | `ProjectEpisteme.AlgD.Simplex.simplicial_identities` | existing |
+| ALGD-C2-SIMPLEX-R03 | `ProjectEpisteme.AlgD.Simplex.simplicial_identities` | new-proved |
 | ALGD-C2-SIMPLEX-D06 | `ProjectEpisteme.AlgD.Simplex.generated_spec` | bridged |
 | ALGD-C2-SIMPLEX-03 | `ProjectEpisteme.AlgD.Simplex.generated_obj` | new-proved |
 | ALGD-C2-SIMPLEX-04 | `ProjectEpisteme.AlgD.Simplex.hom_ext_of_generated` | new-proved |
@@ -748,6 +758,8 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-SUP-KANSHORT-D05 | `ProjectEpisteme.AlgD.Nat.whiskerRight_app` | existing |
 | ALGD-SUP-KANSHORT-D06 | `ProjectEpisteme.AlgD.Nat.whiskerLeft_app` | existing |
 | ALGD-SUP-KANSHORT-D07 | `ProjectEpisteme.AlgD.Nat.horizontal_composites_eq` | bridged |
+| ALGD-SUP-KANSHORT-D08 | `ProjectEpisteme.AlgD.Yoneda.homFunctor_obj_map` | existing |
+| ALGD-SUP-KANSHORT-R01 | `ProjectEpisteme.AlgD.Yoneda.homFunctor_map_id_comp` | existing |
 | ALGD-SUP-KANSHORT-D09 | `CategoryTheory.yoneda` | existing |
 | ALGD-SUP-KANSHORT-D10 | `CategoryTheory.yoneda` | existing |
 | ALGD-SUP-KANSHORT-03 | `ProjectEpisteme.AlgD.Yoneda.yoneda_bijective` | existing |
@@ -819,12 +831,13 @@ The first pass identified the following gaps in the pinned library and qualifica
   - Absolute colimits and the absolute pushouts of 補題 18 (SIMPLEX-D12, -18), the subset generated by a set of simplices (SIMPLEX-D06, -03, -04), n-skeletal simplicial sets and the idempotency of Sk_n ⊣ Csk_n (SIMPLEX-D16, -R07, -34), and unique horn fillers in 2-coskeletal simplicial sets (SIMPLEX-48). They are verified as new work.
   - In SIMPLEX: \|∂Δ^n\| ≅ S^{n−1} (SIMPLEX-08–11), Sing(S) is a Kan complex (SIMPLEX-12), Sk_n X ≅ X.skeleton (n + 1) and dim(Sk_n X) ≤ n (SIMPLEX-31, -37), and the characterization of nerves by unique inner horn fillers (SIMPLEX-49). They are verified as new work; three of them are TODOs in mathlib.
   - In SHEAF2: the étale space as the pointwise left Kan extension y†F (SHEAF2-R06–R09, -12, -13), sheaves as the presheaves with η_P invertible (SHEAF2-14), the equivalence Sh(X) ≃ Etale(X) (SHEAF2-15), the characterization of étale bundles (SHEAF2-16), the sheafification adjunction L = F†y ∘ y†F (SHEAF2-R10) and locally constant sheaves as covering maps (SHEAF2-23). They are verified as new work; mathlib has the étale space (`TopCat.Presheaf.EtaleSpace`) with its topology, but not the adjunction or the equivalence.
+  - The free lattice (ADJOINT-53), the category Ban_1 with ℓ¹ as its free object (ADJOINT-55), the category of unital commutative C*-algebras with the bundled Gelfand duality (EQUIV-03; a TODO in mathlib), the equivalence between the simplex category and its presentation by generators and relations (SIMPLEX-R03; announced in mathlib), and the codensity monad (ISBELL-03). They are verified as new work.
 - **Topology and algebra prerequisites**
   - INTRO-10 now verifies π₁ as a functor on pointed spaces, and CONSTR-07 verifies the description of pointed spaces as an under category.
-  - Seifert–van Kampen for groupoids (FUNDGPD-10, -11).
+  - Seifert–van Kampen for groupoids (FUNDGPD-10, -11). Both rows are `blocked`. The subdivision argument for path classes is proved in `FundamentalGroupoidVanKampen.lean`; the functors on basepoint sets and the pushout statements are not.
   - UNIV-14 and LIMIT-11 now verify the p-adic integers as a limit in Set.
-  - Gelfand–Naimark as an equivalence (EQUIV-03).
-  - Algebraic examples in ADJOINT: 例 52, 53 and 55 are `blocked`, since mathlib has no Henselization, free lattices or Ban_1.
+  - EQUIV-03 now verifies Gelfand–Naimark as an equivalence, with a new category of unital commutative C*-algebras and the comparison between characters and maximal ideals with the hull–kernel topology.
+  - Algebraic examples in ADJOINT: 例 52 is `blocked`, since mathlib has no Henselization. 例 53 and 例 55 are verified with a new free lattice and a new category Ban_1 of Banach spaces and linear contractions.
 - **Source issues**
   - Typos in adjoint.pdf, limit.pdf and nat.pdf (例 4).
   - A missing boundedness hypothesis in UNIV-13 and LIMIT-10.

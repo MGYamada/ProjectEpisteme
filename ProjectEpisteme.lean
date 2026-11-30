@@ -5,11 +5,15 @@ public import ProjectEpisteme.Category.AlgD.C0.CommutativeDiagram
 public import ProjectEpisteme.Category.AlgD.C0.Construction
 public import ProjectEpisteme.Category.AlgD.C0.Duality
 public import ProjectEpisteme.Category.AlgD.C0.Equivalence
+public import ProjectEpisteme.Category.AlgD.C0.EquivalenceGelfand
 public import ProjectEpisteme.Category.AlgD.C0.FundamentalGroupoid
+public import ProjectEpisteme.Category.AlgD.C0.FundamentalGroupoidVanKampen
 public import ProjectEpisteme.Category.AlgD.C0.Intro
 public import ProjectEpisteme.Category.AlgD.C0.Sheaf
 public import ProjectEpisteme.Category.AlgD.C0.Universality
 public import ProjectEpisteme.Category.AlgD.C1.Adjoint
+public import ProjectEpisteme.Category.AlgD.C1.AdjointBanach
+public import ProjectEpisteme.Category.AlgD.C1.AdjointLattice
 public import ProjectEpisteme.Category.AlgD.C1.Comma
 public import ProjectEpisteme.Category.AlgD.C1.Limit
 public import ProjectEpisteme.Category.AlgD.C1.Nat
