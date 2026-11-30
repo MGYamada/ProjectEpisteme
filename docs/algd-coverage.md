@@ -14,12 +14,12 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 <!-- BEGIN GENERATED: summary -->
 | Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
 | --- | --- | --- | --- | --- | --- |
-| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 136 | 2 |
+| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 180 | 2 |
 | Chapter 1 | 5 / 5 | 121 / 121 | 175 | 154 | 0 |
 | Chapter 2 | 10 / 10 | 203 / 203 | 349 | 329 | 0 |
-| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **619** | **2** |
+| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **663** | **2** |
 
-Verified main-text items: **619** (387 numbered items and 232 definitions or prose claims). Exercises cataloged: **2**.
+Verified main-text items: **663** (419 numbered items and 244 definitions or prose claims). Exercises cataloged: **2**.
 
 Supplementary documents are outside the Chapter 0–2 totals above:
 
@@ -42,10 +42,10 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C0-DUAL](ledger/algd/C0-DUAL.md) | 29 | 20 (20 + 0) | 7 | 2 | 0 | 0 | 11 | 13 | 4 | 0 | 1 | 28 |
 | [C0-EQUIV](ledger/algd/C0-EQUIV.md) | 30 | 20 (20 + 0) | 7 | 3 | 0 | 0 | 6 | 7 | 16 | 1 | 0 | 29 |
 | [C0-FUNDGPD](ledger/algd/C0-FUNDGPD.md) | 22 | 11 (11 + 0) | 7 | 4 | 0 | 0 | 11 | 5 | 4 | 2 | 0 | 20 |
-| [C0-INTRO](ledger/algd/C0-INTRO.md) | 44 | 32 (32 + 0) | 8 | 4 | 0 | 44 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [C0-INTRO](ledger/algd/C0-INTRO.md) | 44 | 32 (32 + 0) | 8 | 4 | 0 | 0 | 23 | 5 | 16 | 0 | 0 | 44 |
 | [C0-SHEAF](ledger/algd/C0-SHEAF.md) | 13 | 8 (7 + 1) | 4 | 1 | 0 | 0 | 1 | 4 | 7 | 0 | 1 | 12 |
 | [C0-UNIV](ledger/algd/C0-UNIV.md) | 23 | 14 (14 + 0) | 7 | 2 | 0 | 0 | 0 | 12 | 10 | 0 | 1 | 22 |
-| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **46** | **34** | **48** | **54** | **3** | **4** | **136** |
+| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **2** | **57** | **53** | **70** | **3** | **4** | **180** |
 | [C1-ADJOINT](ledger/algd/C1-ADJOINT.md) | 72 | 56 (55 + 1) | 9 | 7 | 0 | 0 | 26 | 19 | 23 | 3 | 1 | 68 |
 | [C1-COMMA](ledger/algd/C1-COMMA.md) | 10 | 8 (8 + 0) | 2 | 0 | 0 | 0 | 3 | 2 | 4 | 0 | 1 | 9 |
 | [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 13 | 18 | 12 | 0 | 8 | 43 |
@@ -174,6 +174,50 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C0-FUNDGPD-07 | `ProjectEpisteme.AlgD.FundGpd.conj_isIso` | bridged |
 | ALGD-C0-FUNDGPD-08 | `ProjectEpisteme.AlgD.FundGpd.pi1_iso_of_path` | existing |
 | ALGD-C0-FUNDGPD-09 | `ProjectEpisteme.AlgD.FundGpd.pi1_iso_of_pathConnected` | existing |
+| ALGD-C0-INTRO-D01 | `ProjectEpisteme.AlgD.Intro.category_axioms` | bridged |
+| ALGD-C0-INTRO-01 | `ProjectEpisteme.AlgD.Intro.set_category` | existing |
+| ALGD-C0-INTRO-02 | `ProjectEpisteme.AlgD.Intro.grp_category` | existing |
+| ALGD-C0-INTRO-03 | `ProjectEpisteme.AlgD.Intro.top_category` | existing |
+| ALGD-C0-INTRO-D02 | `ProjectEpisteme.AlgD.Intro.functor_axioms` | existing |
+| ALGD-C0-INTRO-04 | `ProjectEpisteme.AlgD.Intro.forget_grp` | existing |
+| ALGD-C0-INTRO-D03 | `ProjectEpisteme.AlgD.Intro.isIso_iff` | existing |
+| ALGD-C0-INTRO-R01 | `ProjectEpisteme.AlgD.Intro.inverse_unique` | new-proved |
+| ALGD-C0-INTRO-D04 | `ProjectEpisteme.AlgD.Intro.inv_spec` | existing |
+| ALGD-C0-INTRO-05 | `ProjectEpisteme.AlgD.Intro.set_isIso_iff` | existing |
+| ALGD-C0-INTRO-06 | `ProjectEpisteme.AlgD.Intro.grp_isIso_iff` | existing |
+| ALGD-C0-INTRO-07 | `ProjectEpisteme.AlgD.Intro.top_isIso_iff` | existing |
+| ALGD-C0-INTRO-08 | `ProjectEpisteme.AlgD.Intro.functor_map_isIso` | existing |
+| ALGD-C0-INTRO-09 | `ProjectEpisteme.AlgD.Intro.forget_grp_iso` | existing |
+| ALGD-C0-INTRO-10 | `ProjectEpisteme.AlgD.Intro.pi1_functor` | new-proved |
+| ALGD-C0-INTRO-11 | `ProjectEpisteme.AlgD.Intro.empty_category` | existing |
+| ALGD-C0-INTRO-12 | `ProjectEpisteme.AlgD.Intro.punit_category` | existing |
+| ALGD-C0-INTRO-13 | `ProjectEpisteme.AlgD.Intro.two_category` | existing |
+| ALGD-C0-INTRO-14 | `ProjectEpisteme.AlgD.Intro.three_category` | existing |
+| ALGD-C0-INTRO-15 | `ProjectEpisteme.AlgD.Intro.parallelPair_cospan` | existing |
+| ALGD-C0-INTRO-16 | `ProjectEpisteme.AlgD.Intro.discrete_category` | existing |
+| ALGD-C0-INTRO-17 | `ProjectEpisteme.AlgD.Intro.preorder_category` | new-proved |
+| ALGD-C0-INTRO-18 | `ProjectEpisteme.AlgD.Intro.cat_category` | bridged |
+| ALGD-C0-INTRO-D05 | `ProjectEpisteme.AlgD.Intro.cat_iso_iff` | bridged |
+| ALGD-C0-INTRO-19 | `ProjectEpisteme.AlgD.Intro.fin_categories` | new-proved |
+| ALGD-C0-INTRO-20 | `ProjectEpisteme.AlgD.Intro.monoid_category` | bridged |
+| ALGD-C0-INTRO-D06 | `ProjectEpisteme.AlgD.Intro.locallySmall_iff` | existing |
+| ALGD-C0-INTRO-R02 | `ProjectEpisteme.AlgD.Intro.monoid_isIso_iff` | new-proved |
+| ALGD-C0-INTRO-21 | `ProjectEpisteme.AlgD.Intro.powersetFunctor` | new-proved |
+| ALGD-C0-INTRO-22 | `ProjectEpisteme.AlgD.Intro.discreteFunctorEquiv` | new-proved |
+| ALGD-C0-INTRO-23 | `ProjectEpisteme.AlgD.Intro.poset_functors` | existing |
+| ALGD-C0-INTRO-24 | `ProjectEpisteme.AlgD.Intro.monoid_functors` | existing |
+| ALGD-C0-INTRO-25 | `ProjectEpisteme.AlgD.Intro.functor_leftAction` | new-proved |
+| ALGD-C0-INTRO-D07 | `ProjectEpisteme.AlgD.Intro.ContravariantFunctor` | new-proved |
+| ALGD-C0-INTRO-26 | `ProjectEpisteme.AlgD.Intro.continuousFunctions` | new-proved |
+| ALGD-C0-INTRO-27 | `ProjectEpisteme.AlgD.Intro.preimageFunctor` | new-proved |
+| ALGD-C0-INTRO-D08 | `ProjectEpisteme.AlgD.Intro.opposite_category` | existing |
+| ALGD-C0-INTRO-R03 | `ProjectEpisteme.AlgD.Intro.contravariantEquiv` | new-proved |
+| ALGD-C0-INTRO-28 | `ProjectEpisteme.AlgD.Intro.orderDual_isIso` | bridged |
+| ALGD-C0-INTRO-29 | `ProjectEpisteme.AlgD.Intro.natOpFunctorEquiv` | new-proved |
+| ALGD-C0-INTRO-30 | `ProjectEpisteme.AlgD.Intro.singleObj_op_isIso` | new-proved |
+| ALGD-C0-INTRO-31 | `ProjectEpisteme.AlgD.Intro.functor_rightAction` | new-proved |
+| ALGD-C0-INTRO-32 | `ProjectEpisteme.AlgD.Intro.functor_op` | existing |
+| ALGD-C0-INTRO-R04 | `ProjectEpisteme.AlgD.Intro.opposite_twice` | new-proved |
 | ALGD-C0-SHEAF-D01 | `ProjectEpisteme.AlgD.TopSheaf.PresheafData` | new-proved |
 | ALGD-C0-SHEAF-01 | `ProjectEpisteme.AlgD.TopSheaf.continuousPresheaf` | new-proved |
 | ALGD-C0-SHEAF-02 | `ProjectEpisteme.AlgD.TopSheaf.constantPresheaf` | new-proved |
