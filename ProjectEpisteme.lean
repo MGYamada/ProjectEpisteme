@@ -12,6 +12,7 @@ public import ProjectEpisteme.Category.AlgD.C2.Coyoneda
 public import ProjectEpisteme.Category.AlgD.C2.End
 public import ProjectEpisteme.Category.AlgD.C2.Filtered
 public import ProjectEpisteme.Category.AlgD.C2.FilteredTop
+public import ProjectEpisteme.Category.AlgD.C2.Isbell
 public import ProjectEpisteme.Category.AlgD.C2.Kan
 public import ProjectEpisteme.Category.AlgD.C2.Log
 public import ProjectEpisteme.Category.AlgD.C2.LogReal
