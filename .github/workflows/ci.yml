@@ -51,7 +51,7 @@ jobs:
         # the caches that pull requests restore. A pull request skips them only
         # when it changes no Lean source, check, toolchain, manifest, Lake
         # configuration or Lean workflow file. A ledger change that alters a
-        # verified declaration also changes checks/LedgerDeclarations.lean,
+        # verified declaration also changes checks/ledger-declarations.tsv,
         # which the Ledger checks job keeps in sync. If Git cannot compare the
         # revisions, the steps run. Rename detection is off, so Git also checks
         # the source path of a move.

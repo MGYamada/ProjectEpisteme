@@ -19,7 +19,7 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 | Chapter 2 | 10 / 10 | 203 / 203 | 349 | 334 | 0 |
 | **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **668** | **2** |
 
-Verified main-text items: **668** (422 numbered items and 246 definitions or prose claims). Exercises cataloged: **2**.
+Verified main-text items: **668** (422 numbered items and 246 definitions or prose claims). Exercises cataloged: **2** (0 verified).
 
 Supplementary documents are outside the Chapter 0–2 totals above:
 
@@ -802,7 +802,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-SUP-KANSHORT-D28 | `ProjectEpisteme.AlgD.Simplex.nerve_adjunction` | bridged |
 <!-- END GENERATED: verified -->
 
-Every project declaration depends only on `[propext, Classical.choice, Quot.sound]`. Two mechanisms check this: `checks/AxiomAudit.lean` covers the whole library, and the `#guard_msgs` blocks in each source module cover the individual source items. `checks/LedgerDeclarations.lean` checks that each declaration named above exists.
+Every project declaration depends only on `[propext, Classical.choice, Quot.sound]`. Two mechanisms check this: `checks/AxiomAudit.lean` covers the whole library and the mathlib declarations named above, and the `#guard_msgs` blocks in each source module cover the individual source items. `checks/LedgerDeclarations.lean` checks that each declaration named above exists and that the docstring of each project declaration starts with its ledger IDs.
 
 ## Known gaps flagged during cataloging
 

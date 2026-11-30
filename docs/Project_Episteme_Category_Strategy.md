@@ -114,10 +114,10 @@ A source-layer theorem should state what the source states:
      #guard_msgs (whitespace := lax) in #print axioms decl
      ```
 
-   - **Whole library.** `checks/AxiomAudit.lean` checks every `ProjectEpisteme` declaration transitively against the same allowlist.
+   - **Whole library and ledgers.** `checks/AxiomAudit.lean` checks every `ProjectEpisteme` declaration transitively against the same allowlist. It also checks every declaration that a verified ledger row names, so a mathlib declaration cited by an `existing` row is audited even when no project declaration uses it.
 
    Anything beyond these three axioms fails the check until it is reviewed. A `sorry` shows up as the axiom `sorryAx`, and `--wfail` already turns its warning into an error.
-3. The ledger row names the fully qualified declaration, the review, and the status. The Lean docstring starts with the same ID. `checks/ledger.py` checks both directions, and `checks/LedgerDeclarations.lean` checks that the declaration exists.
+3. The ledger row starts its Lean cell with the fully qualified declaration and records the review and the status. The Lean docstring starts with the same ID. `checks/ledger.py` checks both directions on the source text, where it skips comments. `checks/LedgerDeclarations.lean` checks that the declaration exists and repeats both directions on the docstrings of the compiled declarations. Both Lean checks read the declarations from `checks/ledger-declarations.tsv`, which `python3 checks/ledger.py --write` generates.
 
 **Continuous integration.** `.github/workflows/ci.yml` runs these checks on every pull request to `main` and every push to `main`. **Ledger checks** runs the Python checker, which needs no Lean. **Lean build** runs `lake build --wfail`, `lake exe mk_all --check`, and `checks/run.sh`. **Detect Lean changes** lets a documentation-only pull request skip the Lean steps. [AGENTS.md](../AGENTS.md#run-the-checks-locally) lists the same commands for local use.
 

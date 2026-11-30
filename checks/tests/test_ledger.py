@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -107,8 +108,9 @@ class LedgerCheckTests(unittest.TestCase):
         coverage = (self.root / "docs/algd-coverage.md").read_text(encoding="utf-8")
         self.assertIn("| Chapter 1 | 1 / 1 | 2 / 2 | 3 | 1 | 0 |", coverage)
         self.assertIn("| ALGD-C1-TEST-01 | `ProjectEpisteme.Test.thm` | existing |", coverage)
-        lean = (self.root / "checks/LedgerDeclarations.lean").read_text(encoding="utf-8")
-        self.assertIn('("ALGD-C1-TEST-01", `ProjectEpisteme.Test.thm)', lean)
+        declarations = (self.root / "checks/ledger-declarations.tsv").read_text(encoding="utf-8")
+        self.assertEqual([line for line in declarations.splitlines() if not line.startswith("#")],
+                         ["ALGD-C1-TEST-01\tProjectEpisteme.Test.thm"])
 
     def test_gap_in_numbering(self):
         self.edit("docs/ledger/algd/C1-TEST.md",
@@ -155,7 +157,43 @@ class LedgerCheckTests(unittest.TestCase):
 
     def test_verified_row_needs_qualified_name(self):
         self.edit("docs/ledger/algd/C1-TEST.md", "`ProjectEpisteme.Test.thm`", "`thm`")
-        self.assertProblem("ALGD-C1-TEST-01 is existing but names no fully qualified declaration")
+        self.assertProblem("ALGD-C1-TEST-01 is existing, so its Lean cell must start with a fully "
+                           "qualified declaration in backticks")
+
+    def test_verified_row_needs_leading_name(self):
+        """Issue #40: the declaration must open the Lean cell, not follow other text."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "| `ProjectEpisteme.Test.thm` |",
+                  "| see `ProjectEpisteme.Test.thm` |")
+        self.assertProblem("ALGD-C1-TEST-01 is existing, so its Lean cell must start with a fully "
+                           "qualified declaration in backticks")
+
+    def test_verified_row_needs_review(self):
+        """Issue #40: a verified row records how it was compared with the source."""
+        for empty in ("", "—"):
+            with self.subTest(review=empty):
+                path = self.root / "docs/ledger/algd/C1-TEST.md"
+                original = path.read_text(encoding="utf-8")
+                self.edit("docs/ledger/algd/C1-TEST.md", "| existing | — | verified |",
+                          f"| existing | — | {empty} |")
+                self.assertProblem("ALGD-C1-TEST-01 is existing, so its Review cell must record "
+                                   "the comparison with the source")
+                path.write_text(original, encoding="utf-8")
+
+    def test_leading_name_and_review_fail_together(self):
+        """Issue #40, as reported: text before the name and an empty review."""
+        self.edit("docs/ledger/algd/C1-TEST.md",
+                  "| `ProjectEpisteme.Test.thm` | existing | — | verified |",
+                  "| proved by `ProjectEpisteme.Test.thm` | existing | — |  |")
+        self.assertProblem("its Lean cell must start with a fully qualified declaration")
+        self.assertProblem("its Review cell must record the comparison with the source")
+
+    def test_via_notation_after_name(self):
+        self.edit("docs/ledger/algd/C1-TEST.md", "| `ProjectEpisteme.Test.thm` |",
+                  "| `ProjectEpisteme.Test.thm` via `Other.lemma`, `Another.lemma` |")
+        self.assertEqual(ledger.run(self.root, write=True), [])
+        declarations = (self.root / "checks/ledger-declarations.tsv").read_text(encoding="utf-8")
+        self.assertIn("ALGD-C1-TEST-01\tProjectEpisteme.Test.thm\n", declarations)
+        self.assertNotIn("Other.lemma", declarations)
 
     def test_docstring_must_match_ledger(self):
         self.edit("ProjectEpisteme/Test.lean", "theorem thm", "theorem thm'")
@@ -184,14 +222,96 @@ class LedgerCheckTests(unittest.TestCase):
         self.edit("docs/ledger/algd/C1-TEST.md", "| non-propositional |", "| blocked |")
         errors = ledger.run(self.root)
         self.assertTrue(any("algd-coverage.md is out of date" in error for error in errors), errors)
-        (self.root / "checks/LedgerDeclarations.lean").write_text("-- stale\n", encoding="utf-8")
-        self.assertProblem("LedgerDeclarations.lean is out of date", write=False)
+        (self.root / "checks/ledger-declarations.tsv").write_text("# stale\n", encoding="utf-8")
+        self.assertProblem("ledger-declarations.tsv is out of date", write=False)
 
     def test_broken_link_and_anchor(self):
         self.edit("docs/ledger/algd/C1-TEST.md", "(#items)", "(#nowhere)")
         self.assertProblem("no heading for anchor #nowhere")
         self.edit("README.md", "docs/algd-coverage.md#coverage", "docs/missing.md")
         self.assertProblem("broken link docs/missing.md")
+
+    def test_commented_out_declaration_carries_no_id(self):
+        """Issue #39: an ID on a commented-out declaration does not document the compiled one."""
+        self.edit("ProjectEpisteme/Test.lean",
+                  "/-- `ALGD-C1-TEST-01` (定理 1, p.1). True holds. -/\ntheorem thm : True := trivial\n",
+                  "/- /-- `ALGD-C1-TEST-01` (定理 1, p.1). True holds. -/\n"
+                  "theorem thm : True := trivial -/\n"
+                  "theorem thm : True := trivial\n")
+        self.assertProblem("ALGD-C1-TEST-01 names ProjectEpisteme.Test.thm, whose docstring must "
+                           "start with `ALGD-C1-TEST-01`")
+
+    def test_line_comment_carries_no_id(self):
+        self.edit("ProjectEpisteme/Test.lean",
+                  "/-- `ALGD-C1-TEST-01` (定理 1, p.1). True holds. -/\ntheorem thm",
+                  "-- /-- `ALGD-C1-TEST-01` (定理 1, p.1). True holds. -/\ntheorem thm")
+        self.assertProblem("whose docstring must start with `ALGD-C1-TEST-01`")
+
+    def test_comment_markers_in_strings_and_docstrings(self):
+        """A `--` or `/-` inside a string or a docstring does not hide the declarations after it."""
+        self.edit("ProjectEpisteme/Test.lean", "namespace ProjectEpisteme.Test\n",
+                  "namespace ProjectEpisteme.Test\n\n"
+                  "def open : String := \"/- not a comment\"\n"
+                  "def quote : Char := '\"'\n\n"
+                  "/-- A docstring with -- and /- a nested comment -/ inside. -/\n"
+                  "def other : Nat := 0\n")
+        self.assertEqual(ledger.run(self.root, write=True), [])
+
+    def test_blank_comments_keeps_positions(self):
+        text = "a -- x\n/- b\n /-- c -/ -/ d /-- e -/ \"--\" f\n"
+        blanked = ledger.blank_comments(text)
+        self.assertEqual(blanked, "a" + " " * 5 + "\n" + " " * 4 + "\n" + " " * 13
+                         + "d /-- e -/ \"--\" f\n")
+        self.assertEqual(len(blanked), len(text))
+
+    def test_verified_exercise_is_not_main_text(self):
+        """Issue #41: one verified numbered theorem and one verified unnumbered exercise."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "| Exercises | 0 |", "| Exercises | 1 |")
+        self.edit("docs/ledger/algd/C1-TEST.md",
+                  "| ALGD-C1-TEST-02 | equation |",
+                  "| ALGD-C1-TEST-E01 | exercise | 練習問題, p.3 | True holds again | — "
+                  "| `ProjectEpisteme.Test.exercise` | new-proved | — | verified |\n"
+                  "| ALGD-C1-TEST-02 | equation |")
+        self.edit("ProjectEpisteme/Test.lean", "theorem thm : True := trivial\n",
+                  "theorem thm : True := trivial\n\n"
+                  "/-- `ALGD-C1-TEST-E01` (練習問題, p.3). -/\ntheorem exercise : True := trivial\n")
+        self.assertEqual(ledger.run(self.root, write=True), [])
+        coverage = (self.root / "docs/algd-coverage.md").read_text(encoding="utf-8")
+        self.assertIn("Verified main-text items: **1** (1 numbered items and 0 definitions or prose "
+                      "claims). Exercises cataloged: **1** (1 verified).", coverage)
+        # The table still counts every verified row, exercises included.
+        self.assertIn("| Chapter 1 | 1 / 1 | 2 / 2 | 4 | 2 | 1 |", coverage)
+
+    def test_short_row_is_reported_with_its_line(self):
+        """Issue #42: a row with too few cells gives a diagnostic, not an IndexError."""
+        path = self.root / "docs/ledger/algd/C1-TEST.md"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        number = next(i for i, line in enumerate(lines, start=1)
+                      if line.startswith("| ALGD-C1-TEST-01 |"))
+        lines[number - 1] = "| ALGD-C1-TEST-01 | theorem |"
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        expected = f"docs/ledger/algd/C1-TEST.md:{number}: ALGD-C1-TEST-01 has 2 cells, not 9"
+        self.assertIn(expected, ledger.run(self.root))
+        self.assertIn(expected, ledger.run(self.root, write=True))
+        result = subprocess.run(
+            [sys.executable, str(REPOSITORY / "checks/ledger.py"), "--root", str(self.root)],
+            capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(expected, result.stdout.splitlines())
+        self.assertNotIn("Traceback", result.stdout + result.stderr)
+        self.assertEqual(result.stderr, "")
+
+    def test_row_without_cells(self):
+        self.edit("docs/ledger/algd/C1-TEST.md",
+                  "| ALGD-C1-TEST-02 | equation | (2), p.2 | Labels a diagram | — | — | non-propositional | — | label only |",
+                  "| ALGD-C1-TEST-02")
+        self.assertProblem("row has 0 cells, not 9")
+
+    def test_short_row_does_not_rewrite_generated_files(self):
+        coverage = (self.root / "docs/algd-coverage.md").read_text(encoding="utf-8")
+        self.edit("docs/ledger/algd/C1-TEST.md", "| A thing |", "| A | thing |")
+        self.assertProblem("ALGD-C1-TEST-D01 has 10 cells, not 9", write=True)
+        self.assertEqual((self.root / "docs/algd-coverage.md").read_text(encoding="utf-8"), coverage)
 
 
 SUP_INDEX = """
@@ -272,8 +392,8 @@ class SupplementaryLedgerTests(unittest.TestCase):
         self.assertIn("| Supplementary | 1 / 1 | 1 / 1 | 2 | 1 | 0 |", coverage)
         self.assertIn("| **Supplementary** | **2** |", coverage)
         self.assertIn("| ALGD-SUP-EXTRA-01 | `ProjectEpisteme.Test.thm` | existing |", coverage)
-        lean = (self.root / "checks/LedgerDeclarations.lean").read_text(encoding="utf-8")
-        self.assertIn('("ALGD-SUP-EXTRA-01", `ProjectEpisteme.Test.thm)', lean)
+        declarations = (self.root / "checks/ledger-declarations.tsv").read_text(encoding="utf-8")
+        self.assertIn("ALGD-SUP-EXTRA-01\tProjectEpisteme.Test.thm\n", declarations)
 
     def test_not_yet_cataloged(self):
         (self.root / "docs/ledger/algd/SUP-EXTRA.md").unlink()
