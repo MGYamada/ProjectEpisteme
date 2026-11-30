@@ -16,6 +16,7 @@ public import Mathlib.CategoryTheory.Monad.Adjunction
 public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Limits.Fubini
+public import Mathlib.CategoryTheory.Limits.Preorder
 public import Mathlib.CategoryTheory.Types.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.Tactic.TFAE
@@ -61,7 +62,11 @@ retrieved 2026-11-26. Ledger: `docs/ledger/algd/C1-ADJOINT.md`.
 * In §3, `C0` and `D0` are `unitFixed adj` and `counitFixed adj`, and `C1` and `D1` are the
   essential images of `G` and `F`. The conditions of 定理 31 on whiskered transformations are
   stated componentwise.
-* In §4, finite products are a chosen `CartesianMonoidalCategory` and `− × a` is `tensorRight a`.
+* In §4, the definition of an exponential object (`IsExponential`) assumes binary products only:
+  `x × a` is mathlib's `x ⨯ a` and `g × id_a` is `prod.map g (𝟙 a)`. From 例 35 on, finite
+  products are a chosen `CartesianMonoidalCategory`, `− × a` is `tensorRight a`, and the same
+  universal property is `IsTensorExponential`; `isTensorExponential_iff_isExponential` identifies
+  the two through the canonical isomorphism `x ⊗ a ≅ x ⨯ a`.
   定理 41 is stated for the curried functor `X ⥤ C ⥤ D` with the parameter first.
 * 例 50 is stated for commutative rings and 例 51 with injective morphisms in `Dom`; the source
   leaves both hypotheses implicit.
@@ -966,10 +971,46 @@ theorem factorization_equivalence (adj : F ⊣ G) (h : IsIdempotent adj) {X : Ty
 
 /-! ## §4 Cartesian closed categories
 
-Finite products are a chosen `CartesianMonoidalCategory` structure, and the source's `− × a` is
-`tensorRight a` (`b ↦ b ⊗ a`). mathlib's `MonoidalClosed` asks for right adjoints of
-`tensorLeft a` instead; `isCartesianClosed_iff_monoidalClosed` bridges the two through the
-braiding. -/
+The definition of an exponential object needs binary products only, so `IsExponential` is stated
+under `[HasBinaryProducts C]`, with mathlib's `x ⨯ a` and `prod.map g (𝟙 a)`.
+
+From 例 35 on, finite products are a chosen `CartesianMonoidalCategory` structure, and the
+source's `− × a` is `tensorRight a` (`b ↦ b ⊗ a`). The universal property of an exponential
+object is then `IsTensorExponential`, which `isTensorExponential_iff_isExponential` identifies
+with `IsExponential` through the canonical isomorphism `x ⊗ a ≅ x ⨯ a`. mathlib's
+`MonoidalClosed` asks for right adjoints of `tensorLeft a` instead;
+`isCartesianClosed_iff_monoidalClosed` bridges the two through the braiding. -/
+
+section Exponential
+
+/-- `ALGD-C1-ADJOINT-D08` (定義, §4, p.30).
+In a category with binary products, `⟨e, ev⟩` is an exponential object `b^a`: a universal arrow
+from `− × a` to `b`, i.e. every `f : x × a → b` is `ev ∘ (g × id_a)` for a unique `g : x → e`.
+Here `x × a` is mathlib's `x ⨯ a` and `g × id_a` is `prod.map g (𝟙 a)`. No terminal object is
+assumed. -/
+def IsExponential [HasBinaryProducts C] (a b e : C) (ev : e ⨯ a ⟶ b) : Prop :=
+  ∀ (x : C) (f : x ⨯ a ⟶ b), ∃! g : x ⟶ e, prod.map g (𝟙 a) ≫ ev = f
+
+/-- `− × a` is the functor `prod.functor.flip.obj a`, and `IsExponential a b e ev` says that
+`⟨e, ev⟩` is a universal arrow from it to `b`, in the form used by
+`rightAdjointOfUniversalArrows`. -/
+theorem isExponential_iff_universalArrow [HasBinaryProducts C] (a b e : C) (ev : e ⨯ a ⟶ b) :
+    IsExponential a b e ev ↔ ∀ (x : C) (f : (prod.functor.flip.obj a).obj x ⟶ b),
+      ∃! g : x ⟶ e, (prod.functor.flip.obj a).map g ≫ ev = f :=
+  Iff.rfl
+
+/-- `IsExponential` applies without a terminal object. The poset `ℕ` has the binary products
+`min x y` and no terminal object, and `1` is the exponential object `1^2`: `min x 2 ≤ 1` holds
+exactly when `x ≤ 1`. -/
+theorem nat_isExponential : ¬ HasTerminal ℕ ∧ IsExponential (2 : ℕ) 1 1 prod.fst := by
+  refine ⟨fun _ ↦ ?_, fun x f ↦ ?_⟩
+  · exact Nat.not_succ_le_self _ (leOfHom (terminal.from ((⊤_ ℕ) + 1)))
+  · have h : min x 2 ≤ 1 :=
+      leOfHom (prod.lift (homOfLE (min_le_left x 2)) (homOfLE (min_le_right x 2)) ≫ f)
+    have hx : x ≤ 1 := by omega
+    exact ⟨homOfLE hx, Subsingleton.elim _ _, fun _ _ ↦ Subsingleton.elim _ _⟩
+
+end Exponential
 
 section CCC
 
@@ -977,16 +1018,65 @@ open MonoidalCategory CartesianMonoidalCategory
 
 variable [CartesianMonoidalCategory C]
 
-/-- `ALGD-C1-ADJOINT-D08` (定義, §4, p.30).
-`⟨e, ev⟩` is an exponential object `b^a`: a universal arrow from `− × a` to `b`, i.e. every
-`f : x × a → b` is `ev ∘ (g × id_a)` for a unique `g : x → e`. -/
-def IsExponential (a b e : C) (ev : e ⊗ a ⟶ b) : Prop :=
+/-- The universal property of `ALGD-C1-ADJOINT-D08` for chosen finite products: `⟨e, ev⟩` is a
+universal arrow from `tensorRight a` to `b`, i.e. every `f : x ⊗ a → b` is `ev ∘ (g ▷ a)` for a
+unique `g : x → e`. It is equivalent to `IsExponential` by
+`isTensorExponential_iff_isExponential`. -/
+def IsTensorExponential (a b e : C) (ev : e ⊗ a ⟶ b) : Prop :=
   ∀ (x : C) (f : x ⊗ a ⟶ b), ∃! g : x ⟶ e, g ▷ a ≫ ev = f
 
+/-- The canonical isomorphism between the chosen product `x ⊗ a` and mathlib's `x ⨯ a`. -/
+noncomputable def tensorIsoProd (x a : C) : x ⊗ a ≅ x ⨯ a :=
+  (tensorProductIsBinaryProduct x a).conePointUniqueUpToIso (limit.isLimit (pair x a))
+
+@[reassoc (attr := simp)]
+theorem tensorIsoProd_hom_fst (x a : C) : (tensorIsoProd x a).hom ≫ prod.fst = fst x a :=
+  IsLimit.conePointUniqueUpToIso_hom_comp (tensorProductIsBinaryProduct x a)
+    (limit.isLimit (pair x a)) ⟨WalkingPair.left⟩
+
+@[reassoc (attr := simp)]
+theorem tensorIsoProd_hom_snd (x a : C) : (tensorIsoProd x a).hom ≫ prod.snd = snd x a :=
+  IsLimit.conePointUniqueUpToIso_hom_comp (tensorProductIsBinaryProduct x a)
+    (limit.isLimit (pair x a)) ⟨WalkingPair.right⟩
+
+/-- `tensorIsoProd` is natural in the first factor: it carries `g ▷ a` to `g × id_a`. -/
+@[reassoc]
+theorem whiskerRight_tensorIsoProd_hom {x e : C} (g : x ⟶ e) (a : C) :
+    g ▷ a ≫ (tensorIsoProd e a).hom = (tensorIsoProd x a).hom ≫ prod.map g (𝟙 a) := by
+  ext <;> simp
+
+/-- For chosen finite products, the exponential objects of `ALGD-C1-ADJOINT-D08` are the
+universal arrows from `tensorRight a`: `ev : e ⊗ a → b` satisfies `IsTensorExponential` iff its
+transport along `e ⊗ a ≅ e ⨯ a` satisfies `IsExponential`. -/
+theorem isTensorExponential_iff_isExponential (a b e : C) (ev : e ⊗ a ⟶ b) :
+    IsTensorExponential a b e ev ↔ IsExponential a b e ((tensorIsoProd e a).inv ≫ ev) := by
+  have key : ∀ (x : C) (g : x ⟶ e) (f : x ⊗ a ⟶ b),
+      g ▷ a ≫ ev = f ↔
+        prod.map g (𝟙 a) ≫ (tensorIsoProd e a).inv ≫ ev = (tensorIsoProd x a).inv ≫ f := by
+    intro x g f
+    rw [← cancel_epi (tensorIsoProd x a).hom, ← whiskerRight_tensorIsoProd_hom_assoc,
+      Iso.hom_inv_id_assoc, Iso.hom_inv_id_assoc]
+  constructor
+  · intro h x f
+    obtain ⟨g, hg, hu⟩ := h x ((tensorIsoProd x a).hom ≫ f)
+    refine ⟨g, ?_, fun g' hg' ↦ hu g' ?_⟩
+    · simpa using (key x g _).1 hg
+    · exact (key x g' _).2 (by simpa using hg')
+  · intro h x f
+    obtain ⟨g, hg, hu⟩ := h x ((tensorIsoProd x a).inv ≫ f)
+    exact ⟨g, (key x g f).2 hg, fun g' hg' ↦ hu g' ((key x g' f).1 hg')⟩
+
+/-- The converse transport: `ev : e ⨯ a → b` satisfies `IsExponential` iff its transport along
+`e ⊗ a ≅ e ⨯ a` satisfies `IsTensorExponential`. -/
+theorem isExponential_iff_isTensorExponential (a b e : C) (ev : e ⨯ a ⟶ b) :
+    IsExponential a b e ev ↔ IsTensorExponential a b e ((tensorIsoProd e a).hom ≫ ev) := by
+  rw [isTensorExponential_iff_isExponential, Iso.inv_hom_id_assoc]
+
 /-- `ALGD-C1-ADJOINT-35` (例 35, p.30).
-In `Set`, `b^a = Hom_Set(a, b)` with `ev(f, x) = f(x)`. -/
+In `Set`, `b^a = Hom_Set(a, b)` with `ev(f, x) = f(x)`. Stated for the chosen products `x × a`
+of types, as `IsTensorExponential`. -/
 theorem types_exponential (a b : Type u) :
-    IsExponential a b (a → b) (TypeCat.ofHom fun p : (a → b) × a ↦ p.1 p.2) := by
+    IsTensorExponential a b (a → b) (TypeCat.ofHom fun p : (a → b) × a ↦ p.1 p.2) := by
   intro x f
   refine ⟨TypeCat.ofHom fun y z ↦ f (y, z), ?_, fun g hg ↦ ?_⟩
   · ext ⟨y, z⟩
@@ -999,7 +1089,7 @@ theorem types_exponential (a b : Type u) :
 If every `b^a` exists, then `b ↦ b^a` is a functor `(−)^a` with `− × a ⊣ (−)^a`, whose counit is
 `ev` and whose inverse bijection `Hom(b, c^a) → Hom(b × a, c)` is `g ↦ ev ∘ (g × id_a)`. -/
 theorem exponential_adjunction (a : C) (e : C → C) (ev : ∀ b, e b ⊗ a ⟶ b)
-    (h : ∀ b, IsExponential a b (e b) (ev b)) :
+    (h : ∀ b, IsTensorExponential a b (e b) (ev b)) :
     (∀ b, (rightAdjointOfUniversalArrows (tensorRight a) e ev h).obj b = e b) ∧
     (∀ b, (adjunctionOfUniversalArrowsFrom (tensorRight a) e ev h).counit.app b = ev b) ∧
     (∀ (b c : C) (g : b ⟶ e c),
@@ -1034,19 +1124,20 @@ theorem isCartesianClosed_iff_monoidalClosed :
     have : (tensorLeft a).IsLeftAdjoint := (ihom.adjunction a).isLeftAdjoint
     exact Functor.isLeftAdjoint_of_iso (BraidedCategory.tensorLeftIsoTensorRight a)
 
-theorem isExponential_counit {a : C} {Ga : C ⥤ C} (adj : tensorRight a ⊣ Ga) (b : C) :
-    IsExponential a b (Ga.obj b) (adj.counit.app b) :=
+theorem isTensorExponential_counit {a : C} {Ga : C ⥤ C} (adj : tensorRight a ⊣ Ga) (b : C) :
+    IsTensorExponential a b (Ga.obj b) (adj.counit.app b) :=
   (counit_dual.{0, 0} adj).1.1 b
 
 /-- `ALGD-C1-ADJOINT-R07` (※ box, p.30).
 If `G_a` is right adjoint to `− × a`, then `⟨G_a b, ε_b⟩` are exponential objects (定理 10), and
 `G_a ≅ (−)^a`, the functor built from them in 命題 36. -/
 theorem exponential_of_rightAdjoint {a : C} {Ga : C ⥤ C} (adj : tensorRight a ⊣ Ga) :
-    (∀ b, IsExponential a b (Ga.obj b) (adj.counit.app b)) ∧
+    (∀ b, IsTensorExponential a b (Ga.obj b) (adj.counit.app b)) ∧
     Nonempty (Ga ≅ rightAdjointOfUniversalArrows (tensorRight a) Ga.obj
-      (fun b ↦ adj.counit.app b) (isExponential_counit adj)) :=
-  ⟨isExponential_counit adj,
-    ⟨adj.rightAdjointUniq (adjunctionOfUniversalArrowsFrom _ _ _ (isExponential_counit adj))⟩⟩
+      (fun b ↦ adj.counit.app b) (isTensorExponential_counit adj)) :=
+  ⟨isTensorExponential_counit adj,
+    ⟨adj.rightAdjointUniq
+      (adjunctionOfUniversalArrowsFrom _ _ _ (isTensorExponential_counit adj))⟩⟩
 
 /-- `ALGD-C1-ADJOINT-37` (命題 37, p.31).
 For `− × a ⊣ (−)^a`: `− × a` preserves colimits and `(−)^a` preserves limits. In particular
@@ -1701,6 +1792,12 @@ output is pinned with `#guard_msgs`, so `lake build` fails if it changes. -/
 
 /-- info: 'ProjectEpisteme.AlgD.Adjoint.IsExponential' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Adjoint.IsExponential
+
+/-- info: 'ProjectEpisteme.AlgD.Adjoint.nat_isExponential' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Adjoint.nat_isExponential
+
+/-- info: 'ProjectEpisteme.AlgD.Adjoint.isTensorExponential_iff_isExponential' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Adjoint.isTensorExponential_iff_isExponential
 
 /-- info: 'ProjectEpisteme.AlgD.Adjoint.types_exponential' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Adjoint.types_exponential
