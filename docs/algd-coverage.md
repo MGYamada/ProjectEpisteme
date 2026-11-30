@@ -14,12 +14,12 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 <!-- BEGIN GENERATED: summary -->
 | Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
 | --- | --- | --- | --- | --- | --- |
-| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 182 | 2 |
+| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 183 | 2 |
 | Chapter 1 | 5 / 5 | 121 / 121 | 175 | 159 | 0 |
 | Chapter 2 | 10 / 10 | 203 / 203 | 349 | 334 | 0 |
-| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **675** | **2** |
+| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **676** | **2** |
 
-Verified main-text items: **673** (422 numbered items and 251 definitions or prose claims). Exercises cataloged: **2** (2 verified).
+Verified main-text items: **674** (423 numbered items and 251 definitions or prose claims). Exercises cataloged: **2** (2 verified).
 
 Supplementary documents are outside the Chapter 0–2 totals above:
 
@@ -42,12 +42,12 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C0-CDIAG](ledger/algd/C0-CDIAG.md) | 9 | 3 (1 + 2) | 3 | 1 | 2 | 0 | 0 | 1 | 7 | 0 | 1 | 8 |
 | [C0-CONSTR](ledger/algd/C0-CONSTR.md) | 19 | 12 (12 + 0) | 7 | 0 | 0 | 0 | 5 | 6 | 8 | 0 | 0 | 19 |
 | [C0-DUAL](ledger/algd/C0-DUAL.md) | 29 | 20 (20 + 0) | 7 | 2 | 0 | 0 | 11 | 13 | 4 | 0 | 1 | 28 |
-| [C0-EQUIV](ledger/algd/C0-EQUIV.md) | 30 | 20 (20 + 0) | 7 | 3 | 0 | 0 | 6 | 7 | 16 | 1 | 0 | 29 |
+| [C0-EQUIV](ledger/algd/C0-EQUIV.md) | 30 | 20 (20 + 0) | 7 | 3 | 0 | 0 | 6 | 7 | 17 | 0 | 0 | 30 |
 | [C0-FUNDGPD](ledger/algd/C0-FUNDGPD.md) | 22 | 11 (11 + 0) | 7 | 4 | 0 | 0 | 11 | 5 | 4 | 2 | 0 | 20 |
 | [C0-INTRO](ledger/algd/C0-INTRO.md) | 44 | 32 (32 + 0) | 8 | 4 | 0 | 0 | 23 | 5 | 16 | 0 | 0 | 44 |
 | [C0-SHEAF](ledger/algd/C0-SHEAF.md) | 13 | 8 (7 + 1) | 4 | 1 | 0 | 0 | 1 | 4 | 7 | 0 | 1 | 12 |
 | [C0-UNIV](ledger/algd/C0-UNIV.md) | 23 | 14 (14 + 0) | 7 | 2 | 0 | 0 | 0 | 12 | 10 | 0 | 1 | 22 |
-| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **0** | **57** | **53** | **72** | **3** | **4** | **182** |
+| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **0** | **57** | **53** | **73** | **2** | **4** | **183** |
 | [C1-ADJOINT](ledger/algd/C1-ADJOINT.md) | 72 | 56 (55 + 1) | 9 | 7 | 0 | 0 | 26 | 19 | 23 | 3 | 1 | 68 |
 | [C1-COMMA](ledger/algd/C1-COMMA.md) | 10 | 8 (8 + 0) | 2 | 0 | 0 | 0 | 3 | 2 | 4 | 0 | 1 | 9 |
 | [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 13 | 17 | 13 | 0 | 8 | 43 |
@@ -134,6 +134,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C0-EQUIV-01 | `ProjectEpisteme.AlgD.CatEquivalence.natTrans_iff_mulActionHom` | new-proved |
 | ALGD-C0-EQUIV-02 | `ProjectEpisteme.AlgD.CatEquivalence.evalNatTrans_isIso` | new-proved |
 | ALGD-C0-EQUIV-D03 | `ProjectEpisteme.AlgD.CatEquivalence.equivalence_iff` | bridged |
+| ALGD-C0-EQUIV-03 | `ProjectEpisteme.AlgD.CatEquivalence.Gelfand.gelfand_naimark` | new-proved |
 | ALGD-C0-EQUIV-D04 | `ProjectEpisteme.AlgD.CatEquivalence.functor_properties` | bridged |
 | ALGD-C0-EQUIV-R01 | `ProjectEpisteme.AlgD.CatEquivalence.forget_grp_conservative_not_essInjective` | new-proved |
 | ALGD-C0-EQUIV-04 | `ProjectEpisteme.AlgD.CatEquivalence.conservative_of_fullyFaithful` | existing |

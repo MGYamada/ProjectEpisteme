@@ -61,6 +61,7 @@ ALGD-C0-EQUIV-D02	ProjectEpisteme.AlgD.CatEquivalence.natIso_iff
 ALGD-C0-EQUIV-01	ProjectEpisteme.AlgD.CatEquivalence.natTrans_iff_mulActionHom
 ALGD-C0-EQUIV-02	ProjectEpisteme.AlgD.CatEquivalence.evalNatTrans_isIso
 ALGD-C0-EQUIV-D03	ProjectEpisteme.AlgD.CatEquivalence.equivalence_iff
+ALGD-C0-EQUIV-03	ProjectEpisteme.AlgD.CatEquivalence.Gelfand.gelfand_naimark
 ALGD-C0-EQUIV-D04	ProjectEpisteme.AlgD.CatEquivalence.functor_properties
 ALGD-C0-EQUIV-R01	ProjectEpisteme.AlgD.CatEquivalence.forget_grp_conservative_not_essInjective
 ALGD-C0-EQUIV-04	ProjectEpisteme.AlgD.CatEquivalence.conservative_of_fullyFaithful
