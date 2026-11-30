@@ -50,10 +50,10 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **2** | **57** | **53** | **70** | **3** | **4** | **180** |
 | [C1-ADJOINT](ledger/algd/C1-ADJOINT.md) | 72 | 56 (55 + 1) | 9 | 7 | 0 | 0 | 26 | 19 | 23 | 3 | 1 | 68 |
 | [C1-COMMA](ledger/algd/C1-COMMA.md) | 10 | 8 (8 + 0) | 2 | 0 | 0 | 0 | 3 | 2 | 4 | 0 | 1 | 9 |
-| [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 13 | 18 | 12 | 0 | 8 | 43 |
+| [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 13 | 17 | 13 | 0 | 8 | 43 |
 | [C1-NAT](ledger/algd/C1-NAT.md) | 23 | 13 (13 + 0) | 8 | 2 | 0 | 0 | 12 | 6 | 4 | 0 | 1 | 22 |
 | [C1-YONEDA](ledger/algd/C1-YONEDA.md) | 19 | 11 (9 + 2) | 5 | 3 | 0 | 5 | 7 | 4 | 1 | 0 | 2 | 12 |
-| **Chapter 1** | **175** | **121 (115 + 6)** | **38** | **16** | **0** | **5** | **61** | **49** | **44** | **3** | **13** | **154** |
+| **Chapter 1** | **175** | **121 (115 + 6)** | **38** | **16** | **0** | **5** | **61** | **48** | **45** | **3** | **13** | **154** |
 | [C2-AFT](ledger/algd/C2-AFT.md) | 36 | 24 (23 + 1) | 11 | 1 | 0 | 0 | 4 | 16 | 15 | 0 | 1 | 35 |
 | [C2-COYONEDA](ledger/algd/C2-COYONEDA.md) | 6 | 2 (2 + 0) | 0 | 4 | 0 | 0 | 1 | 2 | 3 | 0 | 0 | 6 |
 | [C2-END](ledger/algd/C2-END.md) | 21 | 9 (9 + 0) | 6 | 6 | 0 | 0 | 2 | 6 | 13 | 0 | 0 | 21 |
@@ -353,7 +353,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C1-LIMIT-17 | `ProjectEpisteme.AlgD.Limit.finitelyComplete_finitelyCocomplete` | existing |
 | ALGD-C1-LIMIT-18 | `ProjectEpisteme.AlgD.Limit.colimit_functor_unique` | new-proved |
 | ALGD-C1-LIMIT-19 | `ProjectEpisteme.AlgD.Limit.iterated_colimit_iff` | new-proved |
-| ALGD-C1-LIMIT-R01 | `ProjectEpisteme.AlgD.Limit.colimits_commute` | bridged |
+| ALGD-C1-LIMIT-R01 | `ProjectEpisteme.AlgD.Limit.colimits_commute` | new-proved |
 | ALGD-C1-LIMIT-20 | `ProjectEpisteme.AlgD.Limit.functorCategory_colimit_pointwise` | existing |
 | ALGD-C1-LIMIT-21 | `ProjectEpisteme.AlgD.Limit.functorCategory_cocomplete_complete` | existing |
 | ALGD-C1-LIMIT-22 | `ProjectEpisteme.AlgD.Limit.presheaf_complete_cocomplete` | existing |
