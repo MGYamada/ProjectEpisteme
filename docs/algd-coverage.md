@@ -50,10 +50,10 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **0** | **57** | **53** | **73** | **2** | **4** | **183** |
 | [C1-ADJOINT](ledger/algd/C1-ADJOINT.md) | 72 | 56 (55 + 1) | 9 | 7 | 0 | 0 | 26 | 19 | 25 | 1 | 1 | 70 |
 | [C1-COMMA](ledger/algd/C1-COMMA.md) | 10 | 8 (8 + 0) | 2 | 0 | 0 | 0 | 3 | 2 | 4 | 0 | 1 | 9 |
-| [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 13 | 17 | 13 | 0 | 8 | 43 |
-| [C1-NAT](ledger/algd/C1-NAT.md) | 23 | 13 (13 + 0) | 8 | 2 | 0 | 0 | 12 | 6 | 4 | 0 | 1 | 22 |
+| [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 12 | 17 | 14 | 0 | 8 | 43 |
+| [C1-NAT](ledger/algd/C1-NAT.md) | 23 | 13 (13 + 0) | 8 | 2 | 0 | 0 | 11 | 6 | 5 | 0 | 1 | 22 |
 | [C1-YONEDA](ledger/algd/C1-YONEDA.md) | 19 | 11 (9 + 2) | 5 | 3 | 0 | 0 | 12 | 4 | 1 | 0 | 2 | 17 |
-| **Chapter 1** | **175** | **121 (115 + 6)** | **38** | **16** | **0** | **0** | **66** | **48** | **47** | **1** | **13** | **161** |
+| **Chapter 1** | **175** | **121 (115 + 6)** | **38** | **16** | **0** | **0** | **64** | **48** | **49** | **1** | **13** | **161** |
 | [C2-AFT](ledger/algd/C2-AFT.md) | 36 | 24 (23 + 1) | 11 | 1 | 0 | 0 | 4 | 16 | 15 | 0 | 1 | 35 |
 | [C2-COYONEDA](ledger/algd/C2-COYONEDA.md) | 6 | 2 (2 + 0) | 0 | 4 | 0 | 0 | 1 | 2 | 3 | 0 | 0 | 6 |
 | [C2-END](ledger/algd/C2-END.md) | 21 | 9 (9 + 0) | 6 | 6 | 0 | 0 | 2 | 6 | 13 | 0 | 0 | 21 |
@@ -374,7 +374,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C1-LIMIT-D13 | `ProjectEpisteme.AlgD.Limit.commutes_with_colimit_iff` | bridged |
 | ALGD-C1-LIMIT-D14 | `ProjectEpisteme.AlgD.Limit.cocontinuous_continuous_iff` | existing |
 | ALGD-C1-LIMIT-30 | `ProjectEpisteme.AlgD.Limit.coyoneda_preserves_limit` | existing |
-| ALGD-C1-LIMIT-31 | `ProjectEpisteme.AlgD.Limit.yoneda_preserves_limits` | existing |
+| ALGD-C1-LIMIT-31 | `ProjectEpisteme.AlgD.Limit.yoneda_preserves_limits` | new-proved |
 | ALGD-C1-LIMIT-32 | `ProjectEpisteme.AlgD.Limit.evaluation_preserves_colimits` | existing |
 | ALGD-C1-LIMIT-R03 | `ProjectEpisteme.AlgD.Limit.evaluation_preserves_limits` | existing |
 | ALGD-C1-LIMIT-33 | `ProjectEpisteme.AlgD.Limit.epi_mono_iff_app` | bridged |
@@ -386,7 +386,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C1-NAT-03 | `ProjectEpisteme.AlgD.Nat.interchange` | bridged |
 | ALGD-C1-NAT-04 | `ProjectEpisteme.AlgD.Nat.horizontal_eq_vertical_of_id` | bridged |
 | ALGD-C1-NAT-D04 | `ProjectEpisteme.AlgD.Nat.functorCategory_hom_id_comp` | existing |
-| ALGD-C1-NAT-R01 | `ProjectEpisteme.AlgD.Nat.functorCategory_locallySmall` | existing |
+| ALGD-C1-NAT-R01 | `ProjectEpisteme.AlgD.Nat.functorCategory_locallySmall` | new-proved |
 | ALGD-C1-NAT-05 | `ProjectEpisteme.AlgD.Nat.functorCategory_zero_one` | new-proved |
 | ALGD-C1-NAT-06 | `ProjectEpisteme.AlgD.Nat.functorCategory_singleObj` | bridged |
 | ALGD-C1-NAT-07 | `ProjectEpisteme.AlgD.Nat.functorCategory_discrete_two` | new-proved |

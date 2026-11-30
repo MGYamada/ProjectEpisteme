@@ -8,6 +8,7 @@ public import Mathlib.CategoryTheory.Action.Basic
 public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.Functor.Currying
 public import Mathlib.CategoryTheory.NatIso
+public import Mathlib.SetTheory.Cardinal.Basic
 public import ProjectEpisteme.Category.Basic.FunctorCategory
 
 /-!
@@ -122,10 +123,85 @@ theorem functorCategory_hom_id_comp {F G H : C ⥤ D} :
 /-- `ALGD-C1-NAT-R01` (※ box, p.8–9).
 If `C` is small and `D` is locally small, then `D^C` is locally small. Here "small" and
 "locally small" are relative to the universe `w`: `C : Type w` with `SmallCategory C`, and
-`LocallySmall.{w} D`. -/
+`LocallySmall.{w} D`. The box's example of a functor category that is not locally small,
+`Set^Set`, is `functorCategory_type_not_locallySmall` below. -/
 theorem functorCategory_locallySmall (C : Type w) [SmallCategory C] [LocallySmall.{w} D] :
     LocallySmall.{w} (C ⥤ D) :=
   inferInstance
+
+/-! The ※ box cites without proof that `Set^Set` is not locally small. Let `P₊ : Set → Set` send
+a set to its subsets together with a basepoint. A map `f` sends a subset `A` to the direct image
+`f(A)` when `f` is injective on `A`, and to the basepoint otherwise. For each cardinal `κ`,
+keeping the subsets of cardinality `κ` and sending the others to the basepoint is a natural
+endomorphism of `P₊`. Distinct cardinals give distinct endomorphisms, so `Hom(P₊, P₊)` receives
+an injection from the cardinals of the universe `w` and is not `w`-small. -/
+
+namespace R01Example
+
+open scoped Classical in
+/-- The endofunctor `P₊` of `Type w` with `P₊ X = Option (Set X)`: the subsets of `X` and the
+basepoint `none`. A map `f : X → Y` fixes the basepoint, and sends a subset `A` to `f '' A` if
+`f` is injective on `A` and to the basepoint otherwise. The case distinction uses classical
+decidability. -/
+noncomputable def pointedPowerset : Type w ⥤ Type w where
+  obj X := Option (Set X)
+  map {X Y} f := ↾fun o ↦ o.bind fun A ↦ if Set.InjOn f A then some (f '' A) else none
+  map_id X := by
+    ext (_ | A)
+    · rfl
+    · simp
+  map_comp {X Y Z} f g := by
+    ext (_ | A)
+    · rfl
+    · by_cases hf : Set.InjOn f A
+      · by_cases hg : Set.InjOn g (f '' A)
+        · have h : Set.InjOn (f ≫ g) A := hg.comp hf (Set.mapsTo_image f A)
+          simp [hf, hg, h, Set.image_image]
+        · have h : ¬ Set.InjOn (f ≫ g) A := fun h ↦ hg (Set.InjOn.image_of_comp h)
+          simp [hf, hg, h]
+      · have h : ¬ Set.InjOn (f ≫ g) A := fun h ↦ hf (Set.InjOn.of_comp (g := g) h)
+        simp [hf, h]
+
+open scoped Classical in
+/-- For a cardinal `κ`, the natural endomorphism of `P₊` that keeps the subsets of cardinality
+`κ` and sends every other subset to the basepoint. It is natural because a map that is injective
+on `A` preserves the cardinality of `A`. -/
+noncomputable def keepCard (κ : Cardinal.{w}) : pointedPowerset.{w} ⟶ pointedPowerset.{w} where
+  app X := ↾fun o ↦ o.bind fun A ↦ if Cardinal.mk A = κ then some A else none
+  naturality {X Y} f := by
+    ext (_ | A)
+    · rfl
+    · by_cases hf : Set.InjOn f A
+      · have hc : Cardinal.mk (f '' A) = Cardinal.mk A := Cardinal.mk_image_eq_of_injOn f A hf
+        by_cases hA : Cardinal.mk A = κ <;> simp [pointedPowerset, hf, hc, hA]
+      · by_cases hA : Cardinal.mk A = κ <;> simp [pointedPowerset, hf, hA]
+
+/-- Distinct cardinals give distinct endomorphisms of `P₊`: on a set `X` of cardinality `κ`,
+`keepCard κ` keeps the subset `X` itself, and `keepCard κ'` keeps it only if `κ' = κ`. -/
+theorem keepCard_injective : Function.Injective keepCard.{w} := by
+  intro κ κ' h
+  have h' : (keepCard κ).app κ.out (some Set.univ) = (keepCard κ').app κ.out (some Set.univ) := by
+    rw [h]
+  change (if Cardinal.mk (Set.univ : Set κ.out) = κ then some Set.univ else none) =
+    (if Cardinal.mk (Set.univ : Set κ.out) = κ' then some Set.univ else none) at h'
+  rw [Cardinal.mk_univ, Cardinal.mk_out] at h'
+  by_contra hne
+  simp [hne] at h'
+
+/-- The endomorphisms of `P₊` in `Set^Set` do not form a `w`-small type: they receive an
+injection from `Cardinal.{w}`, which is not `w`-small. -/
+theorem not_small_end : ¬ Small.{w} (pointedPowerset.{w} ⟶ pointedPowerset.{w}) := fun _ ↦
+  not_small_cardinal.{w, w} (small_of_injective keepCard_injective)
+
+end R01Example
+
+/-- The example in the ※ box on p.8–9: `Set^Set` is not locally small. With `Set = Type w`, the
+functor category `Type w ⥤ Type w` is not locally `w`-small, for the same universe `w` as in
+`functorCategory_locallySmall`. Here `D = Type w` is locally `w`-small and `C = Type w` is not
+`w`-small, so the smallness of `C` cannot be dropped there. The hom-type that fails to be small
+is `R01Example.pointedPowerset ⟶ R01Example.pointedPowerset`. -/
+theorem functorCategory_type_not_locallySmall : ¬ LocallySmall.{w} (Type w ⥤ Type w) :=
+  fun h ↦ R01Example.not_small_end (h.hom_small _ _)
 
 /-- `ALGD-C1-NAT-05` (例 5, p.9).
 `C^0 ≅ 1` and `C^1 ≅ C`: the unique functor from `Discrete PEmpty ⥤ C` to the one-object
@@ -293,6 +369,15 @@ output is pinned with `#guard_msgs`, so `lake build` fails if it changes. -/
 
 /-- info: 'ProjectEpisteme.AlgD.Nat.functorCategory_locallySmall' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms functorCategory_locallySmall
+
+/-- info: 'ProjectEpisteme.AlgD.Nat.R01Example.keepCard_injective' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms R01Example.keepCard_injective
+
+/-- info: 'ProjectEpisteme.AlgD.Nat.R01Example.not_small_end' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms R01Example.not_small_end
+
+/-- info: 'ProjectEpisteme.AlgD.Nat.functorCategory_type_not_locallySmall' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms functorCategory_type_not_locallySmall
 
 /-- info: 'ProjectEpisteme.AlgD.Nat.functorCategory_zero_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms functorCategory_zero_one
