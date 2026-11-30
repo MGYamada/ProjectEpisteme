@@ -16,10 +16,10 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 | --- | --- | --- | --- | --- | --- |
 | Chapter 0 | 8 / 8 | 120 / 120 | 189 | 0 | 2 |
 | Chapter 1 | 5 / 5 | 121 / 121 | 175 | 154 | 0 |
-| Chapter 2 | 7 / 10 | 179 / 203 | 286 | 271 | 0 |
-| **Chapters 0–2** | **20 / 23** | **420 / 444** | **650** | **425** | **2** |
+| Chapter 2 | 8 / 10 | 187 / 203 | 300 | 285 | 0 |
+| **Chapters 0–2** | **21 / 23** | **428 / 444** | **664** | **439** | **2** |
 
-Verified main-text items: **425** (281 numbered items and 144 definitions or prose claims). Exercises cataloged: **2**.
+Verified main-text items: **439** (289 numbered items and 150 definitions or prose claims). Exercises cataloged: **2**.
 <!-- END GENERATED: summary -->
 
 The two Chapter 0 exercises are ALGD-C0-CDIAG-E01 and -E02. They will be proved in a later phase.
@@ -51,9 +51,10 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C2-END](ledger/algd/C2-END.md) | 21 | 9 (9 + 0) | 6 | 6 | 0 | 0 | 2 | 6 | 13 | 0 | 0 | 21 |
 | [C2-FILTERED](ledger/algd/C2-FILTERED.md) | 27 | 15 (15 + 0) | 9 | 3 | 0 | 0 | 6 | 9 | 9 | 0 | 3 | 24 |
 | [C2-KAN](ledger/algd/C2-KAN.md) | 72 | 55 (47 + 8) | 12 | 5 | 0 | 0 | 23 | 11 | 31 | 0 | 7 | 65 |
+| [C2-LOG](ledger/algd/C2-LOG.md) | 14 | 8 (8 + 0) | 3 | 3 | 0 | 0 | 0 | 2 | 12 | 0 | 0 | 14 |
 | [C2-SHEAF2](ledger/algd/C2-SHEAF2.md) | 45 | 24 (20 + 4) | 10 | 11 | 0 | 0 | 11 | 9 | 25 | 0 | 0 | 45 |
 | [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 13 | 20 | 42 | 0 | 4 | 75 |
-| **Chapter 2** | **286** | **179 (160 + 19)** | **66** | **41** | **0** | **0** | **60** | **73** | **138** | **0** | **15** | **271** |
+| **Chapter 2** | **300** | **187 (168 + 19)** | **69** | **44** | **0** | **0** | **60** | **75** | **150** | **0** | **15** | **285** |
 <!-- END GENERATED: by-document -->
 
 ## Verified declarations
@@ -366,6 +367,20 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C2-KAN-D12 | `ProjectEpisteme.AlgD.Kan.IsSmallProjective` | new-proved |
 | ALGD-C2-KAN-51 | `ProjectEpisteme.AlgD.Kan.presheafCategory_iff` | new-proved |
 | ALGD-C2-KAN-54 | `ProjectEpisteme.AlgD.Kan.over_presheaf_equivalence` | existing |
+| ALGD-C2-LOG-R01 | `ProjectEpisteme.AlgD.Log.logMul_distrib_comm` | bridged |
+| ALGD-C2-LOG-R02 | `ProjectEpisteme.AlgD.Log.sum_prod_distrib` | new-proved |
+| ALGD-C2-LOG-01 | `ProjectEpisteme.AlgD.Log.natTrans_correspondence` | bridged |
+| ALGD-C2-LOG-D01 | `ProjectEpisteme.AlgD.Log.Adj` | new-proved |
+| ALGD-C2-LOG-D02 | `ProjectEpisteme.AlgD.Log.Ast` | new-proved |
+| ALGD-C2-LOG-02 | `ProjectEpisteme.AlgD.Log.astSwap_isIso` | new-proved |
+| ALGD-C2-LOG-03 | `ProjectEpisteme.AlgD.Log.ast_prod_equiv` | new-proved |
+| ALGD-C2-LOG-D03 | `ProjectEpisteme.AlgD.Log.LogPow` | new-proved |
+| ALGD-C2-LOG-04 | `ProjectEpisteme.AlgD.Log.logPow_prod_equiv` | new-proved |
+| ALGD-C2-LOG-05 | `ProjectEpisteme.AlgD.Log.logPow_punit_equiv` | new-proved |
+| ALGD-C2-LOG-06 | `ProjectEpisteme.AlgD.Log.logPow_pempty` | new-proved |
+| ALGD-C2-LOG-07 | `ProjectEpisteme.AlgD.Log.logPow_functor_equiv` | new-proved |
+| ALGD-C2-LOG-R03 | `ProjectEpisteme.AlgD.Log.restrictYoneda_isEquivalence` | new-proved |
+| ALGD-C2-LOG-08 | `ProjectEpisteme.AlgD.Log.set_logPow_equiv` | new-proved |
 | ALGD-C2-SHEAF2-01 | `ProjectEpisteme.AlgD.Kan.commutesWith_of_preservesColimit` | existing |
 | ALGD-C2-SHEAF2-02 | `ProjectEpisteme.AlgD.Kan.unit_isIso_of_fullyFaithful` | existing |
 | ALGD-C2-SHEAF2-03 | `ProjectEpisteme.AlgD.Kan.universal_adjunction` | new-proved |
