@@ -63,8 +63,8 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C2-LOG](ledger/algd/C2-LOG.md) | 14 | 8 (8 + 0) | 3 | 3 | 0 | 0 | 0 | 2 | 12 | 0 | 0 | 14 |
 | [C2-PROF](ledger/algd/C2-PROF.md) | 40 | 13 (13 + 0) | 15 | 12 | 0 | 0 | 3 | 5 | 32 | 0 | 0 | 40 |
 | [C2-SHEAF2](ledger/algd/C2-SHEAF2.md) | 45 | 24 (20 + 4) | 10 | 11 | 0 | 0 | 11 | 9 | 25 | 0 | 0 | 45 |
-| [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 13 | 20 | 42 | 0 | 4 | 75 |
-| **Chapter 2** | **349** | **203 (184 + 19)** | **86** | **60** | **0** | **0** | **63** | **82** | **189** | **0** | **15** | **334** |
+| [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 12 | 20 | 43 | 0 | 4 | 75 |
+| **Chapter 2** | **349** | **203 (184 + 19)** | **86** | **60** | **0** | **0** | **62** | **82** | **190** | **0** | **15** | **334** |
 | [SUP-KANSHORT](ledger/algd/SUP-KANSHORT.md) | 66 | 29 (28 + 1) | 28 | 9 | 0 | 0 | 31 | 19 | 10 | 0 | 6 | 60 |
 | **Supplementary** | **66** | **29 (28 + 1)** | **28** | **9** | **0** | **0** | **31** | **19** | **10** | **0** | **6** | **60** |
 <!-- END GENERATED: by-document -->
@@ -686,7 +686,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C2-SIMPLEX-D05 | `ProjectEpisteme.AlgD.Simplex.δ_σ_spec` | bridged |
 | ALGD-C2-SIMPLEX-01 | `ProjectEpisteme.AlgD.Simplex.mem_of_δ_σ` | existing |
 | ALGD-C2-SIMPLEX-02 | `ProjectEpisteme.AlgD.Simplex.cosimplicial_identities` | existing |
-| ALGD-C2-SIMPLEX-R03 | `ProjectEpisteme.AlgD.Simplex.simplicial_identities` | existing |
+| ALGD-C2-SIMPLEX-R03 | `ProjectEpisteme.AlgD.Simplex.simplicial_identities` | new-proved |
 | ALGD-C2-SIMPLEX-D06 | `ProjectEpisteme.AlgD.Simplex.generated_spec` | bridged |
 | ALGD-C2-SIMPLEX-03 | `ProjectEpisteme.AlgD.Simplex.generated_obj` | new-proved |
 | ALGD-C2-SIMPLEX-04 | `ProjectEpisteme.AlgD.Simplex.hom_ext_of_generated` | new-proved |
