@@ -14,12 +14,12 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 <!-- BEGIN GENERATED: summary -->
 | Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
 | --- | --- | --- | --- | --- | --- |
-| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 180 | 2 |
+| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 182 | 2 |
 | Chapter 1 | 5 / 5 | 121 / 121 | 175 | 159 | 0 |
 | Chapter 2 | 10 / 10 | 203 / 203 | 349 | 334 | 0 |
-| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **673** | **2** |
+| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **675** | **2** |
 
-Verified main-text items: **673** (422 numbered items and 251 definitions or prose claims). Exercises cataloged: **2** (0 verified).
+Verified main-text items: **673** (422 numbered items and 251 definitions or prose claims). Exercises cataloged: **2** (2 verified).
 
 Supplementary documents are outside the Chapter 0–2 totals above:
 
@@ -39,7 +39,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 <!-- BEGIN GENERATED: by-document -->
 | Ledger | Rows | Numbered (items + equations) | D | R | E | unreviewed | existing | bridged | new-proved | blocked | non-propositional | Verified |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [C0-CDIAG](ledger/algd/C0-CDIAG.md) | 9 | 3 (1 + 2) | 3 | 1 | 2 | 2 | 0 | 1 | 5 | 0 | 1 | 6 |
+| [C0-CDIAG](ledger/algd/C0-CDIAG.md) | 9 | 3 (1 + 2) | 3 | 1 | 2 | 0 | 0 | 1 | 7 | 0 | 1 | 8 |
 | [C0-CONSTR](ledger/algd/C0-CONSTR.md) | 19 | 12 (12 + 0) | 7 | 0 | 0 | 0 | 5 | 6 | 8 | 0 | 0 | 19 |
 | [C0-DUAL](ledger/algd/C0-DUAL.md) | 29 | 20 (20 + 0) | 7 | 2 | 0 | 0 | 11 | 13 | 4 | 0 | 1 | 28 |
 | [C0-EQUIV](ledger/algd/C0-EQUIV.md) | 30 | 20 (20 + 0) | 7 | 3 | 0 | 0 | 6 | 7 | 16 | 1 | 0 | 29 |
@@ -47,7 +47,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C0-INTRO](ledger/algd/C0-INTRO.md) | 44 | 32 (32 + 0) | 8 | 4 | 0 | 0 | 23 | 5 | 16 | 0 | 0 | 44 |
 | [C0-SHEAF](ledger/algd/C0-SHEAF.md) | 13 | 8 (7 + 1) | 4 | 1 | 0 | 0 | 1 | 4 | 7 | 0 | 1 | 12 |
 | [C0-UNIV](ledger/algd/C0-UNIV.md) | 23 | 14 (14 + 0) | 7 | 2 | 0 | 0 | 0 | 12 | 10 | 0 | 1 | 22 |
-| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **2** | **57** | **53** | **70** | **3** | **4** | **180** |
+| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **0** | **57** | **53** | **72** | **3** | **4** | **182** |
 | [C1-ADJOINT](ledger/algd/C1-ADJOINT.md) | 72 | 56 (55 + 1) | 9 | 7 | 0 | 0 | 26 | 19 | 23 | 3 | 1 | 68 |
 | [C1-COMMA](ledger/algd/C1-COMMA.md) | 10 | 8 (8 + 0) | 2 | 0 | 0 | 0 | 3 | 2 | 4 | 0 | 1 | 9 |
 | [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 13 | 17 | 13 | 0 | 8 | 43 |
@@ -80,6 +80,8 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C0-CDIAG-R01 | `ProjectEpisteme.AlgD.CommDiagram.triangle_isCommutative_iff` | new-proved |
 | ALGD-C0-CDIAG-02 | `ProjectEpisteme.AlgD.CommDiagram.hexagon_isCommutative_iff` | new-proved |
 | ALGD-C0-CDIAG-03 | `ProjectEpisteme.AlgD.CommDiagram.right_square_commutes` | new-proved |
+| ALGD-C0-CDIAG-E01 | `ProjectEpisteme.AlgD.CommDiagram.outer_boundary_commutes` | new-proved |
+| ALGD-C0-CDIAG-E02 | `ProjectEpisteme.AlgD.CommDiagram.cube_commutes` | new-proved |
 | ALGD-C0-CONSTR-D01 | `ProjectEpisteme.AlgD.Construction.product_category` | existing |
 | ALGD-C0-CONSTR-01 | `ProjectEpisteme.AlgD.Construction.discrete_prod` | bridged |
 | ALGD-C0-CONSTR-02 | `ProjectEpisteme.AlgD.Construction.singleObj_prod` | new-proved |

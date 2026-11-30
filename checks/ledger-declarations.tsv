@@ -7,6 +7,8 @@ ALGD-C0-CDIAG-01	ProjectEpisteme.AlgD.CommDiagram.square_isCommutative_iff
 ALGD-C0-CDIAG-R01	ProjectEpisteme.AlgD.CommDiagram.triangle_isCommutative_iff
 ALGD-C0-CDIAG-02	ProjectEpisteme.AlgD.CommDiagram.hexagon_isCommutative_iff
 ALGD-C0-CDIAG-03	ProjectEpisteme.AlgD.CommDiagram.right_square_commutes
+ALGD-C0-CDIAG-E01	ProjectEpisteme.AlgD.CommDiagram.outer_boundary_commutes
+ALGD-C0-CDIAG-E02	ProjectEpisteme.AlgD.CommDiagram.cube_commutes
 ALGD-C0-CONSTR-D01	ProjectEpisteme.AlgD.Construction.product_category
 ALGD-C0-CONSTR-01	ProjectEpisteme.AlgD.Construction.discrete_prod
 ALGD-C0-CONSTR-02	ProjectEpisteme.AlgD.Construction.singleObj_prod
