@@ -14,18 +14,18 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 <!-- BEGIN GENERATED: summary -->
 | Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
 | --- | --- | --- | --- | --- | --- |
-| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 0 | 2 |
+| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 98 | 2 |
 | Chapter 1 | 5 / 5 | 121 / 121 | 175 | 154 | 0 |
 | Chapter 2 | 10 / 10 | 203 / 203 | 349 | 311 | 0 |
-| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **465** | **2** |
+| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **563** | **2** |
 
-Verified main-text items: **465** (294 numbered items and 171 definitions or prose claims). Exercises cataloged: **2**.
+Verified main-text items: **563** (359 numbered items and 204 definitions or prose claims). Exercises cataloged: **2**.
 
 Supplementary documents are outside the Chapter 0–2 totals above:
 
 | Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
 | --- | --- | --- | --- | --- | --- |
-| Supplementary | 1 / 1 | 29 / 29 | 66 | 57 | 0 |
+| Supplementary | 1 / 1 | 29 / 29 | 66 | 58 | 0 |
 <!-- END GENERATED: summary -->
 
 The two Chapter 0 exercises are ALGD-C0-CDIAG-E01 and -E02. They will be proved in a later phase.
@@ -38,14 +38,14 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | Ledger | Rows | Numbered (items + equations) | D | R | E | unreviewed | existing | bridged | new-proved | blocked | non-propositional | Verified |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [C0-CDIAG](ledger/algd/C0-CDIAG.md) | 9 | 3 (1 + 2) | 3 | 1 | 2 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| [C0-CONSTR](ledger/algd/C0-CONSTR.md) | 19 | 12 (12 + 0) | 7 | 0 | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 |
-| [C0-DUAL](ledger/algd/C0-DUAL.md) | 29 | 20 (20 + 0) | 7 | 2 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 0 |
-| [C0-EQUIV](ledger/algd/C0-EQUIV.md) | 30 | 20 (20 + 0) | 7 | 3 | 0 | 30 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [C0-CONSTR](ledger/algd/C0-CONSTR.md) | 19 | 12 (12 + 0) | 7 | 0 | 0 | 0 | 5 | 6 | 8 | 0 | 0 | 19 |
+| [C0-DUAL](ledger/algd/C0-DUAL.md) | 29 | 20 (20 + 0) | 7 | 2 | 0 | 0 | 11 | 13 | 4 | 0 | 1 | 28 |
+| [C0-EQUIV](ledger/algd/C0-EQUIV.md) | 30 | 20 (20 + 0) | 7 | 3 | 0 | 0 | 6 | 7 | 16 | 1 | 0 | 29 |
 | [C0-FUNDGPD](ledger/algd/C0-FUNDGPD.md) | 22 | 11 (11 + 0) | 7 | 4 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [C0-INTRO](ledger/algd/C0-INTRO.md) | 44 | 32 (32 + 0) | 8 | 4 | 0 | 44 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [C0-SHEAF](ledger/algd/C0-SHEAF.md) | 13 | 8 (7 + 1) | 4 | 1 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 |
-| [C0-UNIV](ledger/algd/C0-UNIV.md) | 23 | 14 (14 + 0) | 7 | 2 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **189** | **0** | **0** | **0** | **0** | **0** | **0** |
+| [C0-UNIV](ledger/algd/C0-UNIV.md) | 23 | 14 (14 + 0) | 7 | 2 | 0 | 0 | 0 | 12 | 10 | 0 | 1 | 22 |
+| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **88** | **22** | **38** | **38** | **1** | **2** | **98** |
 | [C1-ADJOINT](ledger/algd/C1-ADJOINT.md) | 72 | 56 (55 + 1) | 9 | 7 | 0 | 0 | 26 | 19 | 23 | 3 | 1 | 68 |
 | [C1-COMMA](ledger/algd/C1-COMMA.md) | 10 | 8 (8 + 0) | 2 | 0 | 0 | 0 | 3 | 2 | 4 | 0 | 1 | 9 |
 | [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 13 | 18 | 12 | 0 | 8 | 43 |
@@ -63,8 +63,8 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C2-SHEAF2](ledger/algd/C2-SHEAF2.md) | 45 | 24 (20 + 4) | 10 | 11 | 0 | 0 | 11 | 9 | 25 | 0 | 0 | 45 |
 | [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 13 | 20 | 42 | 0 | 4 | 75 |
 | **Chapter 2** | **349** | **203 (184 + 19)** | **86** | **60** | **0** | **23** | **63** | **82** | **166** | **0** | **15** | **311** |
-| [SUP-KANSHORT](ledger/algd/SUP-KANSHORT.md) | 66 | 29 (28 + 1) | 28 | 9 | 0 | 3 | 28 | 19 | 10 | 0 | 6 | 57 |
-| **Supplementary** | **66** | **29 (28 + 1)** | **28** | **9** | **0** | **3** | **28** | **19** | **10** | **0** | **6** | **57** |
+| [SUP-KANSHORT](ledger/algd/SUP-KANSHORT.md) | 66 | 29 (28 + 1) | 28 | 9 | 0 | 2 | 29 | 19 | 10 | 0 | 6 | 58 |
+| **Supplementary** | **66** | **29 (28 + 1)** | **28** | **9** | **0** | **2** | **29** | **19** | **10** | **0** | **6** | **58** |
 <!-- END GENERATED: by-document -->
 
 ## Verified declarations
@@ -72,6 +72,104 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 <!-- BEGIN GENERATED: verified -->
 | Ledger ID | Lean declaration | Status |
 | --- | --- | --- |
+| ALGD-C0-CONSTR-D01 | `ProjectEpisteme.AlgD.Construction.product_category` | existing |
+| ALGD-C0-CONSTR-01 | `ProjectEpisteme.AlgD.Construction.discrete_prod` | bridged |
+| ALGD-C0-CONSTR-02 | `ProjectEpisteme.AlgD.Construction.singleObj_prod` | new-proved |
+| ALGD-C0-CONSTR-03 | `ProjectEpisteme.AlgD.Construction.two_prod_two` | new-proved |
+| ALGD-C0-CONSTR-D02 | `ProjectEpisteme.AlgD.Construction.projections` | existing |
+| ALGD-C0-CONSTR-D03 | `ProjectEpisteme.AlgD.Construction.sum_category` | existing |
+| ALGD-C0-CONSTR-04 | `ProjectEpisteme.AlgD.Construction.discrete_sum` | bridged |
+| ALGD-C0-CONSTR-D04 | `ProjectEpisteme.AlgD.Construction.slice_category` | existing |
+| ALGD-C0-CONSTR-D05 | `ProjectEpisteme.AlgD.Construction.coslice_category` | existing |
+| ALGD-C0-CONSTR-05 | `ProjectEpisteme.AlgD.Construction.over_punit_isIso` | bridged |
+| ALGD-C0-CONSTR-06 | `ProjectEpisteme.AlgD.Construction.commAlgCat_isIso_under` | bridged |
+| ALGD-C0-CONSTR-07 | `ProjectEpisteme.AlgD.Construction.under_punit_isIso_pointedTopCat` | new-proved |
+| ALGD-C0-CONSTR-D06 | `ProjectEpisteme.AlgD.Construction.subcategory` | new-proved |
+| ALGD-C0-CONSTR-D07 | `ProjectEpisteme.AlgD.Construction.full_subcategory_iff` | new-proved |
+| ALGD-C0-CONSTR-08 | `ProjectEpisteme.AlgD.Construction.inj_finSet_finInj` | new-proved |
+| ALGD-C0-CONSTR-09 | `ProjectEpisteme.AlgD.Construction.commGrp_full_subcategory` | bridged |
+| ALGD-C0-CONSTR-10 | `ProjectEpisteme.AlgD.Construction.discrete_subcategory` | new-proved |
+| ALGD-C0-CONSTR-11 | `ProjectEpisteme.AlgD.Construction.subgroup_subcategory` | new-proved |
+| ALGD-C0-CONSTR-12 | `ProjectEpisteme.AlgD.Construction.full_subcategory_of_objects` | bridged |
+| ALGD-C0-DUAL-D01 | `ProjectEpisteme.AlgD.Duality.IsCoproduct` | bridged |
+| ALGD-C0-DUAL-R01 | `ProjectEpisteme.AlgD.Duality.dual_iff` | new-proved |
+| ALGD-C0-DUAL-D02 | `ProjectEpisteme.AlgD.Duality.IsInitialObj` | bridged |
+| ALGD-C0-DUAL-D03 | `ProjectEpisteme.AlgD.Duality.IsPushoutOf` | bridged |
+| ALGD-C0-DUAL-D04 | `ProjectEpisteme.AlgD.Duality.IsCoequalizerOf` | bridged |
+| ALGD-C0-DUAL-01 | `ProjectEpisteme.AlgD.Duality.nonempty_iso_of_isCoproduct` | bridged |
+| ALGD-C0-DUAL-02 | `ProjectEpisteme.AlgD.Duality.pushout_pasting` | bridged |
+| ALGD-C0-DUAL-03 | `ProjectEpisteme.AlgD.Duality.has_pushouts` | bridged |
+| ALGD-C0-DUAL-04 | `ProjectEpisteme.AlgD.Duality.types_examples` | new-proved |
+| ALGD-C0-DUAL-05 | `ProjectEpisteme.AlgD.Duality.grp_examples` | bridged |
+| ALGD-C0-DUAL-06 | `ProjectEpisteme.AlgD.Duality.ab_isCoproduct` | bridged |
+| ALGD-C0-DUAL-07 | `ProjectEpisteme.AlgD.Duality.top_isCoproduct` | new-proved |
+| ALGD-C0-DUAL-D05 | `ProjectEpisteme.AlgD.Duality.mono_iff` | existing |
+| ALGD-C0-DUAL-D06 | `ProjectEpisteme.AlgD.Duality.epi_iff` | existing |
+| ALGD-C0-DUAL-R02 | `ProjectEpisteme.AlgD.Duality.mono_iff_epi_op` | existing |
+| ALGD-C0-DUAL-08 | `ProjectEpisteme.AlgD.Duality.types_mono_epi` | existing |
+| ALGD-C0-DUAL-09 | `ProjectEpisteme.AlgD.Duality.intToRat_epi_not_surjective` | bridged |
+| ALGD-C0-DUAL-10 | `ProjectEpisteme.AlgD.Duality.mono_epi_comp` | existing |
+| ALGD-C0-DUAL-11 | `ProjectEpisteme.AlgD.Duality.mono_epi_of_isIso` | existing |
+| ALGD-C0-DUAL-12 | `ProjectEpisteme.AlgD.Duality.intToRat_mono_epi_not_isIso` | new-proved |
+| ALGD-C0-DUAL-13 | `ProjectEpisteme.AlgD.Duality.mono_from_terminal` | existing |
+| ALGD-C0-DUAL-14 | `ProjectEpisteme.AlgD.Duality.mono_iff_isPullback'` | existing |
+| ALGD-C0-DUAL-15 | `ProjectEpisteme.AlgD.Duality.mono_of_isPullback` | existing |
+| ALGD-C0-DUAL-16 | `ProjectEpisteme.AlgD.Duality.mono_of_isEqualizer` | existing |
+| ALGD-C0-DUAL-17 | `ProjectEpisteme.AlgD.Duality.epi_to_initial` | existing |
+| ALGD-C0-DUAL-18 | `ProjectEpisteme.AlgD.Duality.epi_iff_isPushout'` | bridged |
+| ALGD-C0-DUAL-19 | `ProjectEpisteme.AlgD.Duality.epi_of_isPushout` | bridged |
+| ALGD-C0-DUAL-20 | `ProjectEpisteme.AlgD.Duality.epi_of_isCoequalizer` | bridged |
+| ALGD-C0-EQUIV-D01 | `ProjectEpisteme.AlgD.CatEquivalence.natTrans_iff` | existing |
+| ALGD-C0-EQUIV-D02 | `ProjectEpisteme.AlgD.CatEquivalence.natIso_iff` | bridged |
+| ALGD-C0-EQUIV-01 | `ProjectEpisteme.AlgD.CatEquivalence.natTrans_iff_mulActionHom` | new-proved |
+| ALGD-C0-EQUIV-02 | `ProjectEpisteme.AlgD.CatEquivalence.evalNatTrans_isIso` | new-proved |
+| ALGD-C0-EQUIV-D03 | `ProjectEpisteme.AlgD.CatEquivalence.equivalence_iff` | bridged |
+| ALGD-C0-EQUIV-D04 | `ProjectEpisteme.AlgD.CatEquivalence.functor_properties` | bridged |
+| ALGD-C0-EQUIV-R01 | `ProjectEpisteme.AlgD.CatEquivalence.forget_grp_conservative_not_essInjective` | new-proved |
+| ALGD-C0-EQUIV-04 | `ProjectEpisteme.AlgD.CatEquivalence.conservative_of_fullyFaithful` | existing |
+| ALGD-C0-EQUIV-05 | `ProjectEpisteme.AlgD.CatEquivalence.essInjective_of_full_conservative` | new-proved |
+| ALGD-C0-EQUIV-06 | `ProjectEpisteme.AlgD.CatEquivalence.essInjective_of_fullyFaithful` | new-proved |
+| ALGD-C0-EQUIV-07 | `ProjectEpisteme.AlgD.CatEquivalence.comp_properties` | existing |
+| ALGD-C0-EQUIV-08 | `ProjectEpisteme.AlgD.CatEquivalence.givesEquivalence_iff` | bridged |
+| ALGD-C0-EQUIV-09 | `ProjectEpisteme.AlgD.CatEquivalence.equivalence_trans` | existing |
+| ALGD-C0-EQUIV-10 | `ProjectEpisteme.AlgD.CatEquivalence.discrete_functor` | new-proved |
+| ALGD-C0-EQUIV-11 | `ProjectEpisteme.AlgD.CatEquivalence.singleObj_functor` | new-proved |
+| ALGD-C0-EQUIV-12 | `ProjectEpisteme.AlgD.CatEquivalence.preorder_equivalence` | bridged |
+| ALGD-C0-EQUIV-13 | `ProjectEpisteme.AlgD.CatEquivalence.matFunctor_equivalence` | new-proved |
+| ALGD-C0-EQUIV-14 | `ProjectEpisteme.AlgD.CatEquivalence.isoCat_iff` | bridged |
+| ALGD-C0-EQUIV-15 | `ProjectEpisteme.AlgD.CatEquivalence.properties_of_natIso` | existing |
+| ALGD-C0-EQUIV-D05 | `ProjectEpisteme.AlgD.CatEquivalence.inclusion_functor` | new-proved |
+| ALGD-C0-EQUIV-R02 | `ProjectEpisteme.AlgD.CatEquivalence.inclusion_faithful_full_iff` | new-proved |
+| ALGD-C0-EQUIV-16 | `ProjectEpisteme.AlgD.CatEquivalence.isEquivalence_ι` | bridged |
+| ALGD-C0-EQUIV-D06 | `ProjectEpisteme.AlgD.CatEquivalence.skeletal_iff` | existing |
+| ALGD-C0-EQUIV-D07 | `ProjectEpisteme.AlgD.CatEquivalence.IsSkeleton` | new-proved |
+| ALGD-C0-EQUIV-R03 | `ProjectEpisteme.AlgD.CatEquivalence.equivalence_of_isSkeleton` | new-proved |
+| ALGD-C0-EQUIV-17 | `ProjectEpisteme.AlgD.CatEquivalence.preorder_skeleton` | new-proved |
+| ALGD-C0-EQUIV-18 | `ProjectEpisteme.AlgD.CatEquivalence.standardSpaces_skeleton` | new-proved |
+| ALGD-C0-EQUIV-19 | `ProjectEpisteme.AlgD.CatEquivalence.skeleton_exists_unique` | new-proved |
+| ALGD-C0-EQUIV-20 | `ProjectEpisteme.AlgD.CatEquivalence.equivalence_iff_skeleton_iso` | new-proved |
+| ALGD-C0-UNIV-D01 | `ProjectEpisteme.AlgD.Universality.IsProduct` | bridged |
+| ALGD-C0-UNIV-01 | `ProjectEpisteme.AlgD.Universality.types_isProduct` | new-proved |
+| ALGD-C0-UNIV-02 | `ProjectEpisteme.AlgD.Universality.grp_isProduct` | new-proved |
+| ALGD-C0-UNIV-03 | `ProjectEpisteme.AlgD.Universality.top_isProduct` | new-proved |
+| ALGD-C0-UNIV-04 | `ProjectEpisteme.AlgD.Universality.poset_isProduct` | new-proved |
+| ALGD-C0-UNIV-05 | `ProjectEpisteme.AlgD.Universality.powerset_isProduct` | new-proved |
+| ALGD-C0-UNIV-06 | `ProjectEpisteme.AlgD.Universality.nonempty_iso_of_isProduct` | new-proved |
+| ALGD-C0-UNIV-D02 | `ProjectEpisteme.AlgD.Universality.chosen_product` | bridged |
+| ALGD-C0-UNIV-D03 | `ProjectEpisteme.AlgD.Universality.IsTerminalObj` | bridged |
+| ALGD-C0-UNIV-D04 | `ProjectEpisteme.AlgD.Universality.IsPullbackOf` | bridged |
+| ALGD-C0-UNIV-D05 | `ProjectEpisteme.AlgD.Universality.IsEqualizerOf` | bridged |
+| ALGD-C0-UNIV-R01 | `ProjectEpisteme.AlgD.Universality.unique_up_to_iso` | bridged |
+| ALGD-C0-UNIV-07 | `ProjectEpisteme.AlgD.Universality.types_examples` | new-proved |
+| ALGD-C0-UNIV-08 | `ProjectEpisteme.AlgD.Universality.ab_examples` | new-proved |
+| ALGD-C0-UNIV-09 | `ProjectEpisteme.AlgD.Universality.pullback_pasting` | bridged |
+| ALGD-C0-UNIV-D06 | `ProjectEpisteme.AlgD.Universality.has_iff` | bridged |
+| ALGD-C0-UNIV-10 | `ProjectEpisteme.AlgD.Universality.isPullbackOf_of_isEqualizerOf` | new-proved |
+| ALGD-C0-UNIV-11 | `ProjectEpisteme.AlgD.Universality.prod_right_functor` | bridged |
+| ALGD-C0-UNIV-12 | `ProjectEpisteme.AlgD.Universality.IsProductFamily` | bridged |
+| ALGD-C0-UNIV-13 | `ProjectEpisteme.AlgD.Universality.real_sequence_limit` | bridged |
+| ALGD-C0-UNIV-14 | `ProjectEpisteme.AlgD.Universality.padic_limit` | new-proved |
+| ALGD-C0-UNIV-R02 | `ProjectEpisteme.AlgD.Universality.forget_preserves_products` | bridged |
 | ALGD-C1-ADJOINT-D01 | `ProjectEpisteme.AlgD.Adjoint.HomSetAdjunction` | bridged |
 | ALGD-C1-ADJOINT-01 | `ProjectEpisteme.AlgD.Adjoint.square_iff` | existing |
 | ALGD-C1-ADJOINT-02 | `ProjectEpisteme.AlgD.Adjoint.factor_iff` | bridged |
@@ -537,6 +635,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C2-SIMPLEX-R10 | `ProjectEpisteme.AlgD.Simplex.nerve_iff_of_isCoskeletal` | new-proved |
 | ALGD-C2-SIMPLEX-D18 | `ProjectEpisteme.AlgD.Simplex.quasicategory_iff` | bridged |
 | ALGD-C2-SIMPLEX-R11 | `ProjectEpisteme.AlgD.Simplex.quasicategory_of_kanComplex_of_nerve` | existing |
+| ALGD-SUP-KANSHORT-D02 | `ProjectEpisteme.AlgD.CatEquivalence.natTrans_iff` | existing |
 | ALGD-SUP-KANSHORT-D03 | `ProjectEpisteme.AlgD.Nat.vcomp_app` | existing |
 | ALGD-SUP-KANSHORT-D04 | `ProjectEpisteme.AlgD.Nat.functorCategory_hom_id_comp` | existing |
 | ALGD-SUP-KANSHORT-D05 | `ProjectEpisteme.AlgD.Nat.whiskerRight_app` | existing |
