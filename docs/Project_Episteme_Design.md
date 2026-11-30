@@ -34,6 +34,8 @@ Track the number of cataloged items and the number verified. Verification requir
 
 Develop the language and universal properties of CWM I–V. Use the special limits of Chapter IX to reach Kan extensions in Chapter X. The Yoneda lemma in CWM III §2 is the proposed first Lean example. Record the source, type, hypotheses, and verification results for one proposition so later tracks have a worked ledger entry. The [Category strategy](Project_Episteme_Category_Strategy.md) sets the working order (alg-d first while the CWM text is unavailable), the conventions, and the ledger rules.
 
+The first-pass ledgers now cover all 23 alg-d PDFs. The remaining proof plan starts with the unreviewed Yoneda rows, gives the missing hypotheses and comparisons for reviewed statements, and identifies the prerequisites for each blocked example or theorem. [Remaining Category proofs](Project_Episteme_Category_Strategy.md#11-remaining-category-proofs)
+
 | Phase | Design | Acceptance criteria |
 | --- | --- | --- |
 | 1A. Foundations | Cover CWM I–II. Use `CategoryTheory.Category`, `Functor`, `NatTrans`, opposite categories, functor categories, and comma categories. Make size assumptions explicit when treating the category of small categories. | Check identity and composition, naturality, duality through opposite categories, and a concrete comma category example in the pinned environment. |

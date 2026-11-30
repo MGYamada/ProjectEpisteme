@@ -30,6 +30,8 @@ Supplementary documents are outside the Chapter 0–2 totals above:
 
 The two Chapter 0 exercises are ALGD-C0-CDIAG-E01 and -E02. They will be proved in a later phase.
 
+For the proof route for each unreviewed or blocked item, and for source comparisons still needed in rows counted as verified, see the [remaining Category proofs](Project_Episteme_Category_Strategy.md#11-remaining-category-proofs).
+
 ## By document
 
 Numbered counts the numbers 1..max, split into statements and labelled displays (equations). D, R, and E count the unnumbered definitions, prose claims, and exercises. The status columns count rows.
@@ -804,9 +806,9 @@ Every project declaration depends only on `[propext, Classical.choice, Quot.soun
 
 ## Known gaps flagged during cataloging
 
-These rows are expected to become `new-proved` or `blocked` rather than `existing`. Details are in each ledger's Notes.
+The first pass identified the following gaps in the pinned library and qualifications in the sources. The individual ledgers record which gaps have since been filled.
 
-- **Isomorphisms of categories.** mathlib has the notion (`IsoCat` and `Functor.IsIso` in Mathlib/CategoryTheory/IsoCat.lean), contrary to the first catalog pass. NAT and COMMA show the pattern: prove that the comparison functor is full, faithful and bijective on objects, using the library module `ProjectEpisteme/Category/Basic/FunctorCategory.lean`. LIMIT-05, -07 and -08 follow the same pattern. The same is still needed for CONSTR-01 and -04–06, and INTRO-19 and -28.
+- **Isomorphisms of categories.** mathlib provides `IsoCat` and `Functor.IsIso`. NAT and COMMA show how to prove that a comparison functor is full, faithful and bijective on objects. LIMIT-05, -07 and -08, CONSTR-01 and -04–06, and INTRO-19 and -28 now have verified declarations.
 - **Not in mathlib**
   - General subcategories. Used by CONSTR-D06 and -08, -10, -11.
   - Skeletons as full subcategories and their uniqueness (EQUIV-D07, -19, -20).
@@ -818,9 +820,9 @@ These rows are expected to become `new-proved` or `blocked` rather than `existin
   - In SIMPLEX: \|∂Δ^n\| ≅ S^{n−1} (SIMPLEX-08–11), Sing(S) is a Kan complex (SIMPLEX-12), Sk_n X ≅ X.skeleton (n + 1) and dim(Sk_n X) ≤ n (SIMPLEX-31, -37), and the characterization of nerves by unique inner horn fillers (SIMPLEX-49). They are verified as new work; three of them are TODOs in mathlib.
   - In SHEAF2: the étale space as the pointwise left Kan extension y†F (SHEAF2-R06–R09, -12, -13), sheaves as the presheaves with η_P invertible (SHEAF2-14), the equivalence Sh(X) ≃ Etale(X) (SHEAF2-15), the characterization of étale bundles (SHEAF2-16), the sheafification adjunction L = F†y ∘ y†F (SHEAF2-R10) and locally constant sheaves as covering maps (SHEAF2-23). They are verified as new work; mathlib has the étale space (`TopCat.Presheaf.EtaleSpace`) with its topology, but not the adjunction or the equivalence.
 - **Topology and algebra prerequisites**
-  - π₁ as a functor on pointed spaces (INTRO-10, CONSTR-07).
+  - INTRO-10 now verifies π₁ as a functor on pointed spaces, and CONSTR-07 verifies the description of pointed spaces as an under category.
   - Seifert–van Kampen for groupoids (FUNDGPD-10, -11).
-  - The p-adic integers as a limit in Set (UNIV-14; LIMIT-11 is verified).
+  - UNIV-14 and LIMIT-11 now verify the p-adic integers as a limit in Set.
   - Gelfand–Naimark as an equivalence (EQUIV-03).
   - Algebraic examples in ADJOINT: 例 52, 53 and 55 are `blocked`, since mathlib has no Henselization, free lattices or Ban_1.
 - **Source issues**
