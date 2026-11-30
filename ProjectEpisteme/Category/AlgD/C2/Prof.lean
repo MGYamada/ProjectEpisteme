@@ -37,7 +37,9 @@ This module verifies every row of the ledger: §1 (命題 1 and 定理 2), §2 w
   `P(d, c) = (P.obj c).obj (op d)`. The Yoneda embedding `y` is `yoneda`, which is mathlib's
   identity profunctor `Profunctor.id`.
 * `Φ⟨F, G⟩` is formalized as `Hom_C(G−, F□) = G^* ∘ F` (`phiHom`), which is isomorphic to the
-  source's `(G†y) ∘ F` (`phiObj_iso`), so that `Φ(H)` acts by `f ↦ Hf`.
+  source's `(G†y) ∘ F` (`phiObj_iso`), so that `Φ(H)` acts by `f ↦ Hf`. The source's `τ^H` and
+  `Φ(H) := τ^H F` are `tau` and `phiObjMap`, and `phiObjFunctorIso` compares the source's functor
+  with this one.
 * `Ψ` and `Λ` are related by an explicit natural bijection (`psiHomEquiv`), and `Ψ(H)` is the map it
   induces.
 -/
@@ -545,12 +547,28 @@ def toProfunctorRevIsPointwise :
 instance : F.toProfunctorRev.IsLeftKanExtension (restrictedUnit F) :=
   (toProfunctorRevIsPointwise F).isLeftKanExtension
 
+/-- The isomorphism `F^* ≅ F†y` of R03: both are left Kan extensions of `y` along `F`, and the
+isomorphism commutes with their units. -/
+def toProfunctorRevIso : F.toProfunctorRev ≅ F.leftKanExtension yoneda :=
+  Functor.leftKanExtensionUnique _ (restrictedUnit F) _ (F.leftKanExtensionUnit yoneda)
+
+lemma restrictedUnit_toProfunctorRevIso_hom :
+    restrictedUnit F ≫ whiskerLeft F (toProfunctorRevIso F).hom =
+      F.leftKanExtensionUnit yoneda := by
+  simp [toProfunctorRevIso]
+
+@[reassoc]
+lemma leftKanExtensionUnit_toProfunctorRevIso_inv :
+    F.leftKanExtensionUnit yoneda ≫ whiskerLeft F (toProfunctorRevIso F).inv =
+      restrictedUnit F := by
+  simp [toProfunctorRevIso]
+
 /-- `ALGD-C2-PROF-R03` (prose, p.8).
 `F_*(c) = y(Fc)`, so `F_* = y ∘ F`, and `F^*(d) ≅ F†y(d)`: `F^*` is the pointwise left Kan
 extension of `y` along `F`. -/
 theorem toProfunctor_eq_and_toProfunctorRev_iso :
     F.toProfunctor = F ⋙ yoneda ∧ Nonempty (F.toProfunctorRev ≅ F.leftKanExtension yoneda) :=
-  ⟨rfl, ⟨Functor.leftKanExtensionUnique _ (restrictedUnit F) _ (F.leftKanExtensionUnit yoneda)⟩⟩
+  ⟨rfl, ⟨toProfunctorRevIso F⟩⟩
 
 end FunctorProfunctors
 
@@ -563,12 +581,17 @@ For a cospan `A →F C ←G B`, `Φ⟨F, G⟩ := (G†y) ∘ F : A ⇸ B`. -/
 def phiObj (s : Cospan A B) : Profunctor.{u} A B :=
   s.inl.toFunctor ⋙ s.inr.toFunctor.leftKanExtension yoneda
 
+/-- The isomorphism `Φ⟨F, G⟩ = (G†y) ∘ F ≅ Hom_C(G−, F□)` of R05: the isomorphism `G†y ≅ G^*`
+of R03, whiskered by `F`. -/
+def phiObjIso (s : Cospan A B) :
+    phiObj s ≅ s.inl.toFunctor ⋙ s.inr.toFunctor.toProfunctorRev :=
+  isoWhiskerLeft s.inl.toFunctor (toProfunctorRevIso s.inr.toFunctor).symm
+
 /-- `ALGD-C2-PROF-R05` (prose, p.8).
 `Φ⟨F, G⟩(a) = G†y(Fa) ≅ Hom_C(G−, Fa)`, naturally in `a`. -/
 theorem phiObj_iso (s : Cospan A B) :
     Nonempty (phiObj s ≅ s.inl.toFunctor ⋙ s.inr.toFunctor.toProfunctorRev) :=
-  ⟨isoWhiskerLeft _ (Functor.leftKanExtensionUnique _ (restrictedUnit s.inr.toFunctor) _
-    (s.inr.toFunctor.leftKanExtensionUnit yoneda)).symm⟩
+  ⟨phiObjIso s⟩
 
 /-- `ALGD-C2-PROF-R04` (prose, p.8).
 For a cospan `A →F C ←G B`, `G^* ◇ F_* ≅ (G†y) ∘ F = Φ⟨F, G⟩`: `G^* ◇ F_* = y†(G^*) ∘ y ∘ F` and
@@ -578,8 +601,7 @@ theorem profComp_toProfunctor (s : Cospan A B) :
       phiObj s) :=
   ⟨isoWhiskerLeft s.inl.toFunctor
       (asIso (yoneda.leftKanExtensionUnit s.inr.toFunctor.toProfunctorRev)).symm ≪≫
-    isoWhiskerLeft s.inl.toFunctor (Functor.leftKanExtensionUnique _
-      (restrictedUnit s.inr.toFunctor) _ (s.inr.toFunctor.leftKanExtensionUnit yoneda))⟩
+    isoWhiskerLeft s.inl.toFunctor (toProfunctorRevIso s.inr.toFunctor)⟩
 
 end Phi
 
@@ -870,7 +892,9 @@ variable (A B) in
 /-- `ALGD-C2-PROF-04` (命題 4, p.8–10).
 `Φ : Cospan(A, B) → Prof(A, B)` is a functor. Here `Φ⟨F, G⟩` is taken in the form
 `Hom_C(G−, F□)`, which is isomorphic to the source's `(G†y) ∘ F` (R05), and `Φ(H)` acts by
-`f ↦ H f`, as the source computes it in the proof of 命題 9. -/
+`f ↦ H f`, as the source computes it in the proof of 命題 9. The source's own `Φ`, with
+`Φ(H) := τ^H F`, is `phiObjFunctor`, and `phiObjFunctorIso` is the natural isomorphism between the
+two. -/
 def phiFunctor : Cospan A B ⥤ Profunctor.{u} A B where
   obj := phiHom
   map := phiHomMap
@@ -957,6 +981,184 @@ instance : (sigmaFunctor A B).Full := (sigmaFullyFaithful A B).full
 instance : (sigmaFunctor A B).Faithful := (sigmaFullyFaithful A B).faithful
 
 end PhiFunctor
+
+/-! ### The source's `τ^H` and `Φ(H) := τ^H F` (命題 4)
+
+For a morphism `H : ⟨F, G⟩ → ⟨K, L⟩` of cospans, the source takes `τ^H : G†y ⇒ (L†y) ∘ H` from the
+universal property of `G†y` and sets `Φ(H) := τ^H F` on `Φ⟨F, G⟩ = (G†y) ∘ F`. Under the
+isomorphisms of R03 and R05, `τ^H` and `Φ(H)` are `f ↦ H f`. -/
+
+section Tau
+
+variable {A B : Cat.{u, u}} {s t : Cospan A B} (H : s ⟶ t)
+
+/-- The source's `τ^H : G†y ⇒ (L†y) ∘ H` for a morphism `H : ⟨F, G⟩ → ⟨K, L⟩` of cospans
+(命題 4, p.8–9). The universal property of the left Kan extension `G†y` induces it from the unit
+`y ⇒ (L†y) ∘ L` of `L†y` and the equality `L = H ∘ G`. -/
+def tau : s.inr.toFunctor.leftKanExtension yoneda ⟶
+    H.hom.toFunctor ⋙ t.inr.toFunctor.leftKanExtension yoneda :=
+  (s.inr.toFunctor.leftKanExtension yoneda).descOfIsLeftKanExtension
+    (s.inr.toFunctor.leftKanExtensionUnit yoneda) _
+    (t.inr.toFunctor.leftKanExtensionUnit yoneda ≫
+      whiskerRight (eqToHom (inr_comp_hom H).symm) (t.inr.toFunctor.leftKanExtension yoneda))
+
+/-- The equation that defines `τ^H` (p.9): the unit of `G†y` followed by `τ^H G` is the unit of
+`L†y`, up to `L = H ∘ G`. -/
+lemma leftKanExtensionUnit_tau :
+    s.inr.toFunctor.leftKanExtensionUnit yoneda ≫ whiskerLeft s.inr.toFunctor (tau H) =
+      t.inr.toFunctor.leftKanExtensionUnit yoneda ≫
+        whiskerRight (eqToHom (inr_comp_hom H).symm) (t.inr.toFunctor.leftKanExtension yoneda) :=
+  Functor.descOfIsLeftKanExtension_fac _ _ _ _
+
+/-- `τ^H` is the only transformation that satisfies its defining equation. -/
+lemma tau_unique (σ : s.inr.toFunctor.leftKanExtension yoneda ⟶
+      H.hom.toFunctor ⋙ t.inr.toFunctor.leftKanExtension yoneda)
+    (hσ : s.inr.toFunctor.leftKanExtensionUnit yoneda ≫ whiskerLeft s.inr.toFunctor σ =
+      t.inr.toFunctor.leftKanExtensionUnit yoneda ≫
+        whiskerRight (eqToHom (inr_comp_hom H).symm)
+          (t.inr.toFunctor.leftKanExtension yoneda)) :
+    σ = tau H :=
+  Functor.hom_ext_of_isLeftKanExtension _ (s.inr.toFunctor.leftKanExtensionUnit yoneda) _ _
+    (hσ.trans (leftKanExtensionUnit_tau H).symm)
+
+/-- `τ^id = id` (p.9). The two sides have the same type because `(G†y) ∘ id` is `G†y` by
+definition. -/
+lemma tau_id (s : Cospan A B) : tau (𝟙 s) = 𝟙 (s.inr.toFunctor.leftKanExtension yoneda) := by
+  refine (tau_unique (𝟙 s) _ ?_).symm
+  ext b : 2
+  simp
+
+/-- `τ^{H'H} = (τ^{H'} H) ∘ τ^H` (p.9–10), by the universal property of `G†y`. -/
+lemma tau_comp {r : Cospan A B} (H' : t ⟶ r) :
+    tau (H ≫ H') = tau H ≫ whiskerLeft H.hom.toFunctor (tau H') := by
+  refine (tau_unique (H ≫ H') _ ?_).symm
+  ext b : 2
+  have h₁ := congr_app (leftKanExtensionUnit_tau H) b
+  have h₂ := congr_app (leftKanExtensionUnit_tau H') b
+  simp only [NatTrans.comp_app, whiskerLeft_app, whiskerRight_app, eqToHom_app] at h₁ h₂ ⊢
+  rw [reassoc_of% h₁, (tau H').naturality, reassoc_of% h₂, Functor.comp_map,
+    ← Functor.map_comp, eqToHom_map, eqToHom_trans]
+
+/-- `τ^H` in the form `Hom_C(G−, c) → Hom_D(L−, Hc)`, `f ↦ H f` (through `H ∘ G = L`). -/
+def tauHom :
+    s.inr.toFunctor.toProfunctorRev ⟶ H.hom.toFunctor ⋙ t.inr.toFunctor.toProfunctorRev where
+  app c :=
+    { app := fun b ↦ ↾ fun f ↦ eqToHom (Functor.congr_obj (inr_comp_hom H) b.unop).symm ≫
+        H.hom.toFunctor.map f
+      naturality := fun b b' h ↦ by
+        ext (f : s.inr.toFunctor.obj b.unop ⟶ c)
+        change eqToHom _ ≫ H.hom.toFunctor.map (s.inr.toFunctor.map h.unop ≫ f) =
+          t.inr.toFunctor.map h.unop ≫ eqToHom _ ≫ H.hom.toFunctor.map f
+        rw [Functor.congr_hom (inr_comp_hom H).symm h.unop, H.hom.toFunctor.map_comp]
+        simp only [Functor.comp_map, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+          Category.id_comp] }
+  naturality c c' g := by
+    ext b (f : s.inr.toFunctor.obj b.unop ⟶ c)
+    change eqToHom _ ≫ H.hom.toFunctor.map (f ≫ g) =
+      (eqToHom _ ≫ H.hom.toFunctor.map f) ≫ H.hom.toFunctor.map g
+    rw [H.hom.toFunctor.map_comp, Category.assoc]
+
+lemma restrictedUnit_tauHom :
+    restrictedUnit s.inr.toFunctor ≫ whiskerLeft s.inr.toFunctor (tauHom H) =
+      restrictedUnit t.inr.toFunctor ≫
+        whiskerRight (eqToHom (inr_comp_hom H).symm) t.inr.toFunctor.toProfunctorRev := by
+  ext b b' (g : b'.unop ⟶ b)
+  change eqToHom _ ≫ H.hom.toFunctor.map (s.inr.toFunctor.map g) =
+    t.inr.toFunctor.map g ≫ (eqToHom (inr_comp_hom H).symm : _ ⟶ _).app b
+  rw [Functor.congr_hom (inr_comp_hom H).symm g, eqToHom_app]
+  simp only [Functor.comp_map, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+
+/-- Under the isomorphisms `G^* ≅ G†y` and `L^* ≅ L†y` of R03, `τ^H` is `tauHom H`, `f ↦ H f`:
+`tauHom H` satisfies the equation that defines `τ^H`. -/
+lemma tau_eq :
+    tau H = (toProfunctorRevIso s.inr.toFunctor).inv ≫ tauHom H ≫
+      whiskerLeft H.hom.toFunctor (toProfunctorRevIso t.inr.toFunctor).hom := by
+  refine (tau_unique H _ ?_).symm
+  rw [whiskerLeft_comp, whiskerLeft_comp, leftKanExtensionUnit_toProfunctorRevIso_inv_assoc,
+    ← Category.assoc, restrictedUnit_tauHom, Category.assoc]
+  conv_rhs => rw [← restrictedUnit_toProfunctorRevIso_hom t.inr.toFunctor, Category.assoc]
+  congr 1
+  ext b : 2
+  exact (toProfunctorRevIso t.inr.toFunctor).hom.naturality _
+
+/-- The source's `Φ(H) := τ^H F : Φ⟨F, G⟩ ⇒ Φ⟨K, L⟩` (命題 4, p.9), with `Φ⟨F, G⟩ = (G†y) ∘ F`
+and `H ∘ F = K`. -/
+def phiObjMap : phiObj s ⟶ phiObj t :=
+  whiskerLeft s.inl.toFunctor (tau H) ≫
+    whiskerRight (eqToHom (inl_comp_hom H)) (t.inr.toFunctor.leftKanExtension yoneda)
+
+lemma whiskerLeft_tauHom :
+    whiskerLeft s.inl.toFunctor (tauHom H) ≫
+      whiskerRight (eqToHom (inl_comp_hom H)) t.inr.toFunctor.toProfunctorRev = phiHomMap H := by
+  ext a b (f : s.inr.toFunctor.obj b.unop ⟶ s.inl.toFunctor.obj a)
+  change (eqToHom _ ≫ H.hom.toFunctor.map f) ≫ (eqToHom (inl_comp_hom H) : _ ⟶ _).app a =
+    eqToHom _ ≫ H.hom.toFunctor.map f ≫ eqToHom _
+  rw [eqToHom_app, Category.assoc]
+
+/-- The source's `Φ(H) = τ^H F` agrees with `phiHomMap H`, `f ↦ H f`, after transport along the
+isomorphisms `Φ⟨F, G⟩ ≅ Hom_C(G−, F□)` and `Φ⟨K, L⟩ ≅ Hom_D(L−, K□)` of R05. -/
+theorem phiObjMap_comp_phiObjIso_hom :
+    phiObjMap H ≫ (phiObjIso t).hom = (phiObjIso s).hom ≫ phiHomMap H := by
+  have ex : whiskerRight (eqToHom (inl_comp_hom H)) (t.inr.toFunctor.leftKanExtension yoneda) ≫
+      whiskerLeft t.inl.toFunctor (toProfunctorRevIso t.inr.toFunctor).inv =
+      whiskerLeft s.inl.toFunctor
+          (whiskerLeft H.hom.toFunctor (toProfunctorRevIso t.inr.toFunctor).inv) ≫
+        whiskerRight (eqToHom (inl_comp_hom H)) t.inr.toFunctor.toProfunctorRev := by
+    ext a : 2
+    exact (toProfunctorRevIso t.inr.toFunctor).inv.naturality _
+  have key : tau H ≫ whiskerLeft H.hom.toFunctor (toProfunctorRevIso t.inr.toFunctor).inv =
+      (toProfunctorRevIso s.inr.toFunctor).inv ≫ tauHom H := by
+    rw [tau_eq, Category.assoc, Category.assoc, ← whiskerLeft_comp, Iso.hom_inv_id,
+      whiskerLeft_id', Category.comp_id]
+  change (whiskerLeft s.inl.toFunctor (tau H) ≫
+      whiskerRight (eqToHom (inl_comp_hom H)) (t.inr.toFunctor.leftKanExtension yoneda)) ≫
+        whiskerLeft t.inl.toFunctor (toProfunctorRevIso t.inr.toFunctor).inv =
+      whiskerLeft s.inl.toFunctor (toProfunctorRevIso s.inr.toFunctor).inv ≫ phiHomMap H
+  rw [Category.assoc, ex, ← whiskerLeft_comp_assoc, key, whiskerLeft_comp, Category.assoc,
+    whiskerLeft_tauHom]
+
+/-- `Φ(id) = id` for the source's `Φ(H) = τ^H F`, from `τ^id = id` (p.9). -/
+lemma phiObjMap_id (s : Cospan A B) : phiObjMap (𝟙 s) = 𝟙 (phiObj s) := by
+  change whiskerLeft s.inl.toFunctor (tau (𝟙 s)) ≫
+    whiskerRight (eqToHom (inl_comp_hom (𝟙 s))) (s.inr.toFunctor.leftKanExtension yoneda) = 𝟙 _
+  rw [tau_id]
+  ext a : 2
+  simp
+
+/-- `Φ(H'H) = Φ(H')Φ(H)` for the source's `Φ(H) = τ^H F`, from `τ^{H'H} = (τ^{H'} H) ∘ τ^H`
+(p.10). -/
+lemma phiObjMap_comp {r : Cospan A B} (H' : t ⟶ r) :
+    phiObjMap (H ≫ H') = phiObjMap H ≫ phiObjMap H' := by
+  change whiskerLeft s.inl.toFunctor (tau (H ≫ H')) ≫
+      whiskerRight (eqToHom (inl_comp_hom (H ≫ H')))
+        (r.inr.toFunctor.leftKanExtension yoneda) =
+    (whiskerLeft s.inl.toFunctor (tau H) ≫
+      whiskerRight (eqToHom (inl_comp_hom H)) (t.inr.toFunctor.leftKanExtension yoneda)) ≫
+    whiskerLeft t.inl.toFunctor (tau H') ≫
+      whiskerRight (eqToHom (inl_comp_hom H')) (r.inr.toFunctor.leftKanExtension yoneda)
+  rw [tau_comp]
+  ext a : 2
+  simp only [NatTrans.comp_app, whiskerLeft_app, whiskerRight_app, eqToHom_app, Category.assoc]
+  rw [(tau H').naturality_assoc, Functor.comp_map, ← Functor.map_comp]
+  simp only [Functor.comp_obj, eqToHom_map, eqToHom_trans]
+
+variable (A B) in
+/-- The source's `Φ : Cospan(A, B) → Prof(A, B)` (命題 4, p.8–10), with `Φ⟨F, G⟩ = (G†y) ∘ F` and
+`Φ(H) = τ^H F`. As in the source, the functor laws come from `τ^id = id` and
+`τ^{H'H} = (τ^{H'} H) ∘ τ^H`. -/
+def phiObjFunctor : Cospan A B ⥤ Profunctor.{u} A B where
+  obj := phiObj
+  map := phiObjMap
+  map_id := phiObjMap_id
+  map_comp H H' := phiObjMap_comp H H'
+
+variable (A B) in
+/-- The source's `Φ` (`phiObjFunctor`) is naturally isomorphic to `phiFunctor`, with the
+isomorphisms `Φ⟨F, G⟩ ≅ Hom_C(G−, F□)` of R05 as components. -/
+def phiObjFunctorIso : phiObjFunctor A B ≅ phiFunctor A B :=
+  NatIso.ofComponents phiObjIso fun H ↦ phiObjMap_comp_phiObjIso_hom H
+
+end Tau
 
 
 /-! ## §4 `Λ`, `Ψ` and the adjunction `↑ ⊣ ↓` -/
@@ -1587,11 +1789,17 @@ output is pinned with `#guard_msgs`, so `lake build` fails if it changes. -/
 /-- info: 'ProjectEpisteme.AlgD.Prof.toProfunctor_eq_and_toProfunctorRev_iso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.toProfunctor_eq_and_toProfunctorRev_iso
 
+/-- info: 'ProjectEpisteme.AlgD.Prof.toProfunctorRevIso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.toProfunctorRevIso
+
 /-- info: 'ProjectEpisteme.AlgD.Prof.phiObj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.phiObj
 
 /-- info: 'ProjectEpisteme.AlgD.Prof.phiObj_iso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.phiObj_iso
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.phiObjIso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.phiObjIso
 
 /-- info: 'ProjectEpisteme.AlgD.Prof.profComp_toProfunctor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.profComp_toProfunctor
@@ -1613,6 +1821,36 @@ output is pinned with `#guard_msgs`, so `lake build` fails if it changes. -/
 
 /-- info: 'ProjectEpisteme.AlgD.Prof.phiFunctor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.phiFunctor
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.tau' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.tau
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.leftKanExtensionUnit_tau' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.leftKanExtensionUnit_tau
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.tau_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.tau_unique
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.tau_id' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.tau_id
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.tau_comp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.tau_comp
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.tau_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.tau_eq
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.phiObjMap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.phiObjMap
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.phiObjMap_comp_phiObjIso_hom' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.phiObjMap_comp_phiObjIso_hom
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.phiObjFunctor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.phiObjFunctor
+
+/-- info: 'ProjectEpisteme.AlgD.Prof.phiObjFunctorIso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.phiObjFunctorIso
 
 /-- info: 'ProjectEpisteme.AlgD.Prof.sigmaPhiAdj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Prof.sigmaPhiAdj
