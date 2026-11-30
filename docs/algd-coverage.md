@@ -16,10 +16,10 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 | --- | --- | --- | --- | --- | --- |
 | Chapter 0 | 8 / 8 | 120 / 120 | 189 | 0 | 2 |
 | Chapter 1 | 5 / 5 | 121 / 121 | 175 | 154 | 0 |
-| Chapter 2 | 8 / 10 | 187 / 203 | 300 | 285 | 0 |
-| **Chapters 0–2** | **21 / 23** | **428 / 444** | **664** | **439** | **2** |
+| Chapter 2 | 9 / 10 | 190 / 203 | 309 | 294 | 0 |
+| **Chapters 0–2** | **22 / 23** | **431 / 444** | **673** | **448** | **2** |
 
-Verified main-text items: **439** (289 numbered items and 150 definitions or prose claims). Exercises cataloged: **2**.
+Verified main-text items: **448** (292 numbered items and 156 definitions or prose claims). Exercises cataloged: **2**.
 <!-- END GENERATED: summary -->
 
 The two Chapter 0 exercises are ALGD-C0-CDIAG-E01 and -E02. They will be proved in a later phase.
@@ -50,11 +50,12 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C2-COYONEDA](ledger/algd/C2-COYONEDA.md) | 6 | 2 (2 + 0) | 0 | 4 | 0 | 0 | 1 | 2 | 3 | 0 | 0 | 6 |
 | [C2-END](ledger/algd/C2-END.md) | 21 | 9 (9 + 0) | 6 | 6 | 0 | 0 | 2 | 6 | 13 | 0 | 0 | 21 |
 | [C2-FILTERED](ledger/algd/C2-FILTERED.md) | 27 | 15 (15 + 0) | 9 | 3 | 0 | 0 | 6 | 9 | 9 | 0 | 3 | 24 |
+| [C2-ISBELL](ledger/algd/C2-ISBELL.md) | 9 | 3 (3 + 0) | 2 | 4 | 0 | 0 | 0 | 2 | 7 | 0 | 0 | 9 |
 | [C2-KAN](ledger/algd/C2-KAN.md) | 72 | 55 (47 + 8) | 12 | 5 | 0 | 0 | 23 | 11 | 31 | 0 | 7 | 65 |
 | [C2-LOG](ledger/algd/C2-LOG.md) | 14 | 8 (8 + 0) | 3 | 3 | 0 | 0 | 0 | 2 | 12 | 0 | 0 | 14 |
 | [C2-SHEAF2](ledger/algd/C2-SHEAF2.md) | 45 | 24 (20 + 4) | 10 | 11 | 0 | 0 | 11 | 9 | 25 | 0 | 0 | 45 |
 | [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 13 | 20 | 42 | 0 | 4 | 75 |
-| **Chapter 2** | **300** | **187 (168 + 19)** | **69** | **44** | **0** | **0** | **60** | **75** | **150** | **0** | **15** | **285** |
+| **Chapter 2** | **309** | **190 (171 + 19)** | **71** | **48** | **0** | **0** | **60** | **77** | **157** | **0** | **15** | **294** |
 <!-- END GENERATED: by-document -->
 
 ## Verified declarations
@@ -302,6 +303,15 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C2-FILTERED-R02 | `ProjectEpisteme.AlgD.Filtered.isSiftedSet_of_hasFiniteCoproducts` | bridged |
 | ALGD-C2-FILTERED-R03 | `ProjectEpisteme.AlgD.Filtered.isCosifted_iff` | new-proved |
 | ALGD-C2-FILTERED-15 | `ProjectEpisteme.AlgD.Filtered.isSiftedFlat_tfae` | new-proved |
+| ALGD-C2-ISBELL-D01 | `ProjectEpisteme.AlgD.Isbell.coyonedaOp` | bridged |
+| ALGD-C2-ISBELL-R01 | `ProjectEpisteme.AlgD.Isbell.coyonedaOp_hom_bijective` | bridged |
+| ALGD-C2-ISBELL-01 | `ProjectEpisteme.AlgD.Isbell.rightKanExtension_adjunction` | new-proved |
+| ALGD-C2-ISBELL-R02 | `ProjectEpisteme.AlgD.Isbell.restrictCoyonedaIsPointwise` | new-proved |
+| ALGD-C2-ISBELL-02 | `ProjectEpisteme.AlgD.Isbell.isbell_adjunctions` | new-proved |
+| ALGD-C2-ISBELL-D02 | `ProjectEpisteme.AlgD.Isbell.isbellAdjunction` | new-proved |
+| ALGD-C2-ISBELL-R03 | `ProjectEpisteme.AlgD.Isbell.isbellO_iso_and_isbellSpec_iso` | new-proved |
+| ALGD-C2-ISBELL-R04 | `ProjectEpisteme.AlgD.Isbell.isbellO_yoneda_and_isbellSpec_z` | new-proved |
+| ALGD-C2-ISBELL-03 | `ProjectEpisteme.AlgD.Isbell.codensity_iso` | new-proved |
 | ALGD-C2-KAN-D01 | `ProjectEpisteme.AlgD.Kan.isLeftKanExtension_iff` | bridged |
 | ALGD-C2-KAN-D03 | `ProjectEpisteme.AlgD.Kan.isRightKanExtension_iff` | bridged |
 | ALGD-C2-KAN-D04 | `ProjectEpisteme.AlgD.Kan.IsLeftKanLift` | new-proved |
