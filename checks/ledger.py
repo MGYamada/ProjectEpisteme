@@ -11,6 +11,10 @@ The checks follow `docs/Project_Episteme_Category_Strategy.md`, section 6:
 * every ledger row has nine cells, a well-formed and unique ID, and a known kind and status;
 * the numbered rows cover 1..max exactly, and the header counts match the rows;
 * the header's date, pages, hash, numbering and `定義.` count match `docs/algd-source-index.md`;
+* a ledger `C<k>-<SLUG>.md` belongs to Chapter k and uses IDs `ALGD-C<k>-<SLUG>-…`, and a
+  ledger `SUP-<SLUG>.md` belongs to the index's Supplementary section and uses IDs
+  `ALGD-SUP-<SLUG>-…`. Supplementary ledgers are reported separately and do not count toward
+  the chapter totals;
 * every verified row (`existing`, `bridged`, `new-proved`) names a fully qualified Lean
   declaration, and every `unreviewed` row names none;
 * every source ID in a Lean docstring belongs to a verified row naming that declaration, and
@@ -46,7 +50,9 @@ LEAN_CHECK = Path("checks/LedgerDeclarations.lean")
 LEAN_ROOTS = (Path("ProjectEpisteme"),)
 MARKDOWN = ("README.md", "AGENTS.md", "docs")
 
-ID_RE = re.compile(r"^ALGD-C(\d)-([A-Z0-9]+)-(\d{2}|[DRE]\d{2})$")
+ID_RE = re.compile(r"^ALGD-(C\d|SUP)-([A-Z0-9]+)-(\d{2}|[DRE]\d{2})$")
+LEDGER_NAME = re.compile(r"(C\d|SUP)-([A-Z0-9]+)")
+SUPPLEMENTARY = "SUP"
 CELL_SPLIT = re.compile(r"(?<!\\)\|")
 NAME_RE = re.compile(r"`([^`\s]+)`")
 
@@ -85,7 +91,7 @@ class Row:
 @dataclass
 class Ledger:
     path: Path
-    chapter: int
+    scope: str
     slug: str
     header: dict[str, str] = field(default_factory=dict)
     rows: list[Row] = field(default_factory=list)
@@ -95,8 +101,13 @@ class Ledger:
         return self.path.stem
 
     @property
+    def chapter(self) -> str:
+        """The chapter number as a string, or "SUP" for a supplementary ledger."""
+        return self.scope[1:] if self.scope.startswith("C") else self.scope
+
+    @property
     def prefix(self) -> str:
-        return f"ALGD-C{self.chapter}-{self.slug}"
+        return f"ALGD-{self.scope}-{self.slug}"
 
     def numbered(self) -> list[Row]:
         return [row for row in self.rows if row.suffix.isdigit()]
@@ -127,11 +138,11 @@ def leading_int(text: str) -> int | None:
 
 
 def read_ledger(root: Path, path: Path) -> tuple[Ledger | None, list[str]]:
-    match = re.fullmatch(r"C(\d)-([A-Z0-9]+)", path.stem)
+    match = LEDGER_NAME.fullmatch(path.stem)
     where = path.relative_to(root)
     if not match:
-        return None, [f"{where}: file name must be C<chapter>-<SLUG>.md"]
-    ledger = Ledger(path=where, chapter=int(match.group(1)), slug=match.group(2))
+        return None, [f"{where}: file name must be C<chapter>-<SLUG>.md or SUP-<SLUG>.md"]
+    ledger = Ledger(path=where, scope=match.group(1), slug=match.group(2))
     lines = path.read_text(encoding="utf-8").splitlines()
     errors = []
     if not lines or not lines[0].startswith(f"# {ledger.prefix} — "):
@@ -154,7 +165,7 @@ def read_sources(root: Path) -> tuple[dict[str, Source], list[str]]:
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         heading = re.match(r"## (?:Chapter (\d)|(Supplementary))", line)
         if heading:
-            chapter = heading.group(1) or "SUP"
+            chapter = heading.group(1) or SUPPLEMENTARY
             continue
         if line.startswith("## "):
             chapter = None
@@ -231,8 +242,9 @@ def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
     if source is None:
         error(None, f"slug {ledger.slug} is not in {SOURCE_INDEX}")
         return errors
-    if source.chapter != str(ledger.chapter):
-        error(None, f"{SOURCE_INDEX} places {ledger.slug} in chapter {source.chapter}")
+    if source.chapter != ledger.chapter:
+        place = "the Supplementary section" if source.chapter == SUPPLEMENTARY else f"chapter {source.chapter}"
+        error(None, f"{SOURCE_INDEX} places {ledger.slug} in {place}")
     expected = {
         "Printed date": source.date, "Pages": str(source.pages), "SHA-256": source.sha,
     }
@@ -360,44 +372,59 @@ def verified(ledger: Ledger) -> int:
     return sum(1 for row in ledger.rows if row.status in VERIFIED)
 
 
-def coverage_blocks(ledgers: list[Ledger], sources: dict[str, Source]) -> dict[str, str]:
-    chapters = sorted({source.chapter for source in sources.values() if source.chapter != "SUP"})
-    by_chapter = {chapter: [ledger for ledger in ledgers if str(ledger.chapter) == chapter]
-                  for chapter in chapters}
+SUMMARY_HEAD = ["| Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |",
+                "| --- | --- | --- | --- | --- | --- |"]
 
-    summary = ["| Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |",
-               "| --- | --- | --- | --- | --- | --- |"]
-    totals = [0, 0, 0, 0, 0, 0, 0]
+
+def _summary_counts(done: list[Ledger], in_index: list[Source]) -> tuple[int, ...]:
+    """PDFs cataloged, PDFs in the index, numbers with a row, numbers available, rows, verified,
+    exercises."""
+    return (len(done), len(in_index), sum(len(ledger.numbered()) for ledger in done),
+            sum(source.numbered for source in in_index), sum(len(ledger.rows) for ledger in done),
+            sum(verified(ledger) for ledger in done), sum(ledger.count("E") for ledger in done))
+
+
+def _summary_row(label: str, counts: tuple[int, ...]) -> str:
+    cataloged, documents, numbers, available, rows, checked, exercises = counts
+    if not cataloged:
+        return f"| {label} | 0 / {documents} | 0 / {available} | — | — | not yet cataloged |"
+    return (f"| {label} | {cataloged} / {documents} | {numbers} / {available} | {rows} | {checked} "
+            f"| {exercises} |")
+
+
+def coverage_blocks(ledgers: list[Ledger], sources: dict[str, Source]) -> dict[str, str]:
+    chapters = sorted({source.chapter for source in sources.values() if source.chapter != SUPPLEMENTARY})
+    scopes = [*chapters, SUPPLEMENTARY]
+    by_scope = {scope: [ledger for ledger in ledgers if ledger.chapter == scope] for scope in scopes}
+    in_index = {scope: [source for source in sources.values() if source.chapter == scope]
+                for scope in scopes}
+
+    summary = list(SUMMARY_HEAD)
+    totals = [0] * 7
     for chapter in chapters:
-        in_index = [s for s in sources.values() if s.chapter == chapter]
-        done = by_chapter[chapter]
-        numbers = sum(len(ledger.numbered()) for ledger in done)
-        available = sum(s.numbered for s in in_index)
-        rows = sum(len(ledger.rows) for ledger in done)
-        checked = sum(verified(ledger) for ledger in done)
-        exercises = sum(ledger.count("E") for ledger in done)
-        if done:
-            summary.append(f"| Chapter {chapter} | {len(done)} / {len(in_index)} | {numbers} / {available} "
-                           f"| {rows} | {checked} | {exercises} |")
-        else:
-            summary.append(f"| Chapter {chapter} | 0 / {len(in_index)} | 0 / {available} | — | — "
-                           f"| not yet cataloged |")
-        for i, value in enumerate((len(done), len(in_index), numbers, available, rows, checked, exercises)):
-            totals[i] += value
+        counts = _summary_counts(by_scope[chapter], in_index[chapter])
+        summary.append(_summary_row(f"Chapter {chapter}", counts))
+        totals = [total + value for total, value in zip(totals, counts)]
     summary.append(f"| **Chapters {chapters[0]}–{chapters[-1]}** | **{totals[0]} / {totals[1]}** "
                    f"| **{totals[2]} / {totals[3]}** | **{totals[4]}** | **{totals[5]}** | **{totals[6]}** |")
-    numbered_verified = sum(1 for ledger in ledgers for row in ledger.numbered() if row.status in VERIFIED)
+    numbered_verified = sum(1 for chapter in chapters for ledger in by_scope[chapter]
+                            for row in ledger.numbered() if row.status in VERIFIED)
     summary.append("")
     summary.append(f"Verified main-text items: **{totals[5]}** ({numbered_verified} numbered items and "
                    f"{totals[5] - numbered_verified} definitions or prose claims). "
                    f"Exercises cataloged: **{totals[6]}**.")
+    if in_index[SUPPLEMENTARY] or by_scope[SUPPLEMENTARY]:
+        summary += ["", f"Supplementary documents are outside the Chapter {chapters[0]}–{chapters[-1]} "
+                        f"totals above:", "", *SUMMARY_HEAD,
+                    _summary_row("Supplementary", _summary_counts(by_scope[SUPPLEMENTARY],
+                                                                  in_index[SUPPLEMENTARY]))]
 
     head = ["| Ledger | Rows | Numbered (items + equations) | D | R | E | "
             + " | ".join(STATUS_ORDER) + " | Verified |",
             "| --- " * (7 + len(STATUS_ORDER)) + "|"]
     document = list(head)
-    for chapter in chapters:
-        done = by_chapter[chapter]
+    for scope in scopes:
+        done = by_scope[scope]
         if not done:
             continue
         sums = Counter()
@@ -411,7 +438,8 @@ def coverage_blocks(ledgers: list[Ledger], sources: dict[str, Source]) -> dict[s
             }
             sums.update(values)
             document.append(_document_row(f"[{ledger.name}](ledger/algd/{ledger.path.name})", values, ""))
-        document.append(_document_row(f"Chapter {chapter}", sums, "**"))
+        label = "Supplementary" if scope == SUPPLEMENTARY else f"Chapter {scope}"
+        document.append(_document_row(label, sums, "**"))
 
     declarations = ["| Ledger ID | Lean declaration | Status |", "| --- | --- | --- |"]
     for ledger in ledgers:

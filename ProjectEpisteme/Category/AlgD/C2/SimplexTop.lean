@@ -44,7 +44,8 @@ open CategoryTheory Limits Opposite Simplicial SSet SimplexCategory Topology
 
 universe u
 
-/-- `ALGD-C2-SIMPLEX-D03` (prose, p.2–3).
+/-- `ALGD-C2-SIMPLEX-D03`, `ALGD-SUP-KANSHORT-D27` (prose, p.2–3; restated as
+`kan_extension_short.pdf` prose, p.29).
 `F[n] = {⟨x₀, …, xₙ⟩ ∈ [0, 1]^{n+1} | x₀ + ⋯ + xₙ = 1}` with the subspace topology of
 `ℝ^{n+1}` (mathlib's `StdSimplex ℝ (Fin (n + 1))`, through its weights), and for
 `β : [m] → [n]`, `Fβ(x)_j = Σ_{i ∈ β⁻¹(j)} x_i`. This gives `F : Δ → Top`; the geometric
@@ -73,7 +74,8 @@ theorem realization_singular :
       Finset.sum_filter]
     simp [Finsupp.single_apply]
 
-/-- `ALGD-C2-SIMPLEX-R02` (prose, p.3).
+/-- `ALGD-C2-SIMPLEX-R02`, `ALGD-SUP-KANSHORT-R09` (prose, p.3; restated as
+`kan_extension_short.pdf` prose, p.29).
 Since `y` is fully faithful, `|Δ^n| ≅ F[n]`; and `|−|` preserves colimits (it is a left adjoint),
 so `|colim Δ^{n_j}| ≅ colim F[n_j]`. -/
 theorem realization_stdSimplex (n : ℕ) :

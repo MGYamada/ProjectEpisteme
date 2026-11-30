@@ -39,7 +39,8 @@ universe w v₀ v₁ v₂ v₃ u₀ u₁ u₂ u₃
 variable {C₀ : Type u₀} [Category.{v₀} C₀] {C₁ : Type u₁} [Category.{v₁} C₁]
   {D : Type u₂} [Category.{v₂} D]
 
-/-- `ALGD-C1-COMMA-D01` (定義, p.1–2).
+/-- `ALGD-C1-COMMA-D01`, `ALGD-SUP-KANSHORT-D11` (定義, p.1–2; restated as `kan_extension_short.pdf`
+定義, p.9–10).
 In the comma category `F ↓ G` of `F : C₀ → D` and `G : C₁ → D`, an object is a triple
 `⟨c₀, c₁, f : F c₀ → G c₁⟩`. A morphism `⟨c₀, c₁, f⟩ → ⟨c₀', c₁', f'⟩` is exactly a pair
 `⟨g₀, g₁⟩` with `G g₁ ∘ f = f' ∘ F g₀`, and composition and identities are componentwise. -/
@@ -53,7 +54,8 @@ theorem comma_category (F : C₀ ⥤ D) (G : C₁ ⥤ D) :
   ⟨fun g ↦ g.w.symm, fun _ _ g₀ g₁ w ↦ ⟨⟨g₀, g₁, w.symm⟩, rfl, rfl⟩,
     fun _ _ ↦ ⟨rfl, rfl⟩, fun _ ↦ ⟨rfl, rfl⟩⟩
 
-/-- `ALGD-C1-COMMA-01` (例 1, p.2).
+/-- `ALGD-C1-COMMA-01`, `ALGD-SUP-KANSHORT-07` (例 1, p.2; restated as `kan_extension_short.pdf` 例 7,
+p.10).
 With `F = id_D` and `G : 1 → D` picking `a`, the comma category `F ↓ G` is the slice category
 `D/a`. mathlib's `Over a` is defined as this comma category, so the identity is an isomorphism
 of categories. -/
@@ -95,7 +97,8 @@ theorem comma_op (F : C₀ ⥤ D) (G : C₁ ⥤ D) :
      unit_eq := rfl
      counit_eq := rfl }⟩
 
-/-- `ALGD-C1-COMMA-D02` (prose, p.3–4).
+/-- `ALGD-C1-COMMA-D02`, `ALGD-SUP-KANSHORT-D12` (prose, p.3–4; restated as
+`kan_extension_short.pdf` prose, p.10–11).
 The projections `P₀ : F ↓ G → C₀`, `P₁ : F ↓ G → C₁` take the components, and the natural
 transformation `κ : F ∘ P₀ ⇒ G ∘ P₁` has `κ_⟨c₀, c₁, f⟩ = f`. -/
 theorem projections (F : C₀ ⥤ D) (G : C₁ ⥤ D) :
@@ -105,7 +108,8 @@ theorem projections (F : C₀ ⥤ D) (G : C₁ ⥤ D) :
       ∀ X : Comma F G, (Comma.natTrans F G).app X = X.hom :=
   ⟨fun _ ↦ ⟨rfl, rfl⟩, fun _ ↦ ⟨rfl, rfl⟩, fun _ ↦ rfl⟩
 
-/-- `ALGD-C1-COMMA-07` (命題 7, universal property, p.4–5).
+/-- `ALGD-C1-COMMA-07`, `ALGD-SUP-KANSHORT-08` (命題 7, universal property, p.4–5; restated as
+`kan_extension_short.pdf` 命題 8, p.11–12).
 For a category `X`, functors `Q₀ : X → C₀`, `Q₁ : X → C₁` and `θ : F ∘ Q₀ ⇒ G ∘ Q₁`, there is a
 unique functor `H : X → F ↓ G` with (1) `P₀ ∘ H = Q₀` and `P₁ ∘ H = Q₁`, and (2) `κH = θ`.
 Condition (2) is stated through the equalities of (1), as in the source's diagram: `κH`

@@ -1146,7 +1146,8 @@ theorem stalk_iso_fiber (x : X) :
     Nonempty (stalkFunctor (Type u) x ≅ etale X ⋙ fiberFunctor X x) :=
   ⟨stalkIsoFiber x⟩
 
-/-- `ALGD-C2-SHEAF2-15` (定理 15, §3, p.11).
+/-- `ALGD-C2-SHEAF2-15`, `ALGD-SUP-KANSHORT-29` (定理 15, §3, p.11; restated as
+`kan_extension_short.pdf` 例 29, p.27–28).
 `Sh(X) ≃ Etale(X)`, by the general theory of adjunctions: on sheaves `η` is an isomorphism
 (命題 14), and on étale bundles `ε` is one by definition. A sheaf `P` corresponds to the étale
 bundle `f = y † F(P)`, with `P ≅ F † y(f)` (so `P(U)` is the set of sections of `f`, by (11)) and
