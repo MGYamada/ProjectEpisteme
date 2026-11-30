@@ -14,12 +14,12 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 <!-- BEGIN GENERATED: summary -->
 | Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |
 | --- | --- | --- | --- | --- | --- |
-| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 98 | 2 |
+| Chapter 0 | 8 / 8 | 120 / 120 | 189 | 136 | 2 |
 | Chapter 1 | 5 / 5 | 121 / 121 | 175 | 154 | 0 |
 | Chapter 2 | 10 / 10 | 203 / 203 | 349 | 334 | 0 |
-| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **586** | **2** |
+| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **624** | **2** |
 
-Verified main-text items: **586** (370 numbered items and 216 definitions or prose claims). Exercises cataloged: **2**.
+Verified main-text items: **624** (390 numbered items and 234 definitions or prose claims). Exercises cataloged: **2**.
 
 Supplementary documents are outside the Chapter 0–2 totals above:
 
@@ -37,15 +37,15 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 <!-- BEGIN GENERATED: by-document -->
 | Ledger | Rows | Numbered (items + equations) | D | R | E | unreviewed | existing | bridged | new-proved | blocked | non-propositional | Verified |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [C0-CDIAG](ledger/algd/C0-CDIAG.md) | 9 | 3 (1 + 2) | 3 | 1 | 2 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [C0-CDIAG](ledger/algd/C0-CDIAG.md) | 9 | 3 (1 + 2) | 3 | 1 | 2 | 2 | 0 | 1 | 5 | 0 | 1 | 6 |
 | [C0-CONSTR](ledger/algd/C0-CONSTR.md) | 19 | 12 (12 + 0) | 7 | 0 | 0 | 0 | 5 | 6 | 8 | 0 | 0 | 19 |
 | [C0-DUAL](ledger/algd/C0-DUAL.md) | 29 | 20 (20 + 0) | 7 | 2 | 0 | 0 | 11 | 13 | 4 | 0 | 1 | 28 |
 | [C0-EQUIV](ledger/algd/C0-EQUIV.md) | 30 | 20 (20 + 0) | 7 | 3 | 0 | 0 | 6 | 7 | 16 | 1 | 0 | 29 |
-| [C0-FUNDGPD](ledger/algd/C0-FUNDGPD.md) | 22 | 11 (11 + 0) | 7 | 4 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [C0-FUNDGPD](ledger/algd/C0-FUNDGPD.md) | 22 | 11 (11 + 0) | 7 | 4 | 0 | 0 | 11 | 5 | 4 | 2 | 0 | 20 |
 | [C0-INTRO](ledger/algd/C0-INTRO.md) | 44 | 32 (32 + 0) | 8 | 4 | 0 | 44 | 0 | 0 | 0 | 0 | 0 | 0 |
-| [C0-SHEAF](ledger/algd/C0-SHEAF.md) | 13 | 8 (7 + 1) | 4 | 1 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [C0-SHEAF](ledger/algd/C0-SHEAF.md) | 13 | 8 (7 + 1) | 4 | 1 | 0 | 0 | 1 | 4 | 7 | 0 | 1 | 12 |
 | [C0-UNIV](ledger/algd/C0-UNIV.md) | 23 | 14 (14 + 0) | 7 | 2 | 0 | 0 | 0 | 12 | 10 | 0 | 1 | 22 |
-| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **88** | **22** | **38** | **38** | **1** | **2** | **98** |
+| **Chapter 0** | **189** | **120 (117 + 3)** | **50** | **17** | **2** | **46** | **34** | **48** | **54** | **3** | **4** | **136** |
 | [C1-ADJOINT](ledger/algd/C1-ADJOINT.md) | 72 | 56 (55 + 1) | 9 | 7 | 0 | 0 | 26 | 19 | 23 | 3 | 1 | 68 |
 | [C1-COMMA](ledger/algd/C1-COMMA.md) | 10 | 8 (8 + 0) | 2 | 0 | 0 | 0 | 3 | 2 | 4 | 0 | 1 | 9 |
 | [C1-LIMIT](ledger/algd/C1-LIMIT.md) | 51 | 33 (30 + 3) | 14 | 4 | 0 | 0 | 13 | 18 | 12 | 0 | 8 | 43 |
@@ -72,6 +72,12 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 <!-- BEGIN GENERATED: verified -->
 | Ledger ID | Lean declaration | Status |
 | --- | --- | --- |
+| ALGD-C0-CDIAG-D01 | `ProjectEpisteme.AlgD.CommDiagram.Diagram` | bridged |
+| ALGD-C0-CDIAG-D02 | `ProjectEpisteme.AlgD.CommDiagram.IsCommutative` | new-proved |
+| ALGD-C0-CDIAG-01 | `ProjectEpisteme.AlgD.CommDiagram.square_isCommutative_iff` | new-proved |
+| ALGD-C0-CDIAG-R01 | `ProjectEpisteme.AlgD.CommDiagram.triangle_isCommutative_iff` | new-proved |
+| ALGD-C0-CDIAG-02 | `ProjectEpisteme.AlgD.CommDiagram.hexagon_isCommutative_iff` | new-proved |
+| ALGD-C0-CDIAG-03 | `ProjectEpisteme.AlgD.CommDiagram.right_square_commutes` | new-proved |
 | ALGD-C0-CONSTR-D01 | `ProjectEpisteme.AlgD.Construction.product_category` | existing |
 | ALGD-C0-CONSTR-01 | `ProjectEpisteme.AlgD.Construction.discrete_prod` | bridged |
 | ALGD-C0-CONSTR-02 | `ProjectEpisteme.AlgD.Construction.singleObj_prod` | new-proved |
@@ -148,6 +154,38 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C0-EQUIV-18 | `ProjectEpisteme.AlgD.CatEquivalence.standardSpaces_skeleton` | new-proved |
 | ALGD-C0-EQUIV-19 | `ProjectEpisteme.AlgD.CatEquivalence.skeleton_exists_unique` | new-proved |
 | ALGD-C0-EQUIV-20 | `ProjectEpisteme.AlgD.CatEquivalence.equivalence_iff_skeleton_iso` | new-proved |
+| ALGD-C0-FUNDGPD-D01 | `ProjectEpisteme.AlgD.FundGpd.path_iff` | existing |
+| ALGD-C0-FUNDGPD-01 | `ProjectEpisteme.AlgD.FundGpd.refl_apply` | existing |
+| ALGD-C0-FUNDGPD-02 | `ProjectEpisteme.AlgD.FundGpd.trans_apply` | existing |
+| ALGD-C0-FUNDGPD-03 | `ProjectEpisteme.AlgD.FundGpd.symm_apply` | existing |
+| ALGD-C0-FUNDGPD-D02 | `ProjectEpisteme.AlgD.FundGpd.homotopy_iff` | bridged |
+| ALGD-C0-FUNDGPD-D03 | `ProjectEpisteme.AlgD.FundGpd.homotopic_iff` | existing |
+| ALGD-C0-FUNDGPD-R01 | `ProjectEpisteme.AlgD.FundGpd.homotopic_equivalence` | existing |
+| ALGD-C0-FUNDGPD-D04 | `ProjectEpisteme.AlgD.FundGpd.fundamentalGroupoid_def` | bridged |
+| ALGD-C0-FUNDGPD-D05 | `ProjectEpisteme.AlgD.FundGpd.isGroupoid_iff` | existing |
+| ALGD-C0-FUNDGPD-04 | `ProjectEpisteme.AlgD.FundGpd.fundamentalGroupoid_isGroupoid` | existing |
+| ALGD-C0-FUNDGPD-R02 | `ProjectEpisteme.AlgD.FundGpd.map_functor` | existing |
+| ALGD-C0-FUNDGPD-05 | `ProjectEpisteme.AlgD.FundGpd.fundamentalGroupoid_functor` | bridged |
+| ALGD-C0-FUNDGPD-D06 | `ProjectEpisteme.AlgD.FundGpd.GPD` | new-proved |
+| ALGD-C0-FUNDGPD-R03 | `ProjectEpisteme.AlgD.FundGpd.fundamentalGroupoidGPD` | new-proved |
+| ALGD-C0-FUNDGPD-D07 | `ProjectEpisteme.AlgD.FundGpd.pi1` | new-proved |
+| ALGD-C0-FUNDGPD-R04 | `ProjectEpisteme.AlgD.FundGpd.single_monoid` | new-proved |
+| ALGD-C0-FUNDGPD-06 | `ProjectEpisteme.AlgD.FundGpd.pi1_isGroupoid` | bridged |
+| ALGD-C0-FUNDGPD-07 | `ProjectEpisteme.AlgD.FundGpd.conj_isIso` | bridged |
+| ALGD-C0-FUNDGPD-08 | `ProjectEpisteme.AlgD.FundGpd.pi1_iso_of_path` | existing |
+| ALGD-C0-FUNDGPD-09 | `ProjectEpisteme.AlgD.FundGpd.pi1_iso_of_pathConnected` | existing |
+| ALGD-C0-SHEAF-D01 | `ProjectEpisteme.AlgD.TopSheaf.PresheafData` | new-proved |
+| ALGD-C0-SHEAF-01 | `ProjectEpisteme.AlgD.TopSheaf.continuousPresheaf` | new-proved |
+| ALGD-C0-SHEAF-02 | `ProjectEpisteme.AlgD.TopSheaf.constantPresheaf` | new-proved |
+| ALGD-C0-SHEAF-03 | `ProjectEpisteme.AlgD.TopSheaf.smooth_presheaf` | bridged |
+| ALGD-C0-SHEAF-04 | `ProjectEpisteme.AlgD.TopSheaf.belowPresheaf` | new-proved |
+| ALGD-C0-SHEAF-R01 | `ProjectEpisteme.AlgD.TopSheaf.presheafData_functor` | new-proved |
+| ALGD-C0-SHEAF-D03 | `ProjectEpisteme.AlgD.TopSheaf.PresheafOn` | existing |
+| ALGD-C0-SHEAF-D04 | `ProjectEpisteme.AlgD.TopSheaf.IsSheafOf` | bridged |
+| ALGD-C0-SHEAF-05 | `ProjectEpisteme.AlgD.TopSheaf.continuous_smooth_isSheaf` | bridged |
+| ALGD-C0-SHEAF-06 | `ProjectEpisteme.AlgD.TopSheaf.constantPresheaf_not_isSheaf` | new-proved |
+| ALGD-C0-SHEAF-07 | `ProjectEpisteme.AlgD.TopSheaf.diagram_seven` | new-proved |
+| ALGD-C0-SHEAF-08 | `ProjectEpisteme.AlgD.TopSheaf.sheaf_conditions_iff_equalizer` | bridged |
 | ALGD-C0-UNIV-D01 | `ProjectEpisteme.AlgD.Universality.IsProduct` | bridged |
 | ALGD-C0-UNIV-01 | `ProjectEpisteme.AlgD.Universality.types_isProduct` | new-proved |
 | ALGD-C0-UNIV-02 | `ProjectEpisteme.AlgD.Universality.grp_isProduct` | new-proved |
