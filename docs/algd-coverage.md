@@ -16,10 +16,10 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 | --- | --- | --- | --- | --- | --- |
 | Chapter 0 | 8 / 8 | 120 / 120 | 189 | 0 | 2 |
 | Chapter 1 | 5 / 5 | 121 / 121 | 175 | 154 | 0 |
-| Chapter 2 | 9 / 10 | 190 / 203 | 309 | 294 | 0 |
-| **Chapters 0–2** | **22 / 23** | **431 / 444** | **673** | **448** | **2** |
+| Chapter 2 | 10 / 10 | 203 / 203 | 349 | 311 | 0 |
+| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **465** | **2** |
 
-Verified main-text items: **448** (292 numbered items and 156 definitions or prose claims). Exercises cataloged: **2**.
+Verified main-text items: **465** (294 numbered items and 171 definitions or prose claims). Exercises cataloged: **2**.
 
 Supplementary documents are outside the Chapter 0–2 totals above:
 
@@ -59,9 +59,10 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C2-ISBELL](ledger/algd/C2-ISBELL.md) | 9 | 3 (3 + 0) | 2 | 4 | 0 | 0 | 0 | 2 | 7 | 0 | 0 | 9 |
 | [C2-KAN](ledger/algd/C2-KAN.md) | 72 | 55 (47 + 8) | 12 | 5 | 0 | 0 | 23 | 11 | 31 | 0 | 7 | 65 |
 | [C2-LOG](ledger/algd/C2-LOG.md) | 14 | 8 (8 + 0) | 3 | 3 | 0 | 0 | 0 | 2 | 12 | 0 | 0 | 14 |
+| [C2-PROF](ledger/algd/C2-PROF.md) | 40 | 13 (13 + 0) | 15 | 12 | 0 | 23 | 3 | 5 | 9 | 0 | 0 | 17 |
 | [C2-SHEAF2](ledger/algd/C2-SHEAF2.md) | 45 | 24 (20 + 4) | 10 | 11 | 0 | 0 | 11 | 9 | 25 | 0 | 0 | 45 |
 | [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 13 | 20 | 42 | 0 | 4 | 75 |
-| **Chapter 2** | **309** | **190 (171 + 19)** | **71** | **48** | **0** | **0** | **60** | **77** | **157** | **0** | **15** | **294** |
+| **Chapter 2** | **349** | **203 (184 + 19)** | **86** | **60** | **0** | **23** | **63** | **82** | **166** | **0** | **15** | **311** |
 | [SUP-KANSHORT](ledger/algd/SUP-KANSHORT.md) | 66 | 29 (28 + 1) | 28 | 9 | 0 | 3 | 28 | 19 | 10 | 0 | 6 | 57 |
 | **Supplementary** | **66** | **29 (28 + 1)** | **28** | **9** | **0** | **3** | **28** | **19** | **10** | **0** | **6** | **57** |
 <!-- END GENERATED: by-document -->
@@ -399,6 +400,23 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C2-LOG-07 | `ProjectEpisteme.AlgD.Log.logPow_functor_equiv` | new-proved |
 | ALGD-C2-LOG-R03 | `ProjectEpisteme.AlgD.Log.restrictYoneda_isEquivalence` | new-proved |
 | ALGD-C2-LOG-08 | `ProjectEpisteme.AlgD.Log.set_logPow_equiv` | new-proved |
+| ALGD-C2-PROF-D01 | `ProjectEpisteme.AlgD.Prof.span_cospan` | bridged |
+| ALGD-C2-PROF-D02 | `ProjectEpisteme.AlgD.Prof.Span` | bridged |
+| ALGD-C2-PROF-D03 | `ProjectEpisteme.AlgD.Prof.Cospan` | bridged |
+| ALGD-C2-PROF-R01 | `ProjectEpisteme.AlgD.Prof.commaSpan` | bridged |
+| ALGD-C2-PROF-01 | `ProjectEpisteme.AlgD.Prof.commaFunctor` | new-proved |
+| ALGD-C2-PROF-D05 | `ProjectEpisteme.AlgD.Prof.profunctor_def` | existing |
+| ALGD-C2-PROF-D06 | `ProjectEpisteme.AlgD.Prof.profEquiv` | bridged |
+| ALGD-C2-PROF-D07 | `ProjectEpisteme.AlgD.Prof.profComp` | new-proved |
+| ALGD-C2-PROF-D08 | `ProjectEpisteme.AlgD.Prof.profunctor_id_def` | existing |
+| ALGD-C2-PROF-R02 | `ProjectEpisteme.AlgD.Prof.profComp_id` | new-proved |
+| ALGD-C2-PROF-D09 | `ProjectEpisteme.AlgD.Prof.toProfunctor_obj_obj` | existing |
+| ALGD-C2-PROF-R03 | `ProjectEpisteme.AlgD.Prof.toProfunctor_eq_and_toProfunctorRev_iso` | new-proved |
+| ALGD-C2-PROF-R04 | `ProjectEpisteme.AlgD.Prof.profComp_toProfunctor` | new-proved |
+| ALGD-C2-PROF-D10 | `ProjectEpisteme.AlgD.Prof.phiObj` | new-proved |
+| ALGD-C2-PROF-R05 | `ProjectEpisteme.AlgD.Prof.phiObj_iso` | new-proved |
+| ALGD-C2-PROF-D11 | `ProjectEpisteme.AlgD.Prof.sigmaObj` | new-proved |
+| ALGD-C2-PROF-05 | `ProjectEpisteme.AlgD.Prof.sigmaFunctor` | new-proved |
 | ALGD-C2-SHEAF2-01 | `ProjectEpisteme.AlgD.Kan.commutesWith_of_preservesColimit` | existing |
 | ALGD-C2-SHEAF2-02 | `ProjectEpisteme.AlgD.Kan.unit_isIso_of_fullyFaithful` | existing |
 | ALGD-C2-SHEAF2-03 | `ProjectEpisteme.AlgD.Kan.universal_adjunction` | new-proved |
