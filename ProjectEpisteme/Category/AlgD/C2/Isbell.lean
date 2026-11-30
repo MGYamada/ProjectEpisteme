@@ -5,10 +5,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Unique
-public import Mathlib.CategoryTheory.Functor.KanExtension.AdjunctionPreserves
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import Mathlib.CategoryTheory.Limits.Opposites
 public import Mathlib.CategoryTheory.Limits.Presheaf
+public import ProjectEpisteme.Category.Basic.Codensity
 
 /-!
 # alg-d, Chapter 2: Isbell双対 (Isbell duality)
@@ -29,6 +29,12 @@ retrieved 2026-11-30. Ledger: `docs/ledger/algd/C2-ISBELL.md`.
   `Hom_{(Set^C)^op}(z(−), X)` is then mathlib's `Presheaf.restrictedULiftYoneda.{v} (coyonedaOp C)`.
 * `G†F` and `G‡F` are mathlib's `G.leftKanExtension F` and `G.rightKanExtension F`; the extended
   functor is the second argument.
+* `O := y†z` and `Spec := z†y` are left Kan extensions, as on p.2 of the source, and
+  `O ⊣ Spec` is the universal adjunction `y†z ⊣ z†y` of 定理 2. The proof of 定理 3 uses the
+  right Kan extensions `y‡z ≅ y†z` and `z‡y ≅ z†y`.
+* The codensity monad of `y` is `Functor.codensityMonad`, the monad on `y‡y` from the library
+  layer (`ProjectEpisteme/Category/Basic/Codensity.lean`); mathlib has none at the pin. "Coincides
+  with" in 定理 3 is an isomorphism of monads.
 * The source relies on 「Kan拡張」 (the universal adjunction, 系 28 and 定理 45). Source-layer
   modules do not import each other, so the facts needed here are proved in this module.
 -/
@@ -212,6 +218,29 @@ def isbellAdjunction' : restrictCoyoneda F ⊣ R :=
         rw [Equiv.symm_apply_eq, isbellHomEquiv_naturality_left, Equiv.apply_symm_apply]
       homEquiv_naturality_right := fun x g ↦ isbellHomEquiv_naturality_right h x g }
 
+/-- The unit of `isbellAdjunction'` at `F c`, followed by the image under `z‡F` of the counit of
+`F‡z` and by the counit of `z‡F`, is the identity of `F c`. For `F = y` this is the equation
+that identifies the monad of the adjunction with the codensity monad of `y`
+(`Adjunction.codensityMonadIso`). -/
+lemma isbellAdjunction'_unit_app_comp (c : C) :
+    (isbellAdjunction' h).unit.app (F.obj c) ≫ R.map ((restrictCoyonedaCounit F).app c) ≫
+      α.app c = 𝟙 (F.obj c) := by
+  have fac := (isLim h ((coyonedaOp C).obj c)).fac
+    (coneOfHom ((restrictCoyonedaCounit F).app c)) (StructuredArrow.mk (𝟙 _))
+  have unit : (isbellAdjunction' h).unit.app (F.obj c) ≫
+      R.map ((restrictCoyonedaCounit F).app c) =
+      (isLim h ((coyonedaOp C).obj c)).lift (coneOfHom ((restrictCoyonedaCounit F).app c)) :=
+    ((isbellAdjunction' h).homEquiv_unit (F.obj c) ((coyonedaOp C).obj c)
+      ((restrictCoyonedaCounit F).app c)).symm.trans
+      (DFunLike.congr_fun (congrFun (congrFun (Adjunction.mkOfHomEquiv_homEquiv _) (F.obj c))
+        ((coyonedaOp C).obj c)) ((restrictCoyonedaCounit F).app c))
+  rw [← Category.assoc, unit]
+  refine Eq.trans ?_ (fac.trans ?_)
+  · simp
+  · change coyonedaEquiv ((restrictCoyonedaCounit F).app c ≫ 𝟙 _).unop = 𝟙 (F.obj c)
+    rw [Category.comp_id, coyonedaEquiv_apply]
+    exact F.map_id c
+
 variable (F)
 
 /-- `F‡z ⊣ z‡F` for mathlib's chosen Kan extensions. -/
@@ -333,25 +362,28 @@ theorem isbell_adjunctions :
 /-- `O := y†z : Ĉ → (Set^C)^op`. -/
 abbrev isbellO : (Cᵒᵖ ⥤ Type v) ⥤ (C ⥤ Type v)ᵒᵖ := uliftYoneda.{v}.leftKanExtension (coyonedaOp C)
 
-/-- `Spec := z‡y : (Set^C)^op → Ĉ`. -/
+/-- `Spec := z†y : (Set^C)^op → Ĉ`, the left Kan extension of `y` along `z`, as in the source.
+It is isomorphic to the right Kan extension `z‡y` by 定理 2 (`isbell_adjunctions`). -/
 abbrev isbellSpec : (C ⥤ Type v)ᵒᵖ ⥤ (Cᵒᵖ ⥤ Type v) :=
-  (coyonedaOp C).rightKanExtension uliftYoneda.{v}
+  (coyonedaOp C).leftKanExtension uliftYoneda.{v}
 
 /-- `ALGD-C2-ISBELL-D02` (prose, p.2).
-Isbell duality: the adjunction `O ⊣ Spec : Ĉ → (Set^C)^op` for `O := y†z` and `Spec := z‡y`,
-from `y†z ≅ y‡z ⊣ z‡y` (定理 2). -/
+Isbell duality: the adjunction `O ⊣ Spec : Ĉ → (Set^C)^op` for `O := y†z` and `Spec := z†y`.
+It is the universal adjunction `y†z ⊣ z†y` of 定理 2. -/
 def isbellAdjunction : isbellO C ⊣ isbellSpec C :=
-  (rightKanAdjunction (uliftYoneda.{v} (C := C))).ofNatIsoLeft (rightKanIsoLeftKan C)
+  (leftAdj C).ofNatIsoRight (restrictedIsoLeftKan C)
+
+/-- `Hom_Ĉ(−, y(−)) ≅ O`: the first is `y‡z` (R02 for `F = y`), and `y‡z ≅ y†z` by 定理 2. -/
+def restrictCoyonedaIsoO : restrictCoyoneda (uliftYoneda.{v} (C := C)) ≅ isbellO C :=
+  (Functor.rightKanExtensionUnique _ (uliftYoneda.{v}.rightKanExtensionCounit (coyonedaOp C)) _
+    (restrictCoyonedaCounit uliftYoneda.{v})).symm ≪≫ rightKanIsoLeftKan C
 
 /-- `ALGD-C2-ISBELL-R03` (prose, p.2).
 `O(P) ≅ Hom_Ĉ(P, y(−))` and `Spec(X) ≅ Hom_{(Set^C)^op}(z(−), X)`, naturally in `P` and `X`. -/
 theorem isbellO_iso_and_isbellSpec_iso :
     Nonempty (isbellO C ≅ restrictCoyoneda (uliftYoneda.{v} (C := C))) ∧
     Nonempty (isbellSpec C ≅ Presheaf.restrictedULiftYoneda.{v} (coyonedaOp C)) :=
-  ⟨⟨(rightKanIsoLeftKan C).symm ≪≫ Functor.rightKanExtensionUnique _
-      (uliftYoneda.{v}.rightKanExtensionCounit (coyonedaOp C)) _
-      (restrictCoyonedaCounit uliftYoneda.{v})⟩,
-    ⟨(restrictedIsoRightKan C).symm⟩⟩
+  ⟨⟨(restrictCoyonedaIsoO C).symm⟩, ⟨(restrictedIsoLeftKan C).symm⟩⟩
 
 instance : IsIso (uliftYoneda.{v}.leftKanExtensionUnit (coyonedaOp C)) :=
   (uliftYoneda.{v}.isPointwiseLeftKanExtensionOfIsLeftKanExtension _
@@ -361,30 +393,52 @@ instance : IsIso ((coyonedaOp C).rightKanExtensionCounit uliftYoneda.{v}) :=
   ((coyonedaOp C).isPointwiseRightKanExtensionOfIsRightKanExtension _
     ((coyonedaOp C).rightKanExtensionCounit uliftYoneda.{v})).isIso_hom
 
+instance : IsIso (restrictedUnit C) := (restrictedIsPointwise C).isIso_hom
+
 /-- `ALGD-C2-ISBELL-R04` (prose, p.2).
 For `a ∈ C`, `O(y(a)) ≅ z(a)` and `Spec(z(a)) ≅ y(a)`, naturally in `a`. -/
 theorem isbellO_yoneda_and_isbellSpec_z :
     Nonempty (uliftYoneda.{v} ⋙ isbellO C ≅ coyonedaOp C) ∧
     Nonempty (coyonedaOp C ⋙ isbellSpec C ≅ uliftYoneda.{v}) :=
   ⟨⟨(asIso (uliftYoneda.{v}.leftKanExtensionUnit (coyonedaOp C))).symm⟩,
-    ⟨asIso ((coyonedaOp C).rightKanExtensionCounit uliftYoneda.{v})⟩⟩
+    ⟨Functor.isoWhiskerLeft (coyonedaOp C) (restrictedIsoLeftKan C).symm ≪≫
+      (asIso (restrictedUnit C)).symm⟩⟩
+
+/-- The adjunction `Hom_Ĉ(−, y(−)) ⊣ z‡y` of 定理 1 for `F = y`, before any transport. -/
+def restrictCoyonedaAdjunction : restrictCoyoneda (uliftYoneda.{v} (C := C)) ⊣
+    (coyonedaOp C).rightKanExtension uliftYoneda.{v} :=
+  isbellAdjunction' ((coyonedaOp C).isPointwiseRightKanExtensionOfIsRightKanExtension
+    ((coyonedaOp C).rightKanExtension uliftYoneda.{v})
+    ((coyonedaOp C).rightKanExtensionCounit uliftYoneda.{v}))
+
+/-- The monad of `Hom_Ĉ(−, y(−)) ⊣ z‡y` is the codensity monad of `y`: `Hom_Ĉ(−, y(−))` is the
+right Kan extension `y‡z` (R02), `z‡y ∘ z ≅ y` because `z` is fully faithful, and the unit at
+`y(c)` is inverse to this isomorphism after `z‡y` of the counit of `y‡z`. -/
+def codensityMonadIsoRestrictCoyoneda :
+    (uliftYoneda.{v} (C := C)).codensityMonad ≅ (restrictCoyonedaAdjunction C).toMonad :=
+  (restrictCoyonedaAdjunction C).codensityMonadIso (restrictCoyonedaCounit uliftYoneda.{v})
+    (asIso ((coyonedaOp C).rightKanExtensionCounit uliftYoneda.{v})) _ _
+    (isbellAdjunction'_unit_app_comp _)
+
+/-- The codensity monad of `y` is isomorphic to the monad of Isbell duality `O ⊣ Spec`. Two
+adjunctions with isomorphic left adjoints have isomorphic monads, and
+`O ≅ Hom_Ĉ(−, y(−))` (R03). -/
+def codensityMonadIsoIsbell :
+    (uliftYoneda.{v} (C := C)).codensityMonad ≅ (isbellAdjunction C).toMonad :=
+  codensityMonadIsoRestrictCoyoneda C ≪≫
+    (restrictCoyonedaAdjunction C).toMonadIsoOfLeftIso (isbellAdjunction C)
+      (restrictCoyonedaIsoO C)
 
 /-- `ALGD-C2-ISBELL-03` (定理 3, p.2–3).
-`y‡y ≅ Spec ∘ O`: the functor of the monad of `O ⊣ Spec` is the codensity monad `y‡y` of `y`.
-`Spec` is a right adjoint, so it preserves the right Kan extension `O ≅ y‡z`, and
-`Spec ∘ z ≅ y`. -/
+`y‡y ≅ Spec ∘ O`, and the monad given by the adjunction `O ⊣ Spec` coincides with the codensity
+monad of `y`: the codensity monad, whose functor is `y‡y`, and the monad of `isbellAdjunction`,
+whose functor is `Spec ∘ O`, are isomorphic as monads on `Ĉ`. The isomorphism of functors is the
+one underlying the isomorphism of monads, so it commutes with the units and the
+multiplications. -/
 theorem codensity_iso :
-    Nonempty (uliftYoneda.{v}.rightKanExtension uliftYoneda.{v} ≅ isbellO C ⋙ isbellSpec C) := by
-  have := (isbellAdjunction C).isRightAdjoint
-  exact ⟨(Functor.rightKanExtensionUniqueOfIso
-      (uliftYoneda.{v}.rightKanExtension (coyonedaOp C ⋙ isbellSpec C))
-      (uliftYoneda.{v}.rightKanExtensionCounit _)
-      (asIso ((coyonedaOp C).rightKanExtensionCounit uliftYoneda.{v}))
-      (uliftYoneda.{v}.rightKanExtension uliftYoneda.{v})
-      (uliftYoneda.{v}.rightKanExtensionCounit _)).symm ≪≫
-    (Functor.rightKanExtensionCompIsoOfPreserves (G := isbellSpec C) (F := coyonedaOp C)
-      (L := uliftYoneda.{v})).symm ≪≫
-    isoWhiskerRight (rightKanIsoLeftKan C) (isbellSpec C)⟩
+    Nonempty (uliftYoneda.{v}.rightKanExtension uliftYoneda.{v} ≅ isbellO C ⋙ isbellSpec C) ∧
+    Nonempty ((uliftYoneda.{v} (C := C)).codensityMonad ≅ (isbellAdjunction C).toMonad) :=
+  ⟨⟨(monadToFunctor _).mapIso (codensityMonadIsoIsbell C)⟩, ⟨codensityMonadIsoIsbell C⟩⟩
 
 end Duality
 

@@ -8,7 +8,6 @@ public import Mathlib.CategoryTheory.IsoCat
 public import Mathlib.CategoryTheory.Comma.Arrow
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.CategoryTheory.Limits.Elements
-public import Mathlib.CategoryTheory.Limits.Fubini
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Limits.Preserves.Limits
@@ -821,30 +820,202 @@ theorem iterated_colimit_iff :
   exact (Category.assoc _ _ _).symm.trans (IsColimit.comp_coconePointUniqueUpToIso_hom
     (isColimitCoconeOfIterated T c (colimit.isColimit _)) (colimit.isColimit T) (i, j))
 
+end Iterated
+
+section IteratedLimit
+
+variable {I : Type*} [Category I] {J : Type*} [Category J] (T : I × J ⥤ C)
+  (c : ∀ j, LimitCone ((Functor.curry.obj T).flip.obj j))
+
+/-- The naturality of `(π_j)_i` in `j` for `lim_i T(i, −)`, the dual of condition (2) of
+定理 18. -/
+lemma iterated_limit_naturality (i : I) {j j' : J} (f : j ⟶ j') :
+    (combineCones (Functor.curry.obj T) c).pt.map f ≫ (c j').cone.π.app i =
+      (c j).cone.π.app i ≫ T.map (X := (i, j)) (Y := (i, j')) (𝟙 i, f) :=
+  ((combineCones (Functor.curry.obj T) c).π.app i).naturality f
+
+/-- Naturality of the limit legs `π_j` in `i`, written with `T`. -/
+lemma limit_leg_naturality (j : J) {i i' : I} (f : i ⟶ i') :
+    (c j).cone.π.app i ≫ T.map (X := (i, j)) (Y := (i', j)) (f, 𝟙 j) = (c j).cone.π.app i' := by
+  simpa using ((c j).cone.π.naturality f).symm
+
+/-- A cone over `lim_i T(i, −)` gives a cone over `T` with legs `(π_j)_i ∘ s_j`. -/
+def coneOfIterated (s : Cone (combineCones (Functor.curry.obj T) c).pt) : Cone T where
+  pt := s.pt
+  π :=
+    { app := fun p ↦ s.π.app p.2 ≫ (c p.2).cone.π.app p.1
+      naturality := by
+        rintro ⟨i, j⟩ ⟨i', j'⟩ ⟨f₁, f₂⟩
+        have hT : T.map (X := (i, j)) (Y := (i', j')) (f₁, f₂) =
+            T.map (X := (i, j)) (Y := (i, j')) (𝟙 i, f₂) ≫
+              T.map (X := (i, j')) (Y := (i', j')) (f₁, 𝟙 j') := by
+          rw [← T.map_comp]; simp
+        have hs : s.π.app j ≫ (combineCones (Functor.curry.obj T) c).pt.map f₂ = s.π.app j' := by
+          simpa using (s.π.naturality f₂).symm
+        dsimp only [Functor.const_obj_obj, Functor.const_obj_map]
+        rw [Category.id_comp, hT]
+        exact ((congrArg (s.π.app j' ≫ ·) (limit_leg_naturality T c j' f₁).symm).trans
+          ((Category.assoc _ _ _).symm.trans
+            ((congrArg (· ≫ T.map (X := (i, j')) (Y := (i', j')) (f₁, 𝟙 j'))
+              ((congrArg (· ≫ (c j').cone.π.app i) hs.symm).trans
+                ((Category.assoc _ _ _).trans
+                  ((congrArg (s.π.app j ≫ ·) (iterated_limit_naturality T c i f₂)).trans
+                    (Category.assoc _ _ _).symm)))).trans (Category.assoc _ _ _)))) }
+
+/-- The cone over `T(−, j)` given by the legs of a cone over `T` at `(i, j)`. -/
+def legCone (t : Cone T) (j : J) : Cone ((Functor.curry.obj T).flip.obj j) where
+  pt := t.pt
+  π :=
+    { app := fun i ↦ t.π.app (i, j)
+      naturality := fun i i' f ↦ by simp }
+
+/-- A cone over `T` gives a cone over `lim_i T(i, −)`, whose leg at `j` is induced by the legs
+at `(i, j)`. -/
+def iteratedConeOf (t : Cone T) : Cone (combineCones (Functor.curry.obj T) c).pt where
+  pt := t.pt
+  π :=
+    { app := fun j ↦ (c j).isLimit.lift (legCone T t j)
+      naturality := fun j j' f ↦ by
+        apply (c j').isLimit.hom_ext
+        intro i
+        have ht : t.π.app (i, j) ≫ T.map (X := (i, j)) (Y := (i, j')) (𝟙 i, f) = t.π.app (i, j') := by
+          simp
+        exact ((congrArg (· ≫ (c j').cone.π.app i) (Category.id_comp _)).trans
+          (((c j').isLimit.fac (legCone T t j') i).trans (ht.symm.trans
+            ((congrArg (· ≫ T.map (X := (i, j)) (Y := (i, j')) (𝟙 i, f))
+              ((c j).isLimit.fac (legCone T t j) i).symm).trans
+              ((Category.assoc _ _ _).trans
+                ((congrArg ((c j).isLimit.lift (legCone T t j) ≫ ·)
+                  (iterated_limit_naturality T c i f).symm).trans
+                  (Category.assoc _ _ _).symm)))))) }
+
+/-- If `lim_j lim_i T(i, j)` is a limit cone, the induced cone over `T` is a limit. This is the
+dual of the implication of 定理 19 that `colimits_commute` uses. -/
+def isLimitConeOfIterated {s : Cone (combineCones (Functor.curry.obj T) c).pt}
+    (hs : IsLimit s) : IsLimit (coneOfIterated T c s) where
+  lift t := hs.lift (iteratedConeOf T c t)
+  fac t p := by
+    obtain ⟨i, j⟩ := p
+    exact (Category.assoc _ _ _).symm.trans
+      ((congrArg (· ≫ (c j).cone.π.app i) (hs.fac (iteratedConeOf T c t) j)).trans
+        ((c j).isLimit.fac (legCone T t j) i))
+  uniq t m hm := by
+    apply hs.hom_ext
+    intro j
+    refine ((c j).isLimit.hom_ext fun i ↦ ?_).trans (hs.fac (iteratedConeOf T c t) j).symm
+    exact (Category.assoc _ _ _).trans ((hm (i, j)).trans ((c j).isLimit.fac (legCone T t j) i).symm)
+
+end IteratedLimit
+
 /-- `ALGD-C1-LIMIT-R01` (prose after 定理 19, p.19).
 When all the colimits involved exist, `colim_j colim_i T(i, j) ≅ colim_i colim_j T(i, j)`: colimits
 commute with colimits. Here `colim_j T(i, j)` is a colimit of `T(i, −)`, given as a colimit of
-`(T ∘ swap)(−, i)`. Dually, limits commute with limits; that part is stated under the stronger
-hypothesis that `C` has all limits of shapes `I` and `J` (mathlib's
-`limitFlipCompLimIsoLimitCompLim`). -/
-theorem colimits_commute :
-    (∀ (d : ∀ i, ColimitCocone ((Functor.curry.obj (CategoryTheory.Prod.swap J I ⋙ T)).flip.obj i))
+`(T ∘ swap)(−, i)`. Dually, when all the limits involved exist,
+`lim_j lim_i T(i, j) ≅ lim_i lim_j T(i, j)`: limits commute with limits. Each half binds its own
+inner (co)limit cones and outer (co)limits, so the limit half needs no colimit of `T`. -/
+theorem colimits_commute {I : Type*} [Category I] {J : Type*} [Category J] (T : I × J ⥤ C) :
+    (∀ (c : ∀ j, ColimitCocone ((Functor.curry.obj T).flip.obj j))
+      (d : ∀ i, ColimitCocone ((Functor.curry.obj (CategoryTheory.Prod.swap J I ⋙ T)).flip.obj i))
       [HasColimit (combineCocones (Functor.curry.obj T) c).pt]
       [HasColimit (combineCocones (Functor.curry.obj (CategoryTheory.Prod.swap J I ⋙ T)) d).pt],
       Nonempty (colimit (combineCocones (Functor.curry.obj T) c).pt ≅
         colimit (combineCocones (Functor.curry.obj (CategoryTheory.Prod.swap J I ⋙ T)) d).pt)) ∧
-    ∀ [HasLimitsOfShape I C] [HasLimitsOfShape J C],
-      Nonempty (limit ((Functor.curry.obj T).flip ⋙ lim) ≅ limit (Functor.curry.obj T ⋙ lim)) := by
-  refine ⟨fun d _ _ ↦ ?_, @fun _ _ ↦ ⟨limitFlipCompLimIsoLimitCompLim _⟩⟩
-  have h₁ := iterated_colimit_iff T c
-  have h₂ := iterated_colimit_iff (CategoryTheory.Prod.swap J I ⋙ T) d
-  have : HasColimit T := h₁.1.1 inferInstance
-  have : HasColimit (CategoryTheory.Prod.swap J I ⋙ T) := h₂.1.1 inferInstance
-  obtain ⟨e₁, -⟩ := h₁.2
-  obtain ⟨e₂, -⟩ := h₂.2
-  exact ⟨e₁ ≪≫ (HasColimit.isoOfEquivalence (Prod.braiding J I) (Iso.refl _)).symm ≪≫ e₂.symm⟩
+    ∀ (c : ∀ j, LimitCone ((Functor.curry.obj T).flip.obj j))
+      (d : ∀ i, LimitCone ((Functor.curry.obj (CategoryTheory.Prod.swap J I ⋙ T)).flip.obj i))
+      [HasLimit (combineCones (Functor.curry.obj T) c).pt]
+      [HasLimit (combineCones (Functor.curry.obj (CategoryTheory.Prod.swap J I ⋙ T)) d).pt],
+      Nonempty (limit (combineCones (Functor.curry.obj T) c).pt ≅
+        limit (combineCones (Functor.curry.obj (CategoryTheory.Prod.swap J I ⋙ T)) d).pt) := by
+  refine ⟨fun c d _ _ ↦ ?_, fun c d _ _ ↦ ?_⟩
+  · have h₁ := iterated_colimit_iff T c
+    have h₂ := iterated_colimit_iff (CategoryTheory.Prod.swap J I ⋙ T) d
+    have : HasColimit T := h₁.1.1 inferInstance
+    have : HasColimit (CategoryTheory.Prod.swap J I ⋙ T) := h₂.1.1 inferInstance
+    obtain ⟨e₁, -⟩ := h₁.2
+    obtain ⟨e₂, -⟩ := h₂.2
+    exact ⟨e₁ ≪≫ (HasColimit.isoOfEquivalence (Prod.braiding J I) (Iso.refl _)).symm ≪≫ e₂.symm⟩
+  · have h₁ := isLimitConeOfIterated T c (limit.isLimit _)
+    have h₂ := isLimitConeOfIterated (CategoryTheory.Prod.swap J I ⋙ T) d (limit.isLimit _)
+    exact ⟨(h₁.whiskerEquivalence (Prod.braiding J I)).conePointUniqueUpToIso h₂⟩
 
-end Iterated
+/-! The limit half of R01 where the colimit half has no input: in the poset `0 < a`, `0 < b` with
+`a` and `b` incomparable, let `I = J` be discrete on two objects and `T(i, j)` be `a` or `b`
+according to `i`. Both iterated limits exist, and no column `T(−, j)` has a cocone. -/
+
+namespace R01Example
+
+/-- The poset with a least element `zero` and two incomparable maximal elements `a`, `b`. -/
+inductive Vee | zero | a | b
+  deriving DecidableEq
+
+instance : PartialOrder Vee where
+  le x y := x = .zero ∨ x = y
+  le_refl _ := Or.inr rfl
+  le_trans := by rintro x y z (rfl | rfl) h <;> first | exact Or.inl rfl | exact h
+  le_antisymm := by rintro x y (rfl | rfl) (h | h) <;> first | rfl | exact h.symm
+
+lemma le_zero {x : Vee} (ha : x ≤ .a) (hb : x ≤ .b) : x ≤ .zero := by
+  rcases ha with rfl | rfl
+  · exact le_rfl
+  · rcases hb with h | h <;> cases h
+
+/-- In a preorder, a cone is a limit when every cone point lies below its point. -/
+def isLimitOfLE {K : Type*} [Category K] {P : Type*} [Preorder P] {F : K ⥤ P} (t : Cone F)
+    (h : ∀ s : Cone F, s.pt ≤ t.pt) : IsLimit t where
+  lift s := homOfLE (h s)
+  fac _ _ := Subsingleton.elim _ _
+  uniq _ _ _ := Subsingleton.elim _ _
+
+/-- `T(i, j)` is `a` for `i = left` and `b` for `i = right`. -/
+abbrev T : Discrete WalkingPair × Discrete WalkingPair ⥤ Vee :=
+  CategoryTheory.Prod.fst _ _ ⋙ pair Vee.a Vee.b
+
+/-- Each column `T(−, j)` is the pair `(a, b)`, with product `zero`. -/
+def columnLimit (j : Discrete WalkingPair) : LimitCone ((Functor.curry.obj T).flip.obj j) where
+  cone :=
+    { pt := Vee.zero
+      π := { app := fun _ ↦ homOfLE (Or.inl rfl), naturality := fun _ _ _ ↦ Subsingleton.elim _ _ } }
+  isLimit := isLimitOfLE _ fun s ↦
+    le_zero (leOfHom (s.π.app ⟨.left⟩)) (leOfHom (s.π.app ⟨.right⟩))
+
+/-- Each row `T(i, −)` is constant, with product `T(i, −)` itself. -/
+def rowLimit (i : Discrete WalkingPair) :
+    LimitCone ((Functor.curry.obj (CategoryTheory.Prod.swap _ _ ⋙ T)).flip.obj i) where
+  cone :=
+    { pt := (pair Vee.a Vee.b).obj i
+      π := { app := fun _ ↦ 𝟙 _, naturality := fun _ _ _ ↦ Subsingleton.elim _ _ } }
+  isLimit := isLimitOfLE _ fun s ↦ leOfHom (s.π.app ⟨.left⟩)
+
+instance : HasLimit (combineCones (Functor.curry.obj T) columnLimit).pt :=
+  ⟨⟨⟨{ pt := Vee.zero
+       π := { app := fun _ ↦ homOfLE (Or.inl rfl)
+              naturality := fun _ _ _ ↦ Subsingleton.elim _ _ } },
+    isLimitOfLE _ fun s ↦ leOfHom (s.π.app ⟨.left⟩)⟩⟩⟩
+
+instance : HasLimit
+    (combineCones (Functor.curry.obj (CategoryTheory.Prod.swap _ _ ⋙ T)) rowLimit).pt :=
+  ⟨⟨⟨{ pt := Vee.zero
+       π := { app := fun _ ↦ homOfLE (Or.inl rfl)
+              naturality := fun _ _ _ ↦ Subsingleton.elim _ _ } },
+    isLimitOfLE _ fun s ↦
+      le_zero (leOfHom (s.π.app ⟨.left⟩)) (leOfHom (s.π.app ⟨.right⟩))⟩⟩⟩
+
+/-- No column `T(−, j)` has a cocone, so no family of column colimits exists, while the limit
+half of `colimits_commute` applies. -/
+theorem limits_commute_without_column_colimits :
+    (∀ j, IsEmpty (Cocone ((Functor.curry.obj T).flip.obj j))) ∧
+    Nonempty (limit (combineCones (Functor.curry.obj T) columnLimit).pt ≅
+      limit (combineCones (Functor.curry.obj (CategoryTheory.Prod.swap _ _ ⋙ T)) rowLimit).pt) := by
+  refine ⟨fun j ↦ ⟨fun s ↦ ?_⟩, (colimits_commute T).2 columnLimit rowLimit⟩
+  have ha : Vee.a ≤ s.pt := leOfHom (s.ι.app ⟨.left⟩)
+  have hb : Vee.b ≤ s.pt := leOfHom (s.ι.app ⟨.right⟩)
+  rcases ha with h | h
+  · cases h
+  · rcases hb with h' | h'
+    · cases h'
+    · cases h.trans h'.symm
+
+end R01Example
 
 /-- `ALGD-C1-LIMIT-20` (定理 20, pp.19–21).
 With `T : I × J → C` and colimits `⟨colim_i T(i, j), µ_j⟩` for all `j`, let `F` be the functor of
@@ -1339,6 +1510,9 @@ expected output is pinned with `#guard_msgs`, so `lake build` fails if it change
 
 /-- info: 'ProjectEpisteme.AlgD.Limit.colimits_commute' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Limit.colimits_commute
+
+/-- info: 'ProjectEpisteme.AlgD.Limit.R01Example.limits_commute_without_column_colimits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Limit.R01Example.limits_commute_without_column_colimits
 
 /-- info: 'ProjectEpisteme.AlgD.Limit.padic_limit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Limit.padic_limit

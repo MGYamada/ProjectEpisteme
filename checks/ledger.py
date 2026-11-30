@@ -3,24 +3,31 @@
     python3 checks/ledger.py           # check; exit status 1 if anything is wrong
     python3 checks/ledger.py --write   # regenerate the generated files, then check
 
-`--write` regenerates the marked blocks of `docs/algd-coverage.md` and the Lean check
-`checks/LedgerDeclarations.lean`. The check mode fails if either is out of date.
+`--write` regenerates the marked blocks of `docs/algd-coverage.md` and the declaration list
+`checks/ledger-declarations.tsv`, which the Lean checks `checks/LedgerDeclarations.lean` and
+`checks/AxiomAudit.lean` read. The check mode fails if either is out of date.
 
 The checks follow `docs/Project_Episteme_Category_Strategy.md`, section 6:
 
-* every ledger row has nine cells, a well-formed and unique ID, and a known kind and status;
+* every ledger row has nine cells, a well-formed and unique ID, and a known kind and status. A
+  row with another number of cells is reported with its line, and the checks that read the
+  rows of every ledger (docstrings and generated files) are skipped until it is repaired;
 * the numbered rows cover 1..max exactly, and the header counts match the rows;
 * the header's date, pages, hash, numbering and `定義.` count match `docs/algd-source-index.md`;
 * a ledger `C<k>-<SLUG>.md` belongs to Chapter k and uses IDs `ALGD-C<k>-<SLUG>-…`, and a
   ledger `SUP-<SLUG>.md` belongs to the index's Supplementary section and uses IDs
   `ALGD-SUP-<SLUG>-…`. Supplementary ledgers are reported separately and do not count toward
   the chapter totals;
-* every verified row (`existing`, `bridged`, `new-proved`) names a fully qualified Lean
-  declaration, and every `unreviewed` row names none;
+* every verified row (`existing`, `bridged`, `new-proved`) has a Lean cell that starts with a
+  fully qualified declaration and a review cell with text, and every `unreviewed` row names no
+  declaration;
 * every source ID in a Lean docstring belongs to a verified row naming that declaration, and
   every verified row naming a `ProjectEpisteme` declaration has its ID in that docstring. A
   docstring starts with one ID, or with several IDs separated by commas when rows share the
-  declaration (for example a result that a later PDF restates);
+  declaration (for example a result that a later PDF restates). This check reads the Lean
+  sources as text and skips comments. `checks/LedgerDeclarations.lean` repeats it on the
+  docstrings of the compiled declarations;
+* the coverage report counts verified main-text items without the exercises;
 * relative links and their heading anchors in the Markdown files resolve.
 
 Only the Python standard library is used.
@@ -46,7 +53,7 @@ STATUS_ORDER = ("unreviewed", "existing", "bridged", "new-proved", "blocked", "n
 LEDGER_DIR = Path("docs/ledger/algd")
 SOURCE_INDEX = Path("docs/algd-source-index.md")
 COVERAGE = Path("docs/algd-coverage.md")
-LEAN_CHECK = Path("checks/LedgerDeclarations.lean")
+DECLARATIONS = Path("checks/ledger-declarations.tsv")
 LEAN_ROOTS = (Path("ProjectEpisteme"),)
 MARKDOWN = ("README.md", "AGENTS.md", "docs")
 
@@ -54,7 +61,9 @@ ID_RE = re.compile(r"^ALGD-(C\d|SUP)-([A-Z0-9]+)-(\d{2}|[DRE]\d{2})$")
 LEDGER_NAME = re.compile(r"(C\d|SUP)-([A-Z0-9]+)")
 SUPPLEMENTARY = "SUP"
 CELL_SPLIT = re.compile(r"(?<!\\)\|")
+CELLS = 9
 NAME_RE = re.compile(r"`([^`\s]+)`")
+EMPTY = {"", "—", "-"}
 
 
 @dataclass
@@ -79,9 +88,21 @@ class Row:
         return self.cells[5]
 
     @property
+    def review(self) -> str:
+        return self.cells[8]
+
+    @property
     def declaration(self) -> str | None:
-        match = NAME_RE.search(self.lean)
-        return match.group(1) if match else None
+        """The fully qualified name in backticks that opens the Lean cell, if there is one.
+
+        Text may follow the name, for example `via …` with the declarations the proof uses.
+        """
+        match = NAME_RE.match(self.lean)
+        return match.group(1) if match and "." in match.group(1) else None
+
+    @property
+    def is_exercise(self) -> bool:
+        return self.kind == "exercise" or self.suffix.startswith("E")
 
     @property
     def suffix(self) -> str:
@@ -114,6 +135,10 @@ class Ledger:
 
     def count(self, letter: str) -> int:
         return sum(1 for row in self.rows if row.suffix.startswith(letter))
+
+    def malformed(self) -> list[Row]:
+        """The rows without exactly nine cells. Their kind, status and Lean cell cannot be read."""
+        return [row for row in self.rows if len(row.cells) != CELLS]
 
 
 @dataclass
@@ -193,10 +218,11 @@ def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
     def error(row: Row | None, message: str) -> None:
         errors.append(f"{where}:{row.line if row else 1}: {message}")
 
-    seen = Counter(row.id for row in ledger.rows)
+    seen = Counter(row.cells[0] for row in ledger.rows if row.cells)
     for row in ledger.rows:
-        if len(row.cells) != 9:
-            error(row, f"{row.cells[0] if row.cells else '?'} has {len(row.cells)} cells, not 9")
+        if len(row.cells) != CELLS:
+            error(row, f"{row.cells[0] if row.cells else 'row'} has {len(row.cells)} cells, "
+                       f"not {CELLS}")
             continue
         match = ID_RE.match(row.id)
         if not match or not row.id.startswith(ledger.prefix + "-"):
@@ -208,12 +234,15 @@ def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
         if row.status not in STATUSES:
             error(row, f"{row.id} has unknown status '{row.status}'")
         elif row.status in VERIFIED:
-            name = row.declaration
-            if not name or "." not in name:
-                error(row, f"{row.id} is {row.status} but names no fully qualified declaration")
+            if not row.declaration:
+                error(row, f"{row.id} is {row.status}, so its Lean cell must start with a fully "
+                           f"qualified declaration in backticks")
+            if row.review in EMPTY:
+                error(row, f"{row.id} is {row.status}, so its Review cell must record the "
+                           f"comparison with the source")
         elif row.status == "unreviewed" and row.lean != "—":
             error(row, f"{row.id} is unreviewed, so its Lean cell must be '—'")
-    if any(len(row.cells) != 9 for row in ledger.rows):
+    if ledger.malformed():
         return errors
 
     numbers = sorted(int(row.suffix) for row in ledger.numbered())
@@ -262,10 +291,63 @@ def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
     return errors
 
 
+def blank_comments(text: str) -> str:
+    """Replace the comments of a Lean source by spaces, keeping docstrings and line breaks.
+
+    A line comment runs from `--` to the end of the line. A block comment `/- … -/` nests, and
+    a docstring `/-- … -/` inside one is part of it. A docstring outside a comment is kept, and
+    so is a string literal, where `--` and `/-` do not start a comment.
+    """
+    out = list(text)
+    size = len(text)
+
+    def blank(start: int, end: int) -> None:
+        for k in range(start, end):
+            if out[k] != "\n":
+                out[k] = " "
+
+    def block_end(start: int) -> int:
+        depth, k = 1, start + 2
+        while k < size and depth:
+            if text.startswith("/-", k):
+                depth, k = depth + 1, k + 2
+            elif text.startswith("-/", k):
+                depth, k = depth - 1, k + 2
+            else:
+                k += 1
+        return k
+
+    i = 0
+    while i < size:
+        char = text[i]
+        if text.startswith("--", i):
+            end = text.find("\n", i)
+            end = size if end < 0 else end
+            blank(i, end)
+            i = end
+        elif text.startswith("/-", i):
+            end = block_end(i)
+            # `/--` opens a docstring, except in the empty comment `/--/`.
+            if not (text.startswith("/--", i) and not text.startswith("/--/", i)):
+                blank(i, end)
+            i = end
+        elif char == '"':
+            i += 1
+            while i < size and text[i] != '"':
+                i += 2 if text[i] == "\\" else 1
+            i += 1
+        elif char == "'" and text[i + 1:i + 3] == "\"'":
+            i += 3  # the character literal '"' does not open a string
+        else:
+            i += 1
+    return "".join(out)
+
+
 def lean_ids(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
     """Map each source ID in a Lean docstring to its declaration and location.
 
-    A docstring starts with one ID in backticks, or with several separated by commas.
+    A docstring starts with one ID in backticks, or with several separated by commas. Comments
+    are skipped, so a declaration that is commented out carries no ID.
     """
     found: dict[str, tuple[str, str]] = {}
     errors = []
@@ -276,7 +358,7 @@ def lean_ids(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
         re.DOTALL)
     for base in LEAN_ROOTS:
         for path in sorted((root / base).rglob("*.lean")):
-            text = path.read_text(encoding="utf-8")
+            text = blank_comments(path.read_text(encoding="utf-8"))
             scopes = [(m.start(), m.group(1), m.group(2))
                       for m in re.finditer(r"^(namespace|end)[ \t]+(\S+)", text, re.MULTILINE)]
             for match in pattern.finditer(text):
@@ -372,6 +454,10 @@ def verified(ledger: Ledger) -> int:
     return sum(1 for row in ledger.rows if row.status in VERIFIED)
 
 
+def exercises(ledger: Ledger) -> int:
+    return sum(1 for row in ledger.rows if row.is_exercise)
+
+
 SUMMARY_HEAD = ["| Scope | PDFs cataloged | Numbers 1..max with a row | Ledger rows | Verified | Exercises cataloged |",
                 "| --- | --- | --- | --- | --- | --- |"]
 
@@ -381,7 +467,7 @@ def _summary_counts(done: list[Ledger], in_index: list[Source]) -> tuple[int, ..
     exercises."""
     return (len(done), len(in_index), sum(len(ledger.numbered()) for ledger in done),
             sum(source.numbered for source in in_index), sum(len(ledger.rows) for ledger in done),
-            sum(verified(ledger) for ledger in done), sum(ledger.count("E") for ledger in done))
+            sum(verified(ledger) for ledger in done), sum(exercises(ledger) for ledger in done))
 
 
 def _summary_row(label: str, counts: tuple[int, ...]) -> str:
@@ -407,12 +493,16 @@ def coverage_blocks(ledgers: list[Ledger], sources: dict[str, Source]) -> dict[s
         totals = [total + value for total, value in zip(totals, counts)]
     summary.append(f"| **Chapters {chapters[0]}–{chapters[-1]}** | **{totals[0]} / {totals[1]}** "
                    f"| **{totals[2]} / {totals[3]}** | **{totals[4]}** | **{totals[5]}** | **{totals[6]}** |")
-    numbered_verified = sum(1 for chapter in chapters for ledger in by_scope[chapter]
-                            for row in ledger.numbered() if row.status in VERIFIED)
+    # The main text is every row that is not an exercise. Exercises are counted on their own,
+    # so a verified exercise does not raise the main-text count.
+    checked = [row for chapter in chapters for ledger in by_scope[chapter] for row in ledger.rows
+               if row.status in VERIFIED]
+    main_text = [row for row in checked if not row.is_exercise]
+    numbered_verified = sum(1 for row in main_text if row.suffix.isdigit())
     summary.append("")
-    summary.append(f"Verified main-text items: **{totals[5]}** ({numbered_verified} numbered items and "
-                   f"{totals[5] - numbered_verified} definitions or prose claims). "
-                   f"Exercises cataloged: **{totals[6]}**.")
+    summary.append(f"Verified main-text items: **{len(main_text)}** ({numbered_verified} numbered items "
+                   f"and {len(main_text) - numbered_verified} definitions or prose claims). "
+                   f"Exercises cataloged: **{totals[6]}** ({len(checked) - len(main_text)} verified).")
     if in_index[SUPPLEMENTARY] or by_scope[SUPPLEMENTARY]:
         summary += ["", f"Supplementary documents are outside the Chapter {chapters[0]}–{chapters[-1]} "
                         f"totals above:", "", *SUMMARY_HEAD,
@@ -470,38 +560,16 @@ def render_coverage(text: str, blocks: dict[str, str]) -> tuple[str, list[str]]:
     return text, errors
 
 
-def render_lean_check(ledgers: list[Ledger]) -> str:
-    entries = [(row.id, row.declaration) for ledger in ledgers for row in ledger.rows
-               if row.status in VERIFIED and row.declaration]
+def render_declarations(ledgers: list[Ledger]) -> str:
+    """The verified rows as lines `ID<TAB>declaration`, for the Lean checks to read."""
     lines = [
-        "import ProjectEpisteme",
-        "",
-        "/-!",
-        "Every ledger row whose status is `existing`, `bridged`, or `new-proved` names a Lean",
-        "declaration. This check fails if one of them does not exist in the built library.",
-        "",
-        "Generated by `python3 checks/ledger.py --write` from `docs/ledger/`. Do not edit it by hand.",
-        "-/",
-        "",
-        "open Lean Elab Command",
-        "",
-        "private def ledgerDeclarations : List (String × Name) := [",
+        "# Generated by `python3 checks/ledger.py --write` from `docs/ledger/`. Do not edit it by hand.",
+        "# One verified ledger row per line: the source ID, a tab, and the Lean declaration it names.",
+        "# `checks/LedgerDeclarations.lean` and `checks/AxiomAudit.lean` read this file.",
     ]
-    lines += [f"  (\"{source_id}\", `{name}){',' if i < len(entries) - 1 else ''}"
-              for i, (source_id, name) in enumerate(entries)]
-    lines += [
-        "]",
-        "",
-        "run_cmd do",
-        "  let env ← getEnv",
-        "  let missing := ledgerDeclarations.filter fun (_, name) => !env.contains name",
-        "  unless missing.isEmpty do",
-        "    throwError m!\"Ledger declarations not found: \\",
-        "      {\", \".intercalate (missing.map fun (id, name) => s!\"{id} {name}\")}\"",
-        "  logInfo m!\"All {ledgerDeclarations.length} ledger declarations exist.\"",
-        "",
-    ]
-    return "\n".join(lines)
+    lines += [f"{row.id}\t{row.declaration}" for ledger in ledgers for row in ledger.rows
+              if row.status in VERIFIED and row.declaration]
+    return "\n".join(lines) + "\n"
 
 
 def run(root: Path, write: bool = False) -> list[str]:
@@ -514,6 +582,10 @@ def run(root: Path, write: bool = False) -> list[str]:
         if ledger:
             ledgers.append(ledger)
             errors += check_ledger(ledger, sources)
+    if any(ledger.malformed() for ledger in ledgers):
+        # The remaining checks read the kind, status and Lean cell of every row. A row with the
+        # wrong number of cells has none of them at a known position, so report it first.
+        return errors + check_links(root)
     ids, problems = lean_ids(root)
     errors += problems
     errors += check_lean_links(ledgers, ids)
@@ -522,16 +594,17 @@ def run(root: Path, write: bool = False) -> list[str]:
     current = coverage_path.read_text(encoding="utf-8")
     generated, problems = render_coverage(current, coverage_blocks(ledgers, sources))
     errors += problems
-    lean_path = root / LEAN_CHECK
-    lean = render_lean_check(ledgers)
+    declarations_path = root / DECLARATIONS
+    declarations = render_declarations(ledgers)
     if write:
         coverage_path.write_text(generated, encoding="utf-8")
-        lean_path.write_text(lean, encoding="utf-8")
+        declarations_path.write_text(declarations, encoding="utf-8")
     else:
         if generated != current:
             errors.append(f"{COVERAGE} is out of date; run `python3 checks/ledger.py --write`")
-        if not lean_path.is_file() or lean_path.read_text(encoding="utf-8") != lean:
-            errors.append(f"{LEAN_CHECK} is out of date; run `python3 checks/ledger.py --write`")
+        if (not declarations_path.is_file()
+                or declarations_path.read_text(encoding="utf-8") != declarations):
+            errors.append(f"{DECLARATIONS} is out of date; run `python3 checks/ledger.py --write`")
     errors += check_links(root)
     return errors
 

@@ -28,6 +28,7 @@ public import ProjectEpisteme.Category.AlgD.C2.Prof
 public import ProjectEpisteme.Category.AlgD.C2.Sheaf2
 public import ProjectEpisteme.Category.AlgD.C2.Simplex
 public import ProjectEpisteme.Category.AlgD.C2.SimplexTop
+public import ProjectEpisteme.Category.Basic.Codensity
 public import ProjectEpisteme.Category.Basic.Comma
 public import ProjectEpisteme.Category.Basic.Elements
 public import ProjectEpisteme.Category.Basic.FunctorCategory
