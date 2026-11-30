@@ -16,10 +16,10 @@ This report counts the rows of the [alg-d ledgers](ledger/algd/) against the [so
 | --- | --- | --- | --- | --- | --- |
 | Chapter 0 | 8 / 8 | 120 / 120 | 189 | 180 | 2 |
 | Chapter 1 | 5 / 5 | 121 / 121 | 175 | 154 | 0 |
-| Chapter 2 | 10 / 10 | 203 / 203 | 349 | 329 | 0 |
-| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **663** | **2** |
+| Chapter 2 | 10 / 10 | 203 / 203 | 349 | 334 | 0 |
+| **Chapters 0–2** | **23 / 23** | **444 / 444** | **713** | **668** | **2** |
 
-Verified main-text items: **663** (419 numbered items and 244 definitions or prose claims). Exercises cataloged: **2**.
+Verified main-text items: **668** (422 numbered items and 246 definitions or prose claims). Exercises cataloged: **2**.
 
 Supplementary documents are outside the Chapter 0–2 totals above:
 
@@ -59,10 +59,10 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C2-ISBELL](ledger/algd/C2-ISBELL.md) | 9 | 3 (3 + 0) | 2 | 4 | 0 | 0 | 0 | 2 | 7 | 0 | 0 | 9 |
 | [C2-KAN](ledger/algd/C2-KAN.md) | 72 | 55 (47 + 8) | 12 | 5 | 0 | 0 | 23 | 11 | 31 | 0 | 7 | 65 |
 | [C2-LOG](ledger/algd/C2-LOG.md) | 14 | 8 (8 + 0) | 3 | 3 | 0 | 0 | 0 | 2 | 12 | 0 | 0 | 14 |
-| [C2-PROF](ledger/algd/C2-PROF.md) | 40 | 13 (13 + 0) | 15 | 12 | 0 | 5 | 3 | 5 | 27 | 0 | 0 | 35 |
+| [C2-PROF](ledger/algd/C2-PROF.md) | 40 | 13 (13 + 0) | 15 | 12 | 0 | 0 | 3 | 5 | 32 | 0 | 0 | 40 |
 | [C2-SHEAF2](ledger/algd/C2-SHEAF2.md) | 45 | 24 (20 + 4) | 10 | 11 | 0 | 0 | 11 | 9 | 25 | 0 | 0 | 45 |
 | [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 13 | 20 | 42 | 0 | 4 | 75 |
-| **Chapter 2** | **349** | **203 (184 + 19)** | **86** | **60** | **0** | **5** | **63** | **82** | **184** | **0** | **15** | **329** |
+| **Chapter 2** | **349** | **203 (184 + 19)** | **86** | **60** | **0** | **0** | **63** | **82** | **189** | **0** | **15** | **334** |
 | [SUP-KANSHORT](ledger/algd/SUP-KANSHORT.md) | 66 | 29 (28 + 1) | 28 | 9 | 0 | 2 | 29 | 19 | 10 | 0 | 6 | 58 |
 | **Supplementary** | **66** | **29 (28 + 1)** | **28** | **9** | **0** | **2** | **29** | **19** | **10** | **0** | **6** | **58** |
 <!-- END GENERATED: by-document -->
@@ -592,6 +592,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C2-PROF-D07 | `ProjectEpisteme.AlgD.Prof.profComp` | new-proved |
 | ALGD-C2-PROF-D08 | `ProjectEpisteme.AlgD.Prof.profunctor_id_def` | existing |
 | ALGD-C2-PROF-R02 | `ProjectEpisteme.AlgD.Prof.profComp_id` | new-proved |
+| ALGD-C2-PROF-03 | `ProjectEpisteme.AlgD.Prof.profCompIsoComp` | new-proved |
 | ALGD-C2-PROF-D09 | `ProjectEpisteme.AlgD.Prof.toProfunctor_obj_obj` | existing |
 | ALGD-C2-PROF-R03 | `ProjectEpisteme.AlgD.Prof.toProfunctor_eq_and_toProfunctorRev_iso` | new-proved |
 | ALGD-C2-PROF-R04 | `ProjectEpisteme.AlgD.Prof.profComp_toProfunctor` | new-proved |
@@ -602,12 +603,16 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C2-PROF-05 | `ProjectEpisteme.AlgD.Prof.sigmaFunctor` | new-proved |
 | ALGD-C2-PROF-06 | `ProjectEpisteme.AlgD.Prof.sigma_phi_adjunction` | new-proved |
 | ALGD-C2-PROF-R06 | `ProjectEpisteme.AlgD.Prof.sigmaFullyFaithful` | new-proved |
+| ALGD-C2-PROF-R07 | `ProjectEpisteme.AlgD.Prof.profComp_toProfunctor_iso` | new-proved |
 | ALGD-C2-PROF-D12 | `ProjectEpisteme.AlgD.Prof.psiObj` | new-proved |
 | ALGD-C2-PROF-07 | `ProjectEpisteme.AlgD.Prof.psiFunctor` | new-proved |
 | ALGD-C2-PROF-D13 | `ProjectEpisteme.AlgD.Prof.lambdaFunctor` | new-proved |
 | ALGD-C2-PROF-R08 | `ProjectEpisteme.AlgD.Prof.cpHomEquiv` | new-proved |
 | ALGD-C2-PROF-08 | `ProjectEpisteme.AlgD.Prof.lambdaFullyFaithful` | new-proved |
 | ALGD-C2-PROF-09 | `ProjectEpisteme.AlgD.Prof.phiLambdaIso` | new-proved |
+| ALGD-C2-PROF-10 | `ProjectEpisteme.AlgD.Prof.omega` | new-proved |
+| ALGD-C2-PROF-R09 | `ProjectEpisteme.AlgD.Prof.omegaPoint` | new-proved |
+| ALGD-C2-PROF-11 | `ProjectEpisteme.AlgD.Prof.isPointwise_iff_comma` | new-proved |
 | ALGD-C2-PROF-12 | `ProjectEpisteme.AlgD.Prof.psi_lambda_adjunction` | new-proved |
 | ALGD-C2-PROF-D14 | `ProjectEpisteme.AlgD.Prof.upFunctor` | new-proved |
 | ALGD-C2-PROF-R10 | `ProjectEpisteme.AlgD.Prof.upDownAdj` | new-proved |
