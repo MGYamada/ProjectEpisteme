@@ -473,6 +473,10 @@ theorem rightUnitor_hom_eq_eqToHom (X : ColoredBraid A) :
 def toList (X : ColoredBraid A) : List A :=
   List.ofFn X.color
 
+@[simp]
+theorem length_toList (X : ColoredBraid A) : X.toList.length = X.len :=
+  List.length_ofFn
+
 /-- The word with the letters of a list. -/
 def ofList (l : List A) : ColoredBraid A :=
   ⟨l.length, l.get⟩

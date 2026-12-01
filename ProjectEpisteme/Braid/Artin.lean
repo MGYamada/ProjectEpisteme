@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.GroupTheory.PresentedGroup
 
@@ -139,6 +140,26 @@ theorem induction_on {motive : BraidGroup n → Prop} (b : BraidGroup n)
   | mul x y _ _ hx hy => exact mul x y hx hy
   | inv x _ hx => exact inv x hx
 
+/-- Induction over `B_n` along words: a property that holds for `1` and passes from `a` to
+`a * σ i` and to `a * (σ i)⁻¹` holds for every braid. It needs no step for inverses, so it applies
+to properties of a homomorphism into a monoid. -/
+@[elab_as_elim]
+theorem induction_on' {motive : BraidGroup n → Prop} (b : BraidGroup n) (one : motive 1)
+    (mul_σ : ∀ (a : BraidGroup n) (i : Fin (n - 1)), motive a → motive (a * σ i))
+    (mul_σ_inv : ∀ (a : BraidGroup n) (i : Fin (n - 1)), motive a → motive (a * (σ i)⁻¹)) :
+    motive b := by
+  have hb : b ∈ Subgroup.closure (Set.range (BraidGroup.σ : Fin (n - 1) → BraidGroup n)) := by
+    rw [closure_range_σ]
+    exact Subgroup.mem_top b
+  induction hb using Subgroup.closure_induction_right with
+  | one => exact one
+  | mul_right x _ y hy hx =>
+    obtain ⟨i, rfl⟩ := hy
+    exact mul_σ x i hx
+  | mul_inv_cancel x _ y hy hx =>
+    obtain ⟨i, rfl⟩ := hy
+    exact mul_σ_inv x i hx
+
 section lift
 
 variable {G : Type*} [Group G]
@@ -264,8 +285,8 @@ theorem σ_ne_one (i : Fin (n - 1)) : σ i ≠ 1 := by
 abbrev σ₀ : BraidGroup 2 :=
   σ ⟨0, Nat.one_pos⟩
 
-/-- `B_2 ≃* Multiplicative ℤ` (roadmap §2.1): the group has one generator and no relations, and the isomorphism
-is the exponent sum. -/
+/-- `B_2 ≃* Multiplicative ℤ` (roadmap §2.1): the group has one generator and no relations, and
+the isomorphism is the exponent sum. -/
 def twoEquivInt : BraidGroup 2 ≃* Multiplicative ℤ :=
   MonoidHom.toMulEquiv (expSum 2) (zpowersHom (BraidGroup 2) σ₀)
     (by
