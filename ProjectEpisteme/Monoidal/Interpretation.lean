@@ -19,7 +19,8 @@ category the source defines the functor from the braid category by `φ(τ_i) = 1
 and says that relation BG1 follows from B7 of its Proposition 1 and BG2 from functoriality of
 the tensor product. Ledger: `docs/ledger/js/JS86.md`, row JS86-S4-04, which stays unreviewed:
 this file builds the functor, `InterpretationMonoidal.lean` gives it its strong monoidal
-structure, and its braided structure and the equivalence of Theorem 4 are not done.
+structure, `InterpretationBraided.lean` proves that it is braided, and the equivalence of
+Theorem 4 is not done.
 
 For a braided monoidal category `C` and a family `F : A → C`, this file defines the functor
 `ColoredBraid.interp F : ColoredBraid A ⥤ C`.

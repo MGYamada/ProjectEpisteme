@@ -44,4 +44,5 @@ public import ProjectEpisteme.Category.Basic.PointedTop
 public import ProjectEpisteme.Category.Basic.Subcategory
 public import ProjectEpisteme.Monoidal.ColoredBraid
 public import ProjectEpisteme.Monoidal.Interpretation
+public import ProjectEpisteme.Monoidal.InterpretationBraided
 public import ProjectEpisteme.Monoidal.InterpretationMonoidal
