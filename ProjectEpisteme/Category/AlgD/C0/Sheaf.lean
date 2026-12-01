@@ -29,7 +29,14 @@ retrieved 2026-11-26. Ledger: `docs/ledger/algd/C0-SHEAF.md`.
   type in the universe `u` of `X`, which loses nothing, since a cover can be indexed by the set of
   its members.
 * The source's sheaf condition (`IsSheafOf`) is proved equivalent to mathlib's `IsSheaf`.
-* The real-valued function sheaves use `ℝ : Type`, so their spaces are in `TopCat.{0}`.
+* The continuous real-valued functions (例 1, 例 5) are on a space `X : TopCat.{u}` in any
+  universe `u`. Their sections `C(U, ℝ)` are in `Type u`, the universe of the index types of the
+  covers, so `ℝ : Type` needs no universe lift. The sheaf condition comes from mathlib's sheaf of
+  functions satisfying a local predicate (`TopCat.subpresheafToTypes.isSheaf`), since
+  `TopCat.sheafToTop` needs the target in the universe of `X`.
+* The smooth real-valued functions (例 3, 例 5) are on a manifold `M : Type`, because mathlib's
+  `smoothSheaf` takes the manifold and the target `ℝ` in one universe. The model spaces `E` and
+  `H` are in any universes.
 -/
 
 @[expose] public section
@@ -176,21 +183,35 @@ theorem isSheafOf_iff (F : (Opens X)ᵒᵖ ⥤ Type w) :
     · obtain ⟨f, hf, -⟩ := h V s hs
       exact ⟨f, hf⟩
 
+/-- The presheaf of continuous functions (例 1) on a space `X` in any universe `u` is a sheaf. Its
+sections `C(U, ℝ)` are in `Type u`, and it is isomorphic to mathlib's sheaf of the functions
+`U → ℝ` satisfying the local predicate of continuity. This is the continuous-function assertion of
+`continuous_smooth_isSheaf`, without the universe levels of the smooth assertion. -/
+theorem continuousPresheaf_isSheafOf (X : TopCat.{u}) :
+    IsSheafOf (continuousPresheaf X).toFunctor := by
+  rw [isSheafOf_iff]
+  refine TopCat.Presheaf.isSheaf_of_iso ?_ (subpresheafToTypes.isSheaf (continuousLocal X ℝ))
+  exact NatIso.ofComponents fun U ↦
+    { hom := TypeCat.ofHom fun f ↦ ⟨f.1, f.2⟩
+      inv := TypeCat.ofHom fun f : C((unop U : Opens X), ℝ) ↦ ⟨f, f.continuous⟩ }
+
 /-- `ALGD-C0-SHEAF-05` (例 5, p.3).
 The presheaf of continuous functions (例 1) is a sheaf: locally equal functions are equal, and
 local functions agreeing on overlaps glue. The presheaf of smooth functions (例 3) is a sheaf as
-well. -/
+well. The space `X` of the continuous functions is in any universe; the manifold `M` of the smooth
+functions is in `Type`. -/
 theorem continuous_smooth_isSheaf :
-    (∀ X : TopCat.{0}, IsSheafOf (continuousPresheaf X).toFunctor) ∧
+    (∀ X : TopCat.{u}, IsSheafOf (continuousPresheaf X).toFunctor) ∧
       ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
         (I : ModelWithCorners ℝ E H) (M : Type) [TopologicalSpace M] [ChartedSpace H M],
-        IsSheafOf (smoothSheaf I 𝓘(ℝ) M ℝ).presheaf := by
-  refine ⟨fun X ↦ ?_, fun I M _ _ ↦ (isSheafOf_iff _).2 (smoothSheaf I 𝓘(ℝ) M ℝ).2⟩
-  rw [isSheafOf_iff]
-  refine TopCat.Presheaf.isSheaf_of_iso ?_ (sheafToTop (X := X) (TopCat.of ℝ)).2
-  exact NatIso.ofComponents fun U ↦
-    { hom := TypeCat.ofHom fun f ↦ ⟨f.hom.1, f.hom.2⟩
-      inv := TypeCat.ofHom fun f ↦ TopCat.ofHom f }
+        IsSheafOf (smoothSheaf I 𝓘(ℝ) M ℝ).presheaf :=
+  ⟨continuousPresheaf_isSheafOf, fun I M _ _ ↦ (isSheafOf_iff _).2 (smoothSheaf I 𝓘(ℝ) M ℝ).2⟩
+
+/-- The continuous-function assertion of `continuous_smooth_isSheaf` applies to a space in any
+universe `u`. The two remaining universe levels of the theorem are those of `E` and `H` in the
+smooth assertion, which this conjunct does not use. -/
+example (X : TopCat.{u}) : IsSheafOf (continuousPresheaf X).toFunctor :=
+  continuous_smooth_isSheaf.{u, 0, 0}.1 X
 
 /-- `ALGD-C0-SHEAF-06` (例 6, pp.3–4).
 The presheaf of constant functions (例 2) need not be a sheaf: if `X` has disjoint nonempty open
@@ -313,6 +334,9 @@ output is pinned with `#guard_msgs`, so `lake build` fails if it changes. -/
 
 /-- info: 'ProjectEpisteme.AlgD.TopSheaf.IsSheafOf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms IsSheafOf
+
+/-- info: 'ProjectEpisteme.AlgD.TopSheaf.continuousPresheaf_isSheafOf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms continuousPresheaf_isSheafOf
 
 /-- info: 'ProjectEpisteme.AlgD.TopSheaf.continuous_smooth_isSheaf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms continuous_smooth_isSheaf
