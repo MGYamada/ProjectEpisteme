@@ -745,6 +745,8 @@ JS86-S2-D02	ProjectEpisteme.BraidGroup
 JS86-S2-D03	ProjectEpisteme.BraidGroup.shift
 JS86-S2-R01	ProjectEpisteme.BraidGroup.commute_shift_shift
 JS86-S2-D04	ProjectEpisteme.BraidGroup.juxtHom
+JS86-S2-D05	ProjectEpisteme.ColoredBraid.category
+JS86-S2-R02	ProjectEpisteme.ColoredBraid.monoidalCategory
 JS86-S2-D06	ProjectEpisteme.BraidGroup.crossing
 JS86-S2-R03	ProjectEpisteme.BraidGroup.crossing_naturality
 JS86-S2-R04	ProjectEpisteme.BraidGroup.crossing_add_right

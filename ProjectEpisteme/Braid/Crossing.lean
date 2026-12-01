@@ -411,6 +411,13 @@ theorem crossing_zero_left (n : ℕ) : crossing 0 n = 1 :=
 theorem crossing_zero_right (m : ℕ) : crossing m 0 = 1 :=
   cross_zero_right 0 m
 
+/-- The block crossing commutes with the renaming of generators along equalities of the two
+strand counts. -/
+theorem cast_crossing {m' n' : ℕ} (hm : m = m') (hn : n = n') :
+    cast (congrArg₂ (· + ·) hm hn) (crossing m n) = crossing m' n' := by
+  subst hm hn
+  rfl
+
 /-- The crossing of one strand with one strand is the generator of `B_2`. -/
 theorem crossing_one_one : crossing 1 1 = σ₀ := by
   rw [crossing, cross_one_left, row_succ, row_zero, mul_one]
