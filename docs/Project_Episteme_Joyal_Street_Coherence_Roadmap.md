@@ -129,7 +129,7 @@ Each phase should be independently reviewable and should have explicit theorem-l
 
 ### Status (1 December 2026)
 
-Phases 0, 1 and 2 are done, and Phase 3 has its first part, the interpretation functor. The rest of Phase 3 and Phases 4–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
+Phases 0, 1 and 2 are done, and Phase 3 has the interpretation functor with its strong monoidal structure. The rest of Phase 3 and Phases 4–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
 
 **Phase 0 — foundation audit.** Checked in the pinned mathlib (`56a005855ea17e0b0958f73ec801ae140b0a1679`, Lean v4.35.0).
 
@@ -187,7 +187,18 @@ Two decisions of Phase 2, for §4, items 2 and 3:
 | Endpoints | `braidSteps_target_ofFn`: the steps of a braid `b` on the list of `c : Fin n → A` end at the list of `c ∘ toPerm b`. So the steps of the braid of a morphism `X ⟶ Y` end at `Y`. |
 | Functor | `interp`, with `map_id` and `map_comp`. The interpretation of a generator is the braiding of `C` (`interpMap_of_braid_eq_σ`, `interp_map_braiding_of_of`). |
 
-**Next: the rest of Phase 3.** (1) The strong monoidal structure of `interp F`: the comparison `tensorList F l ⊗ tensorList F l' ≅ tensorList F (l ++ l')`, and its naturality, which reduces to two statements about steps, one for a braid on the left block and one for a braid on the right block, each checked on generators by `BraidGroup.induction_on'`. (2) `interp F` is braided: the interpretation of the block crossing is the braiding of the two tensor products, by the recursion of `cross` and the hexagons. (3) The category of strong braided monoidal functors, and the equivalence with `Discrete A ⥤ C` by restriction to one-letter words, including monoidal natural transformations. Catalog Joyal–Street 1991, Theorems 3.1–3.2, and Proposition 1 of the 1986 report with these steps.
+**Phase 3 — interpretation, monoidal structure.** [`Monoidal/InterpretationMonoidal.lean`](../ProjectEpisteme/Monoidal/InterpretationMonoidal.lean) makes `interp F` a strong monoidal functor (`ColoredBraid.interpMonoidal`).
+
+| Step | Contents |
+| --- | --- |
+| Tensorator | `appendIso F l l' : tensorList F l ⊗ tensorList F l' ≅ tensorList F (l ++ l')`, with associativity and the right unit law up to `List.append_assoc` and `List.append_nil`. The tensorator of two words is `appendIso` followed by the identification of `X.toList ++ Y.toList` with `(X ⊗ Y).toList`. |
+| Steps on a block | `Step.appendRight` and `Step.appendLeft` extend a step to a concatenation. The braiding step at a position of one block is the extension of the step on that block (`swapStep_append_right`, `swapStep_append_left`). |
+| Braids on a block | By `BraidGroup.induction_on'`: a braid placed on the first strands acts on the left block (`braidSteps_shift_zero_step`), and a braid placed after the strands of `l₁` acts on the right block (`braidSteps_shift_step`). These give the naturality of the tensorator in each variable. |
+| Coherence | The associator and the unitors of the colored braid category have identity braids, so their interpretations are identifications of tensor products (`interpMap_of_braid_eq_one`). Associativity and unitality of the tensorator are the two properties of `appendIso`. |
+
+`tensorList` is reducible, so that `rw`, `simp` and mathlib's `monoidal` tactic see the tensor product of `a :: l` as `F a ⊗ tensorList F l`.
+
+**Next: the rest of Phase 3.** (1) `interp F` is braided: the interpretation of the block crossing is the braiding of the two tensor products, conjugated by `appendIso`. The recursion `cross s (m + 1) n = cross (s + 1) m n * row s n` matches the hexagon for a tensor product on the left, and the recursion of `row` matches the hexagon for a tensor product on the right; `shift_cross`, `shift_row` and `braidSteps_shift_step` move the crossing to its offset. (2) The category of strong braided monoidal functors, and the equivalence with `Discrete A ⥤ C` by restriction to one-letter words, including monoidal natural transformations. Catalog Joyal–Street 1991, Theorems 3.1–3.2, and Proposition 1 of the 1986 report with these steps.
 
 ## 4. Critical risks and design decisions
 
