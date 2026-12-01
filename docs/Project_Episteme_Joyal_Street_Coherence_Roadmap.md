@@ -129,7 +129,7 @@ Each phase should be independently reviewable and should have explicit theorem-l
 
 ### Status (1 December 2026)
 
-Phases 0, 1 and 2 are done, and Phase 3 has the interpretation functor with its strong monoidal structure. The rest of Phase 3 and Phases 4–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
+Phases 0, 1 and 2 are done, and Phase 3 has the interpretation as a braided strong monoidal functor. The rest of Phase 3, which is the universal property, and Phases 4–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
 
 **Phase 0 — foundation audit.** Checked in the pinned mathlib (`56a005855ea17e0b0958f73ec801ae140b0a1679`, Lean v4.35.0).
 
@@ -198,7 +198,18 @@ Two decisions of Phase 2, for §4, items 2 and 3:
 
 `tensorList` is reducible, so that `rw`, `simp` and mathlib's `monoidal` tactic see the tensor product of `a :: l` as `F a ⊗ tensorList F l`.
 
-**Next: the rest of Phase 3.** (1) `interp F` is braided: the interpretation of the block crossing is the braiding of the two tensor products, conjugated by `appendIso`. The recursion `cross s (m + 1) n = cross (s + 1) m n * row s n` matches the hexagon for a tensor product on the left, and the recursion of `row` matches the hexagon for a tensor product on the right; `shift_cross`, `shift_row` and `braidSteps_shift_step` move the crossing to its offset. (2) The category of strong braided monoidal functors, and the equivalence with `Discrete A ⥤ C` by restriction to one-letter words, including monoidal natural transformations. Catalog Joyal–Street 1991, Theorems 3.1–3.2, and Proposition 1 of the 1986 report with these steps.
+**Phase 3 — interpretation, braided structure.** [`Monoidal/InterpretationBraided.lean`](../ProjectEpisteme/Monoidal/InterpretationBraided.lean) proves that `interp F` is braided (`ColoredBraid.interpBraided`).
+
+| Step | Contents |
+| --- | --- |
+| One strand across a block | `rowHom F a l₂ rest` is the braiding of `F a` with the tensor product of `l₂`, inside the tensor product of `a :: (l₂ ++ rest)`. Its recursion `rowHom_cons` is the hexagon `braiding_tensor_right_hom`. `braidSteps_row_step`: the steps of `row 0 n` are `rowHom`, by induction on `l₂` along `row s (n + 1) = gen s * row (s + 1) n`. |
+| A block across a block | `crossHom F l₁ l₂` is the braiding of the tensor products of `l₁` and `l₂`, conjugated by `appendIso`. Its recursion `crossHom_cons` is the hexagon `braiding_tensor_left_hom`. `braidSteps_cross_step`: the steps of `cross 0 m n` are `crossHom`, by induction on `l₁` along `cross s (m + 1) n = cross (s + 1) m n * row s n`. |
+| Offsets | The tail of each product is a braid placed after the first strand: `shift_row`, `shift_cross`, and `braidSteps_shift_one_step` for its steps. |
+| Functor | `interpMap_braiding`: the interpretation of the braiding of two words is the braiding of their tensor products, between the tensor products of the two concatenations. |
+
+So `interp F` is a braided strong monoidal functor with `(interp F).obj (of a) = F a ⊗ 𝟙_ C`. This is the existence half of the universal property.
+
+**Next: the rest of Phase 3, the universal property.** (1) Define the category of braided strong monoidal functors `ColoredBraid A ⥤ C` with monoidal natural transformations, and the restriction functor to `Discrete A ⥤ C` along the one-letter words. (2) Essential surjectivity: `interp F` restricts to `F` up to the right unitor. (3) Full faithfulness: for a braided strong monoidal functor `G`, the tensorators of `G` give a comparison `tensorList (G ∘ of) X.toList ≅ G.obj X`, natural in `X` because `G` is braided, and every monoidal natural transformation is determined by its components at the letters. This needs every word to be an iterated tensor product of letters, as a statement about objects of `ColoredBraid A`. Catalog Joyal–Street 1991, Theorems 3.1–3.2, and Proposition 1 of the 1986 report with these steps.
 
 ## 4. Critical risks and design decisions
 
