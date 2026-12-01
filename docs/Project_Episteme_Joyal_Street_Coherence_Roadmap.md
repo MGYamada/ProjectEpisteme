@@ -129,7 +129,7 @@ Each phase should be independently reviewable and should have explicit theorem-l
 
 ### Status (1 December 2026)
 
-Phases 0, 1 and 2 are done. Phases 3–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
+Phases 0, 1 and 2 are done, and Phase 3 has its first part, the interpretation functor. The rest of Phase 3 and Phases 4–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
 
 **Phase 0 — foundation audit.** Checked in the pinned mathlib (`56a005855ea17e0b0958f73ec801ae140b0a1679`, Lean v4.35.0).
 
@@ -176,7 +176,18 @@ Two decisions of Phase 2, for §4, items 2 and 3:
 - A morphism stores its braid on the strands of its source, and the braid of the second morphism of a composite is renamed by `BraidGroup.cast` along the equality of the lengths. Every law of the category is then an equation in one braid group, proved from Phase 1.
 - The equalities of words such as `(X ⊗ Y) ⊗ Z = X ⊗ (Y ⊗ Z)` are propositional, because `(m + n) + p` and `m + (n + p)` are different lengths for Lean. The category is a `MonoidalCategory` whose pentagon and triangle are proved. A strict structure with definitional associativity is not available on words indexed by their length.
 
-**Next: Phase 3.** For a braided monoidal category `C` and a family `F : A → C`, define the interpretation functor `ColoredBraid A ⥤ C`. On objects it is the tensor product of the letters in a fixed bracketing. On morphisms it sends `σ i` to the braiding of the two adjacent factors, between the bracketed products of the two words, and the Artin relations have to be checked through `BraidGroup.lift`: the braid relation by the Yang–Baxter equation `BraidedCategory.yang_baxter`, and the commutation of distant generators by functoriality of the tensor product. A braid changes the word, so the target of `lift` is not one automorphism group; it has to be a group that collects the isomorphisms between the products of all rearrangements of a word. Then prove that the functor is braided strong monoidal, that restriction to one-letter words is an equivalence onto `Discrete A ⥤ C` (define the category of strong braided monoidal functors first), and that it is compatible with monoidal natural transformations. Catalog Joyal–Street 1991, Theorems 3.1–3.2, and Proposition 1 of the 1986 report with this phase.
+**Phase 3 — interpretation, first part.** [`Monoidal/Interpretation.lean`](../ProjectEpisteme/Monoidal/Interpretation.lean) defines the functor `ColoredBraid.interp F : ColoredBraid A ⥤ C` for a braided monoidal category `C` and a family `F : A → C`.
+
+| Step | Contents |
+| --- | --- |
+| Objects | A word goes to the tensor product of its letters, nested to the right and ending with the unit (`tensorList`). `C` need not be strict, and no strictification is used. |
+| Braiding steps | `swapHom X Y W : X ⊗ (Y ⊗ W) ⟶ Y ⊗ (X ⊗ W)` is the braiding of the first two factors, with the Yang–Baxter equation `swapHom_yang_baxter` (from mathlib's `BraidedCategory.yang_baxter` and the `monoidal` tactic) and naturality in `W`. `swapStep F i l` is the braiding at positions `i` and `i + 1` of the tensor product of a list. |
+| Artin relations | `swapStep_braid` (the braid relation, on lists that are long enough) and `swapStep_comm` (distant generators), with `swapStep_comp_swapStep'` for the inverse. The lists are built by recursion, so the exchanged list unfolds by definition and these proofs need no transport. |
+| From the braid group | A braid changes the word, so the target of `BraidGroup.lift` is the monoid `StepFamily F n` of choices of a step out of every list of length `n`. `braidSteps F n : BraidGroup n →* StepFamily F n` goes through its units. |
+| Endpoints | `braidSteps_target_ofFn`: the steps of a braid `b` on the list of `c : Fin n → A` end at the list of `c ∘ toPerm b`. So the steps of the braid of a morphism `X ⟶ Y` end at `Y`. |
+| Functor | `interp`, with `map_id` and `map_comp`. The interpretation of a generator is the braiding of `C` (`interpMap_of_braid_eq_σ`, `interp_map_braiding_of_of`). |
+
+**Next: the rest of Phase 3.** (1) The strong monoidal structure of `interp F`: the comparison `tensorList F l ⊗ tensorList F l' ≅ tensorList F (l ++ l')`, and its naturality, which reduces to two statements about steps, one for a braid on the left block and one for a braid on the right block, each checked on generators by `BraidGroup.induction_on'`. (2) `interp F` is braided: the interpretation of the block crossing is the braiding of the two tensor products, by the recursion of `cross` and the hexagons. (3) The category of strong braided monoidal functors, and the equivalence with `Discrete A ⥤ C` by restriction to one-letter words, including monoidal natural transformations. Catalog Joyal–Street 1991, Theorems 3.1–3.2, and Proposition 1 of the 1986 report with these steps.
 
 ## 4. Critical risks and design decisions
 
