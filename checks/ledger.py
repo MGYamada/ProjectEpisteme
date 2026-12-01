@@ -13,20 +13,26 @@ The checks follow `docs/Project_Episteme_Category_Strategy.md`, section 6:
   row with another number of cells is reported with its line, and the checks that read the
   rows of every ledger (docstrings and generated files) are skipped until it is repaired;
 * the numbered rows cover 1..max exactly, and the header counts match the rows;
-* the header's date, pages, hash, numbering and `定義.` count match `docs/algd-source-index.md`;
+* the header's date, pages, hash, numbering and `定義.` count match the active revision of the
+  PDF in `docs/algd-source-index.md`. The index keeps a row for every revision, and the active
+  one is the row with the latest printed date, wherever it stands in the table. Two rows of one
+  PDF are reported when they share a printed date, since neither is the later one, or a hash,
+  since they are one file;
 * a ledger `C<k>-<SLUG>.md` belongs to Chapter k and uses IDs `ALGD-C<k>-<SLUG>-…`, and a
   ledger `SUP-<SLUG>.md` belongs to the index's Supplementary section and uses IDs
   `ALGD-SUP-<SLUG>-…`. Supplementary ledgers are reported separately and do not count toward
   the chapter totals;
-* every verified row (`existing`, `bridged`, `new-proved`) has a Lean cell that starts with a
-  fully qualified declaration and a review cell with text, and every `unreviewed` row names no
-  declaration;
+* every verified row (`existing`, `bridged`, `new-proved`) has a location cell, a statement
+  cell and a review cell with text, and a Lean cell that starts with a fully qualified
+  declaration. A cell without a letter or a digit, such as `—`, has no text. Every
+  `unreviewed` row names no declaration;
 * every source ID in a Lean docstring belongs to a verified row naming that declaration, and
   every verified row naming a `ProjectEpisteme` declaration has its ID in that docstring. A
   docstring starts with one ID, or with several IDs separated by commas when rows share the
   declaration (for example a result that a later PDF restates). This check reads the Lean
-  sources as text and skips comments. `checks/LedgerDeclarations.lean` repeats it on the
-  docstrings of the compiled declarations;
+  sources as text and skips comments. It finds the namespace of a declaration by Lean's scope
+  rules, so `end A.B` closes two scopes. `checks/LedgerDeclarations.lean` repeats the check on
+  the docstrings of the compiled declarations;
 * the coverage report counts verified main-text items without the exercises;
 * relative links and their heading anchors in the Markdown files resolve.
 
@@ -63,7 +69,13 @@ SUPPLEMENTARY = "SUP"
 CELL_SPLIT = re.compile(r"(?<!\\)\|")
 CELLS = 9
 NAME_RE = re.compile(r"`([^`\s]+)`")
-EMPTY = {"", "—", "-"}
+TEXT_RE = re.compile(r"[^\W_]")
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+# A Lean command that opens or closes a scope, with its name if it has one: `namespace A.B`,
+# `section`, `@[expose] public section`, `noncomputable section A`, `mutual`, `end`, `end A.B`.
+SCOPE_RE = re.compile(
+    r"^[ \t]*(?:@\[[^\]\n]*\][ \t]*)?(?:(?:public|noncomputable|meta)[ \t]+)*"
+    r"(namespace|section|mutual|end)(?!\S)(?:[ \t]+(\S+))?", re.MULTILINE)
 
 
 @dataclass
@@ -78,6 +90,14 @@ class Row:
     @property
     def kind(self) -> str:
         return self.cells[1].split(" ")[0]
+
+    @property
+    def location(self) -> str:
+        return self.cells[2]
+
+    @property
+    def statement(self) -> str:
+        return self.cells[3]
 
     @property
     def status(self) -> str:
@@ -162,6 +182,14 @@ def leading_int(text: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
+def has_text(cell: str) -> bool:
+    """Whether a cell says something: it holds a letter or a digit.
+
+    An empty cell does not, and neither does a placeholder such as `—`, `-`, `–`, `…` or `?`.
+    """
+    return bool(TEXT_RE.search(cell))
+
+
 def read_ledger(root: Path, path: Path) -> tuple[Ledger | None, list[str]]:
     match = LEDGER_NAME.fullmatch(path.stem)
     where = path.relative_to(root)
@@ -183,7 +211,15 @@ def read_ledger(root: Path, path: Path) -> tuple[Ledger | None, list[str]]:
 
 
 def read_sources(root: Path) -> tuple[dict[str, Source], list[str]]:
-    sources: dict[str, Source] = {}
+    """Read the source index and return the active revision of each PDF, by slug.
+
+    The index keeps a row for every revision of a PDF that was read. The active revision, which
+    the ledger is checked against, is the row with the latest printed date. Its place in the
+    table does not matter, so an old row below a new one does not bring the old revision back.
+    Two rows of one slug with the same printed date or the same SHA-256 are reported: the first
+    pair does not say which revision is later, and the second lists one file twice.
+    """
+    revisions: dict[str, list[tuple[int, Source]]] = {}
     errors = []
     chapter = None
     path = root / SOURCE_INDEX
@@ -202,12 +238,31 @@ def read_sources(root: Path) -> tuple[dict[str, Source], list[str]]:
             continue
         file = re.match(r"\[([^\]]+)\]", cells[1])
         try:
-            sources[cells[0]] = Source(
+            source = Source(
                 chapter=chapter, slug=cells[0], file=file.group(1) if file else cells[1],
                 date=cells[4], pages=int(cells[6]), numbered=int(cells[7]),
                 definitions=int(cells[8]), sha=cells[9].strip("`"))
         except ValueError:
             errors.append(f"{SOURCE_INDEX}:{number}: malformed source row")
+            continue
+        if not DATE_RE.fullmatch(source.date):
+            # The printed dates order the revisions, so they have to be comparable.
+            errors.append(f"{SOURCE_INDEX}:{number}: printed date '{source.date}' of "
+                          f"{source.slug} must be written YYYY-MM-DD")
+        for line, earlier in revisions.setdefault(source.slug, []):
+            if earlier.date == source.date:
+                errors.append(f"{SOURCE_INDEX}:{number}: {source.slug} already has a revision "
+                              f"printed {source.date} at line {line}, so the active revision is "
+                              f"ambiguous")
+            elif earlier.sha == source.sha:
+                errors.append(f"{SOURCE_INDEX}:{number}: {source.slug} already has a revision "
+                              f"with this SHA-256 at line {line}; a new revision is a different "
+                              f"file")
+        revisions[source.slug].append((number, source))
+    # A date written YYYY-MM-DD sorts as text. Rows with equal dates are reported above, and
+    # `max` keeps the first of them.
+    sources = {slug: max((source for _, source in rows), key=lambda source: source.date)
+               for slug, rows in revisions.items()}
     return sources, errors
 
 
@@ -234,10 +289,16 @@ def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
         if row.status not in STATUSES:
             error(row, f"{row.id} has unknown status '{row.status}'")
         elif row.status in VERIFIED:
+            if not has_text(row.location):
+                error(row, f"{row.id} is {row.status}, so its Location cell must give the place "
+                           f"in the source")
+            if not has_text(row.statement):
+                error(row, f"{row.id} is {row.status}, so its Statement cell must paraphrase the "
+                           f"source")
             if not row.declaration:
                 error(row, f"{row.id} is {row.status}, so its Lean cell must start with a fully "
                            f"qualified declaration in backticks")
-            if row.review in EMPTY:
+            if not has_text(row.review):
                 error(row, f"{row.id} is {row.status}, so its Review cell must record the "
                            f"comparison with the source")
         elif row.status == "unreviewed" and row.lean != "—":
@@ -291,12 +352,13 @@ def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
     return errors
 
 
-def blank_comments(text: str) -> str:
+def blank_comments(text: str, docstrings: bool = False) -> str:
     """Replace the comments of a Lean source by spaces, keeping docstrings and line breaks.
 
     A line comment runs from `--` to the end of the line. A block comment `/- … -/` nests, and
     a docstring `/-- … -/` inside one is part of it. A docstring outside a comment is kept, and
-    so is a string literal, where `--` and `/-` do not start a comment.
+    so is a string literal, where `--` and `/-` do not start a comment. With `docstrings`, the
+    docstrings are replaced as well, which leaves the commands at the same positions.
     """
     out = list(text)
     size = len(text)
@@ -328,7 +390,7 @@ def blank_comments(text: str) -> str:
         elif text.startswith("/-", i):
             end = block_end(i)
             # `/--` opens a docstring, except in the empty comment `/--/`.
-            if not (text.startswith("/--", i) and not text.startswith("/--/", i)):
+            if docstrings or not (text.startswith("/--", i) and not text.startswith("/--/", i)):
                 blank(i, end)
             i = end
         elif char == '"':
@@ -343,11 +405,37 @@ def blank_comments(text: str) -> str:
     return "".join(out)
 
 
+def open_namespace(commands: list[tuple[int, str, str]], position: int) -> list[str]:
+    """The components of the namespace that is open at `position`, by Lean's scope rules.
+
+    `commands` lists the scope commands of a file as (position, keyword, name). `namespace A.B`
+    and `section A.B` open one scope for each component, and a `section` without a name opens
+    one scope without a name. `end A.B` closes the two innermost scopes, which have to be named
+    `B` and `A`, whether a `namespace` or a `section` opened them. `end` closes an innermost
+    scope without a name, or a `mutual` block. Lean rejects an `end` that does not match, so it
+    is skipped here. Only a scope opened by `namespace` adds to the names of declarations.
+    """
+    stack: list[tuple[str, bool]] = []
+    for start, word, name in commands:
+        if start > position:
+            break
+        parts = name.split(".") if name else [""]
+        if word == "end":
+            if [header for header, _ in stack[-len(parts):]] == parts:
+                del stack[-len(parts):]
+        elif word == "mutual":
+            stack.append(("", False))
+        elif word == "section" or name:
+            stack.extend((part, word == "namespace") for part in parts)
+    return [header for header, named in stack if named]
+
+
 def lean_ids(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
     """Map each source ID in a Lean docstring to its declaration and location.
 
     A docstring starts with one ID in backticks, or with several separated by commas. Comments
-    are skipped, so a declaration that is commented out carries no ID.
+    are skipped, so a declaration that is commented out carries no ID. The scope commands are
+    read outside comments and docstrings, where `section` and `end` are ordinary words.
     """
     found: dict[str, tuple[str, str]] = {}
     errors = []
@@ -358,19 +446,12 @@ def lean_ids(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
         re.DOTALL)
     for base in LEAN_ROOTS:
         for path in sorted((root / base).rglob("*.lean")):
-            text = blank_comments(path.read_text(encoding="utf-8"))
-            scopes = [(m.start(), m.group(1), m.group(2))
-                      for m in re.finditer(r"^(namespace|end)[ \t]+(\S+)", text, re.MULTILINE)]
+            source = path.read_text(encoding="utf-8")
+            text = blank_comments(source)
+            scopes = [(m.start(), m.group(1), m.group(2) or "")
+                      for m in SCOPE_RE.finditer(blank_comments(source, docstrings=True))]
             for match in pattern.finditer(text):
-                stack: list[str] = []
-                for position, word, name in scopes:
-                    if position > match.start():
-                        break
-                    if word == "namespace":
-                        stack.append(name)
-                    elif stack and stack[-1] == name:
-                        stack.pop()
-                full = ".".join([*stack, match.group(2)])
+                full = ".".join([*open_namespace(scopes, match.start()), match.group(2)])
                 line = text.count("\n", 0, match.start()) + 1
                 where = f"{path.relative_to(root)}:{line}"
                 for source_id in re.findall(r"`(ALGD-[A-Z0-9-]+)`", match.group(1)):

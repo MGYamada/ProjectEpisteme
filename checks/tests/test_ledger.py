@@ -68,6 +68,11 @@ theorem thm : True := trivial
 end ProjectEpisteme.Test
 """
 
+INDEX_ROW = ("| TEST | [test.pdf](https://example.test/test.pdf) | テスト | Test | 2026-01-01 "
+             "| 2026-01-01 更新 | 3 | 2 | 1 | `abc123` |\n")
+
+THEOREM = "/-- `ALGD-C1-TEST-01` A test statement. -/\ntheorem thm : True := trivial\n"
+
 
 class LedgerCheckTests(unittest.TestCase):
     def setUp(self):
@@ -151,6 +156,67 @@ class LedgerCheckTests(unittest.TestCase):
         self.edit("docs/algd-source-index.md", "| 3 | 2 | 1 |", "| 3 | 2 | 2 |")
         self.assertProblem("`定義.` block count 2")
 
+    def add_revision(self, below, date="2026-03-01", sha="def456"):
+        """Give TEST a second row in the source index, below or above its original row."""
+        row = INDEX_ROW.replace("2026-01-01", date).replace("abc123", sha)
+        self.edit("docs/algd-source-index.md", INDEX_ROW,
+                  INDEX_ROW + row if below else row + INDEX_ROW)
+
+    def test_newer_revision_is_active_wherever_its_row_stands(self):
+        """Issue #48: the old revision in the last row does not validate a stale ledger."""
+        path = self.root / "docs/algd-source-index.md"
+        original = path.read_text(encoding="utf-8")
+        where = "docs/ledger/algd/C1-TEST.md:1: header "
+        for below in (False, True):
+            with self.subTest(new_row_below=below):
+                self.add_revision(below)
+                self.assertEqual(ledger.run(self.root), [
+                    where + "'Printed date' is '2026-01-01'; docs/algd-source-index.md has "
+                            "'2026-03-01'",
+                    where + "'SHA-256' is 'abc123'; docs/algd-source-index.md has 'def456'"])
+                path.write_text(original, encoding="utf-8")
+
+    def test_old_revision_is_kept_as_history(self):
+        """Issue #48: the re-reviewed ledger passes with the old row kept, in either order."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "| Printed date | 2026-01-01 |",
+                  "| Printed date | 2026-03-01 |")
+        self.edit("docs/ledger/algd/C1-TEST.md", "| SHA-256 | abc123 |", "| SHA-256 | def456 |")
+        path = self.root / "docs/algd-source-index.md"
+        original = path.read_text(encoding="utf-8")
+        for below in (False, True):
+            with self.subTest(new_row_below=below):
+                self.add_revision(below)
+                self.assertEqual(ledger.run(self.root, write=True), [])
+                # The two rows are one PDF with two numbers, not two PDFs with four.
+                coverage = (self.root / "docs/algd-coverage.md").read_text(encoding="utf-8")
+                self.assertIn("| Chapter 1 | 1 / 1 | 2 / 2 | 3 | 1 | 0 |", coverage)
+                path.write_text(original, encoding="utf-8")
+
+    def test_revisions_with_one_printed_date_are_ambiguous(self):
+        """Issue #48: two rows of one PDF with the same printed date name no later revision."""
+        path = self.root / "docs/algd-source-index.md"
+        original = path.read_text(encoding="utf-8")
+        for below in (False, True):
+            with self.subTest(new_row_below=below):
+                self.add_revision(below, date="2026-01-01")
+                self.assertProblem("docs/algd-source-index.md:8: TEST already has a revision "
+                                   "printed 2026-01-01 at line 7, so the active revision is "
+                                   "ambiguous")
+                path.write_text(original, encoding="utf-8")
+
+    def test_revisions_with_one_hash_are_reported(self):
+        """Issue #48: a row for a new revision that repeats the old hash is not a new file."""
+        self.add_revision(below=True, sha="abc123")
+        self.assertProblem("docs/algd-source-index.md:8: TEST already has a revision with this "
+                           "SHA-256 at line 7; a new revision is a different file")
+
+    def test_printed_date_must_be_comparable(self):
+        """Issue #48: the printed dates order the revisions, so each one is YYYY-MM-DD."""
+        self.edit("docs/algd-source-index.md", "| 2026-01-01 | 2026-01-01 更新 |",
+                  "| 2026-1-1 | 2026-01-01 更新 |")
+        self.assertProblem("docs/algd-source-index.md:7: printed date '2026-1-1' of TEST must be "
+                           "written YYYY-MM-DD")
+
     def test_unreviewed_row_names_no_declaration(self):
         self.edit("docs/ledger/algd/C1-TEST.md", "| `Foo` | — | unreviewed |", "| `Foo` | `X.y` | unreviewed |")
         self.assertProblem("ALGD-C1-TEST-D01 is unreviewed, so its Lean cell must be '—'")
@@ -186,6 +252,43 @@ class LedgerCheckTests(unittest.TestCase):
                   "| proved by `ProjectEpisteme.Test.thm` | existing | — |  |")
         self.assertProblem("its Lean cell must start with a fully qualified declaration")
         self.assertProblem("its Review cell must record the comparison with the source")
+
+    def test_verified_row_needs_location_and_statement(self):
+        """Issue #49: a verified row gives its place in the source and its statement.
+
+        Each case reports the missing field and nothing else, so a row that lacks one of the two
+        fields is not reported for the other.
+        """
+        path = self.root / "docs/ledger/algd/C1-TEST.md"
+        original = path.read_text(encoding="utf-8")
+        where = "docs/ledger/algd/C1-TEST.md:19: ALGD-C1-TEST-01 is existing, so its "
+        location = where + "Location cell must give the place in the source"
+        statement = where + "Statement cell must paraphrase the source"
+        for empty in ("", "—", "-", "–", "…", "?"):
+            for cells, expected in ((f"| {empty} | True holds |", [location]),
+                                    (f"| 定理 1, p.1 | {empty} |", [statement]),
+                                    (f"| {empty} | {empty} |", [location, statement])):
+                with self.subTest(cells=cells):
+                    self.edit("docs/ledger/algd/C1-TEST.md", "| 定理 1, p.1 | True holds |",
+                              cells)
+                    self.assertEqual(ledger.run(self.root, write=True), expected)
+                    path.write_text(original, encoding="utf-8")
+
+    def test_each_verified_status_needs_location_and_statement(self):
+        """Issue #49: the rule holds for `existing`, `bridged` and `new-proved` alike."""
+        path = self.root / "docs/ledger/algd/C1-TEST.md"
+        original = path.read_text(encoding="utf-8")
+        for status in ledger.VERIFIED:
+            with self.subTest(status=status):
+                self.edit("docs/ledger/algd/C1-TEST.md",
+                          "| 定理 1, p.1 | True holds | `trivial` | `ProjectEpisteme.Test.thm` "
+                          "| existing |",
+                          f"| — |  | `trivial` | `ProjectEpisteme.Test.thm` | {status} |")
+                self.assertProblem(f"ALGD-C1-TEST-01 is {status}, so its Location cell must give "
+                                   f"the place in the source")
+                self.assertProblem(f"ALGD-C1-TEST-01 is {status}, so its Statement cell must "
+                                   f"paraphrase the source")
+                path.write_text(original, encoding="utf-8")
 
     def test_via_notation_after_name(self):
         self.edit("docs/ledger/algd/C1-TEST.md", "| `ProjectEpisteme.Test.thm` |",
@@ -263,6 +366,58 @@ class LedgerCheckTests(unittest.TestCase):
         self.assertEqual(blanked, "a" + " " * 5 + "\n" + " " * 4 + "\n" + " " * 13
                          + "d /-- e -/ \"--\" f\n")
         self.assertEqual(len(blanked), len(text))
+        self.assertEqual(ledger.blank_comments(text, docstrings=True),
+                         "a" + " " * 5 + "\n" + " " * 4 + "\n" + " " * 13 + "d" + " " * 10
+                         + "\"--\" f\n")
+
+    def assertResolves(self, lean):
+        """The ID in `lean` is on `ProjectEpisteme.Test.thm`, the declaration its row names."""
+        (self.root / "ProjectEpisteme/Test.lean").write_text(lean, encoding="utf-8")
+        self.assertEqual(ledger.run(self.root, write=True), [])
+
+    def test_compound_namespace_end(self):
+        """Issue #51: `end Scratch.Inner` closes both nested namespaces, as in Lean."""
+        self.assertResolves("namespace ProjectEpisteme.Test\n"
+                            "namespace Scratch\n"
+                            "namespace Inner\n"
+                            "theorem helper : True := trivial\n"
+                            "end Scratch.Inner\n\n"
+                            + THEOREM + "end ProjectEpisteme.Test\n")
+
+    def test_scopes_follow_lean_rules(self):
+        """Issue #51: every name component and every section is a scope of its own."""
+        helper = "theorem helper : True := trivial\n"
+        cases = {
+            "a compound namespace closed one component at a time":
+                "namespace ProjectEpisteme.Test.Scratch\n" + helper + "end Scratch\n\n"
+                + THEOREM + "end ProjectEpisteme.Test\n",
+            "a section named like the namespace around it":
+                "namespace ProjectEpisteme\nnamespace Test\nsection Test\n" + helper
+                + "end Test\n\n" + THEOREM + "end Test\nend ProjectEpisteme\n",
+            "one end for a section and the namespace inside it":
+                "namespace ProjectEpisteme.Test\nsection Lemmas\nnamespace Scratch\n" + helper
+                + "end Lemmas.Scratch\n\n" + THEOREM + "end ProjectEpisteme.Test\n",
+            "sections without a name and a mutual block":
+                "@[expose] public section\n\nnamespace ProjectEpisteme.Test\nnamespace Scratch\n"
+                "noncomputable section\nmutual\n" + helper + "end\nend\nend Scratch\n\n"
+                + THEOREM + "end ProjectEpisteme.Test\n",
+            "the words in a docstring":
+                "namespace ProjectEpisteme.Test\n\n/-- The global\nsection functor, in the\n"
+                "namespace Hidden, and the\nend Test of the proof. -/\ndef other : Nat := 0\n\n"
+                + THEOREM + "end ProjectEpisteme.Test\n",
+        }
+        for label, lean in cases.items():
+            with self.subTest(label):
+                self.assertResolves(lean)
+
+    def test_declaration_inside_nested_namespaces(self):
+        """Issue #51: the namespaces still open at the declaration all enter its name."""
+        (self.root / "ProjectEpisteme/Test.lean").write_text(
+            "namespace ProjectEpisteme.Test\nsection Lemmas\nnamespace Scratch.Inner\n" + THEOREM
+            + "end Inner\nend Lemmas.Scratch\nend ProjectEpisteme.Test\n", encoding="utf-8")
+        self.assertProblem("ALGD-C1-TEST-01 names ProjectEpisteme.Test.thm, but the docstring at "
+                           "ProjectEpisteme/Test.lean:4 is on "
+                           "ProjectEpisteme.Test.Scratch.Inner.thm")
 
     def test_verified_exercise_is_not_main_text(self):
         """Issue #41: one verified numbered theorem and one verified unnumbered exercise."""
