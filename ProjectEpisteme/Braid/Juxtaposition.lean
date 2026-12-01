@@ -160,6 +160,14 @@ theorem juxt_one_right (a : BraidGroup m) :
 theorem juxt_one_left (b : BraidGroup n) : juxt (1 : BraidGroup m) b = shift m le_rfl b := by
   rw [juxt_eq, map_one, one_mul]
 
+/-- Juxtaposition commutes with the renaming of generators along equalities of the two strand
+counts. -/
+theorem cast_juxt {m' n' : ℕ} (hm : m = m') (hn : n = n') (a : BraidGroup m)
+    (b : BraidGroup n) :
+    cast (congrArg₂ (· + ·) hm hn) (juxt a b) = juxt (cast hm a) (cast hn b) := by
+  subst hm hn
+  rfl
+
 /-- A braid on the left block commutes with a braid on the right block. -/
 theorem juxt_comm (a : BraidGroup m) (b : BraidGroup n) :
     juxt a (1 : BraidGroup n) * juxt (1 : BraidGroup m) b =

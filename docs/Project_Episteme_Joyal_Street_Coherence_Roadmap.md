@@ -127,9 +127,9 @@ ProjectEpisteme/
 
 Each phase should be independently reviewable and should have explicit theorem-level acceptance criteria. A verified tactic must come **after** the mathematical theorem, not serve as its justification.
 
-### Status (30 November 2026)
+### Status (1 December 2026)
 
-Phases 0 and 1 are done. Phases 2–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
+Phases 0, 1 and 2 are done. Phases 3–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
 
 **Phase 0 — foundation audit.** Checked in the pinned mathlib (`56a005855ea17e0b0958f73ec801ae140b0a1679`, Lean v4.35.0).
 
@@ -159,9 +159,24 @@ Conventions fixed by Phase 1, for §4, item 3:
 - `toPerm` is a homomorphism for `Equiv.Perm`'s product `(π * ρ) x = π (ρ x)`. A braid `b` on `n` strands will be a morphism from a word `w : Fin n → A` to `w ∘ toPerm b`. On three strands, `σ 0 * σ 1` takes `(x, y, z)` to `(y, z, x)` (`toPerm_σ_mul_σ_apply`), and `crossing m n` takes a word to its last `n` letters followed by its first `m` (`toPerm_crossing_apply`).
 - The presentation does not say which strand of `σ i` passes in front. Naturality and the hexagons hold for either reading, and replacing every generator by its inverse exchanges them.
 
-The layout differs from the proposal above: `Braid/Crossing.lean` is a fourth module, because the block crossings and their equations are statements about the braid groups.
+The layout differs from the proposal above: `Braid/Crossing.lean` is a fourth module, because the block crossings and their equations are statements about the braid groups, and the colored braid category is in `Monoidal/`, the directory the design names for this track.
 
-**Next: Phase 2.** The colored braid category has words `w : Fin n → A` as objects and the braids `b` with `w' = w ∘ toPerm b` as morphisms `w ⟶ w'`. Its laws reduce to Phase 1: composition and identities to the group laws, the tensor product to `juxt_mul`, `toPerm_juxt_castAdd` and `toPerm_juxt_natAdd`, the associator and unitors to `juxt_assoc`, `juxt_zero_left` and `juxt_zero_right`, and the braiding to `crossing_naturality`, `crossing_add_right`, `crossing_add_left` and `toPerm_crossing_apply`.
+**Phase 2 — colored braid category.** [`Monoidal/ColoredBraid.lean`](../ProjectEpisteme/Monoidal/ColoredBraid.lean) builds the category `ColoredBraid A` for a type `A` of colors and proves that it is a braided monoidal groupoid.
+
+| Part | Contents |
+| --- | --- |
+| Objects and morphisms | A word is a length `len` and a function `color : Fin len → A` (`equivList` identifies words with lists). A morphism `X ⟶ Y` is a braid `b` on `X.len` strands with `X.len = Y.len` and `Y.color i = X.color (toPerm b i)`. Composition is the product of the braids, and every morphism is invertible (`category`, `groupoid`). |
+| Monoidal structure | Concatenation of words and juxtaposition of braids, with the empty word as unit (`monoidalCategory`). The associator and the unitors are identity braids. The structure is strict: `(X ⊗ Y) ⊗ Z = X ⊗ (Y ⊗ Z)` as words, and the associator is the identity arrow of that equality (`tensorObj_assoc`, `associator_hom_eq_eqToHom`, and the same for the unitors). |
+| Braiding | The block crossing (`braidedCategory`). Naturality and the hexagons are the Phase 1 equations `crossing_naturality`, `crossing_add_right` and `crossing_add_left`. The braiding is not a symmetry (`braiding_comp_braiding_ne_id`). |
+| Hom-sets | `nonempty_hom_iff`: a morphism `X ⟶ Y` exists exactly when `Y` is a rearrangement of `X`. With one color the category is the source's braid category: `lenEquiv`, `homEquivOfSubsingleton`, `endMulEquiv`. |
+| Checks on two strands | The braiding of the letters `a` and `b` goes from `(a, b)` to `(b, a)` (`of_tensor_of_color`, `toPerm_braiding_of_of`). For `a ≠ b` the generator of `B_2` is not an endomorphism of `(a, b)` (`braid_ne_σ₀_of_ne`). For one color it is an endomorphism of `(a, a)` that is not the identity, and its permutation is the transposition (`braiding_of_self_ne_id`). |
+
+Two decisions of Phase 2, for §4, items 2 and 3:
+
+- A morphism stores its braid on the strands of its source, and the braid of the second morphism of a composite is renamed by `BraidGroup.cast` along the equality of the lengths. Every law of the category is then an equation in one braid group, proved from Phase 1.
+- The equalities of words such as `(X ⊗ Y) ⊗ Z = X ⊗ (Y ⊗ Z)` are propositional, because `(m + n) + p` and `m + (n + p)` are different lengths for Lean. The category is a `MonoidalCategory` whose pentagon and triangle are proved. A strict structure with definitional associativity is not available on words indexed by their length.
+
+**Next: Phase 3.** For a braided monoidal category `C` and a family `F : A → C`, define the interpretation functor `ColoredBraid A ⥤ C`. On objects it is the tensor product of the letters in a fixed bracketing. On morphisms it sends `σ i` to the braiding of the two adjacent factors, between the bracketed products of the two words, and the Artin relations have to be checked through `BraidGroup.lift`: the braid relation by the Yang–Baxter equation `BraidedCategory.yang_baxter`, and the commutation of distant generators by functoriality of the tensor product. A braid changes the word, so the target of `lift` is not one automorphism group; it has to be a group that collects the isomorphisms between the products of all rearrangements of a word. Then prove that the functor is braided strong monoidal, that restriction to one-letter words is an equivalence onto `Discrete A ⥤ C` (define the category of strong braided monoidal functors first), and that it is compatible with monoidal natural transformations. Catalog Joyal–Street 1991, Theorems 3.1–3.2, and Proposition 1 of the 1986 report with this phase.
 
 ## 4. Critical risks and design decisions
 

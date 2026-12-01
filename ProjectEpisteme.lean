@@ -42,3 +42,4 @@ public import ProjectEpisteme.Category.Basic.Elements
 public import ProjectEpisteme.Category.Basic.FunctorCategory
 public import ProjectEpisteme.Category.Basic.PointedTop
 public import ProjectEpisteme.Category.Basic.Subcategory
+public import ProjectEpisteme.Monoidal.ColoredBraid
