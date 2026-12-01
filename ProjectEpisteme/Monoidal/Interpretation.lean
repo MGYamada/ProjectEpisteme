@@ -18,8 +18,8 @@ Source: A. Joyal and R. Street, "Braided monoidal categories", Macquarie Mathema
 category the source defines the functor from the braid category by `φ(τ_i) = 1 ⊗ c_{A,A} ⊗ 1`,
 and says that relation BG1 follows from B7 of its Proposition 1 and BG2 from functoriality of
 the tensor product. Ledger: `docs/ledger/js/JS86.md`, row JS86-S4-04, which stays unreviewed:
-this file builds the functor, and its monoidal and braided structure and the equivalence of
-Theorem 4 are not done.
+this file builds the functor, `InterpretationMonoidal.lean` gives it its strong monoidal
+structure, and its braided structure and the equivalence of Theorem 4 are not done.
 
 For a braided monoidal category `C` and a family `F : A → C`, this file defines the functor
 `ColoredBraid.interp F : ColoredBraid A ⥤ C`.
@@ -125,7 +125,10 @@ end Swap
 variable {A : Type u} (F : A → C)
 
 /-- The tensor product of the objects `F a` for the letters `a` of a list, nested to the right and
-ending with the unit: `F a₀ ⊗ (F a₁ ⊗ (⋯ ⊗ (F aₙ ⊗ 𝟙_ C)))`. -/
+ending with the unit: `F a₀ ⊗ (F a₁ ⊗ (⋯ ⊗ (F aₙ ⊗ 𝟙_ C)))`. It is reducible, so that the
+tensor product of `a :: l` is seen as `F a ⊗ tensorList F l` by `rw`, by `simp` and by the
+coherence tactics. -/
+@[reducible]
 def tensorList : List A → C
   | [] => 𝟙_ C
   | a :: l => F a ⊗ tensorList l
