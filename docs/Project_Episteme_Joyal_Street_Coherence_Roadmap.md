@@ -127,6 +127,42 @@ ProjectEpisteme/
 
 Each phase should be independently reviewable and should have explicit theorem-level acceptance criteria. A verified tactic must come **after** the mathematical theorem, not serve as its justification.
 
+### Status (30 November 2026)
+
+Phases 0 and 1 are done. Phases 2–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
+
+**Phase 0 — foundation audit.** Checked in the pinned mathlib (`56a005855ea17e0b0958f73ec801ae140b0a1679`, Lean v4.35.0).
+
+| Need | Finding |
+| --- | --- |
+| Braidings and symmetries | `CategoryTheory.BraidedCategory` and `CategoryTheory.SymmetricCategory` are the source's definitions: `hexagon_forward` is B1, `hexagon_reverse` is B2, and `symmetry` is S (Joyal–Street 1986, §1, pp. 1–2). Reused. |
+| Braided functors | `CategoryTheory.Functor.Braided` is a class on a functor that extends `Functor.Monoidal` (strong) and `Functor.LaxBraided`. The bundled category is `CategoryTheory.LaxBraidedFunctor`, of lax functors, with monoidal natural transformations (`NatTrans.IsMonoidal`) as morphisms. A category of strong braided monoidal functors has to be defined for Phase 3, for example as a full subcategory. |
+| Free monoidal category and coherence | `CategoryTheory.FreeMonoidalCategory` has formal objects and arrows without braidings, the functor `FreeMonoidalCategory.project` into a monoidal category, and the coherence theorem as `Quiver.IsThin`. Reuse it for rebracketing in Phases 3 and 4. A free braided monoidal category and formal arrows with braidings are missing. |
+| Braid groups | Missing. `Mathlib.GroupTheory.PresentedGroup` gives presentations and their universal property, and `MonoidHom.noncommCoprod` gives a homomorphism from a product of groups out of two commuting homomorphisms. |
+| Symmetric quotient | `CoxeterMatrix.Aₙ` and `CoxeterSystem` present the Coxeter groups of type A. No statement identifies that group with `Equiv.Perm (Fin (n + 1))`, so the quotient theorem of §2.5 is a new proof. `Equiv.Perm.mclosure_swap_castSucc_succ` says that adjacent transpositions generate. |
+| External braid groups | Hannah Fechtner's `braids_better` at commit `098309403cda787eaf1fa954e07ff0ca3b2927ee` pins Lean `v4.29.0-rc3` and has no license file. It is not reused. |
+
+The strict and weak boundary: mathlib's `MonoidalCategory` is weak, and the source's braid category is strict. In Lean the strand counts `(m + n) + p` and `m + (n + p)` are different indices, so the colored braid category will be a `MonoidalCategory` whose associators and unitors are identity braids transported by `BraidGroup.cast`. Interpretation in a general braided monoidal category will fix a bracketing and use mathlib's coherence, as §4, item 2, asks.
+
+**Phase 1 — braid groups.** Four modules under `ProjectEpisteme/Braid/`, independent of the category theory library:
+
+| Module | Contents |
+| --- | --- |
+| [`Artin.lean`](../ProjectEpisteme/Braid/Artin.lean) | `BraidGroup n` by Artin's presentation, with generators `σ i` for `i : Fin (n - 1)`; the relations `braid_rel` and `comm_rel`; the universal property `lift` and `liftEquiv`; `induction_on`; `cast` between equal strand counts; `B_0` and `B_1` trivial; `B_2 ≃* Multiplicative ℤ`; the exponent sum, which shows `σ i * σ i ≠ 1` in every `B_n`. |
+| [`Permutation.lean`](../ProjectEpisteme/Braid/Permutation.lean) | `toPerm n : BraidGroup n →* Equiv.Perm (Fin n)`, its surjectivity, and `toPerm (σ i * σ i) = 1`. |
+| [`Juxtaposition.lean`](../ProjectEpisteme/Braid/Juxtaposition.lean) | `shift`, which places a braid on a block of positions; braids on disjoint blocks commute; `juxtHom` and `juxt` with the interchange law, associativity and the unit laws; the permutation of a juxtaposition. |
+| [`Crossing.lean`](../ProjectEpisteme/Braid/Crossing.lean) | The block crossing `crossing m n : BraidGroup (m + n)`, its naturality for juxtaposition, both hexagon equations, and its permutation. The source proves these three properties by pictures. |
+
+Conventions fixed by Phase 1, for §4, item 3:
+
+- A product `a * b` is read in diagrammatic order, `a` first, so that composition in the colored braid category will be the product of the braid groups. The source writes composites in the order of composition of functions, and its words are the Lean words read from right to left. Reversing words is an anti-automorphism of `B_n`.
+- `toPerm` is a homomorphism for `Equiv.Perm`'s product `(π * ρ) x = π (ρ x)`. A braid `b` on `n` strands will be a morphism from a word `w : Fin n → A` to `w ∘ toPerm b`. On three strands, `σ 0 * σ 1` takes `(x, y, z)` to `(y, z, x)` (`toPerm_σ_mul_σ_apply`), and `crossing m n` takes a word to its last `n` letters followed by its first `m` (`toPerm_crossing_apply`).
+- The presentation does not say which strand of `σ i` passes in front. Naturality and the hexagons hold for either reading, and replacing every generator by its inverse exchanges them.
+
+The layout differs from the proposal above: `Braid/Crossing.lean` is a fourth module, because the block crossings and their equations are statements about the braid groups.
+
+**Next: Phase 2.** The colored braid category has words `w : Fin n → A` as objects and the braids `b` with `w' = w ∘ toPerm b` as morphisms `w ⟶ w'`. Its laws reduce to Phase 1: composition and identities to the group laws, the tensor product to `juxt_mul`, `toPerm_juxt_castAdd` and `toPerm_juxt_natAdd`, the associator and unitors to `juxt_assoc`, `juxt_zero_left` and `juxt_zero_right`, and the braiding to `crossing_naturality`, `crossing_add_right`, `crossing_add_left` and `toPerm_crossing_apply`.
+
 ## 4. Critical risks and design decisions
 
 1. **The one-generator theorem is not the full colored theorem.** The passage from one repeated object to arbitrarily labeled tensor factors must be proved. Joyal–Street (1991), Theorem 3.2, supplies the proper generalization. Do not silently infer it from the one-generator case.
@@ -173,7 +209,7 @@ These extensions must not be conflated with the initial coherence theorem: Joyal
 4. Mathlib4, [`Mathlib.CategoryTheory.Monoidal.Free.Coherence`](https://leanprover-community.github.io/mathlib4_docs/Mathlib/CategoryTheory/Monoidal/Free/Coherence.html) and [`Mathlib.CategoryTheory.Monoidal.Braided.Basic`](https://leanprover-community.github.io/mathlib4_docs/Mathlib/CategoryTheory/Monoidal/Braided/Basic.html).
 5. Mathlib4, [`Mathlib.GroupTheory.Coxeter.Basic`](https://leanprover-community.github.io/mathlib4_docs/Mathlib/GroupTheory/Coxeter/Basic.html), for potential reuse in the symmetric quotient.
 6. Hannah Fechtner, **“Braid Groups in Lean: Formalizing Dehornoy's Subword Reversing Algorithm”** (2026). [Paper](https://borowiecki.dev/pdf/2611.09787); [versioned source code](https://github.com/hannahfechtner/braids_better/tree/098309403cda787eaf1fa954e07ff0ca3b2927ee).
-7. Saunders Mac Lane, ** *Categories for the Working Mathematician*,** 2nd ed., Chapter XII, §5 — background and an explicit target for independent proof auditing, **not a proof dependency**.
+7. Saunders Mac Lane, ** *Categories for the Working Mathematician*,** 2nd ed., Chapter XI, §5, p. 263 — background and an explicit target for independent proof auditing, **not a proof dependency**.
 
 ---
 
