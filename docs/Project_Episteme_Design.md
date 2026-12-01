@@ -57,6 +57,8 @@ Match the associators, unitors, and monoid objects of CWM VII to mathlib. Prove 
 | 2D. Freeness and coherence | Restrict strong braided monoidal functors to words of length one and prove an equivalence with `Discrete A ⥤ C`. Include the correspondence on natural transformations. | Prove freeness for one generator and for arbitrary colors. Prove that parallel structural morphisms are equal in every interpretation exactly when their braids agree. |
 | 2E. Symmetric case and extensions | Identify the quotient imposing `σᵢ² = 1` with `Equiv.Perm (Fin n)` and use the colored permutation category to obtain symmetric coherence. Later candidates include freeness on a generating category, comparison with geometric isotopy, and tactics. | Show that the double crossing differs from the identity in `B₂` and becomes the identity in the symmetric quotient. Prove that parallel structural morphisms are universally equal in symmetric monoidal categories exactly when their permutations agree. |
 
+Phases 2C–2E are open. Phase 2B is done (2026-11-30): the presentation and its universal property, the permutation homomorphism, juxtaposition, the block crossings with naturality and both hexagon equations in the braid groups, and the cases `B_0`, `B_1` and `B_2`. For phase 2A, the definitions of a braiding and of a symmetry are matched to `BraidedCategory` and `SymmetricCategory`. [JS86 ledger](ledger/js/JS86.md) [Roadmap status](Project_Episteme_Joyal_Street_Coherence_Roadmap.md#status-30-november-2026)
+
 Braided coherence compares interpretations in **all braided monoidal categories**. Equal braids give equal morphisms in each interpretation. For the converse, interpret the morphisms in the free colored braid category itself. For a generating category, label each strand with a morphism of that category and prove the corresponding freeness result. [mathlib monoidal coherence](https://leanprover-community.github.io/mathlib4_docs/Mathlib/CategoryTheory/Monoidal/Free/Coherence.html) [mathlib braidings and functors](https://leanprover-community.github.io/mathlib4_docs/Mathlib/CategoryTheory/Monoidal/Braided/Basic.html) [Joyal–Street 1991, Theorems 3.1–3.2](https://core.ac.uk/download/pdf/82659437.pdf)
 
 ## 3. Abelian category (Grothendieck’s Tôhoku 2.0)
@@ -89,5 +91,5 @@ The Lake library is `ProjectEpisteme`. The proposed layout puts track-specific b
 
 ## Questions for the pinned mathlib audit
 
-- Determine whether to reuse an external braid group implementation. Check whether it provides the presentations, juxtaposition, and permutation maps needed and whether it works in the pinned environment.
+- **Answered on 2026-11-30.** The braid groups of phase 2B are new modules in `ProjectEpisteme/Braid/`, built on mathlib's `PresentedGroup`. The external implementation was inspected and is not reused: it pins an older toolchain and has no license file. [Roadmap status](Project_Episteme_Joyal_Street_Coherence_Roadmap.md#status-30-november-2026)
 - Determine how much new proof is needed for universal δ-functors and general long exact sequences. Use the results to refine phase 3D.

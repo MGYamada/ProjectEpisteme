@@ -1,4 +1,4 @@
-"""Check the alg-d ledgers against the source index, the coverage report, and the Lean library.
+"""Check the ledgers against the source index, the coverage report, and the Lean library.
 
     python3 checks/ledger.py           # check; exit status 1 if anything is wrong
     python3 checks/ledger.py --write   # regenerate the generated files, then check
@@ -7,7 +7,11 @@
 `checks/ledger-declarations.tsv`, which the Lean checks `checks/LedgerDeclarations.lean` and
 `checks/AxiomAudit.lean` read. The check mode fails if either is out of date.
 
-The checks follow `docs/Project_Episteme_Category_Strategy.md`, section 6:
+The alg-d ledgers are in `docs/ledger/algd/`. The ledgers of the other source families are in
+the directories listed in `FAMILIES`, one ledger per source document, for example
+`docs/ledger/js/JS86.md` for Joyal–Street 1986.
+
+The checks of the alg-d ledgers follow `docs/Project_Episteme_Category_Strategy.md`, section 6:
 
 * every ledger row has nine cells, a well-formed and unique ID, and a known kind and status. A
   row with another number of cells is reported with its line, and the checks that read the
@@ -35,6 +39,15 @@ The checks follow `docs/Project_Episteme_Category_Strategy.md`, section 6:
   the docstrings of the compiled declarations;
 * the coverage report counts verified main-text items without the exercises;
 * relative links and their heading anchors in the Markdown files resolve.
+
+A ledger of another family `<STEM>.md` has the title `# <STEM> — …` and IDs
+`<STEM>-<part>-<item>`, such as `JS86-S2-D02` and `JS86-S4-04`. It gets the row checks (nine
+cells, a well-formed and unique ID, kind, status, and the cells of a verified or unreviewed row)
+and the docstring check in both directions, and its verified rows enter
+`checks/ledger-declarations.tsv`, so the Lean checks cover them. Its header must link the
+source and give its SHA-256 and the date it was retrieved. It may catalog a part of its source:
+the alg-d rules on the numbering 1..max, the header counts and the source index do not apply,
+and the coverage report stays a report on the alg-d ledgers.
 
 Only the Python standard library is used.
 """
@@ -65,6 +78,35 @@ MARKDOWN = ("README.md", "AGENTS.md", "docs")
 
 ID_RE = re.compile(r"^ALGD-(C\d|SUP)-([A-Z0-9]+)-(\d{2}|[DRE]\d{2})$")
 LEDGER_NAME = re.compile(r"(C\d|SUP)-([A-Z0-9]+)")
+ITEM = r"\d{2}|[DRE]\d{2}"
+SHA_RE = re.compile(r"[0-9a-f]{64}")
+
+
+@dataclass(frozen=True)
+class Family:
+    """A source family other than alg-d, with one ledger per source document.
+
+    A ledger `<STEM>.md` in `directory` uses the IDs `<STEM>-<part>-<item>`. `stem` and `part`
+    are regular expressions. `item` is the source's number in two digits, or `D`, `R` or `E` and
+    two digits, as in the alg-d ledgers. `layout` describes the file name in messages.
+    """
+    directory: Path
+    stem: str
+    part: str
+    layout: str
+
+    def id_re(self) -> re.Pattern[str]:
+        return re.compile(rf"^(?:{self.stem})-(?:{self.part})-(?:{ITEM})$")
+
+
+# To add a family, add a line here and the same prefix to `isSourceId` in
+# `checks/LedgerDeclarations.lean`.
+FAMILIES = (
+    # Joyal–Street: `JS86.md` with IDs `JS86-S<section>-<item>`.
+    Family(Path("docs/ledger/js"), stem=r"JS\d{2}", part=r"S\d+", layout="JS<yy>.md"),
+)
+# A source ID in a docstring: the prefix of a family, then capitals, digits and hyphens.
+SOURCE_ID = "(?:" + "|".join(["ALGD", *(family.stem for family in FAMILIES)]) + ")-[A-Z0-9-]+"
 SUPPLEMENTARY = "SUP"
 CELL_SPLIT = re.compile(r"(?<!\\)\|")
 CELLS = 9
@@ -136,6 +178,7 @@ class Ledger:
     slug: str
     header: dict[str, str] = field(default_factory=dict)
     rows: list[Row] = field(default_factory=list)
+    family: Family | None = None
 
     @property
     def name(self) -> str:
@@ -148,7 +191,8 @@ class Ledger:
 
     @property
     def prefix(self) -> str:
-        return f"ALGD-{self.scope}-{self.slug}"
+        """What the title and every ID start with: `ALGD-C1-YONEDA`, or the stem `JS86`."""
+        return self.slug if self.family else f"ALGD-{self.scope}-{self.slug}"
 
     def numbered(self) -> list[Row]:
         return [row for row in self.rows if row.suffix.isdigit()]
@@ -190,18 +234,31 @@ def has_text(cell: str) -> bool:
     return bool(TEXT_RE.search(cell))
 
 
-def read_ledger(root: Path, path: Path) -> tuple[Ledger | None, list[str]]:
-    match = LEDGER_NAME.fullmatch(path.stem)
+def read_ledger(root: Path, path: Path,
+                family: Family | None = None) -> tuple[Ledger | None, list[str]]:
+    """Read an alg-d ledger, or a ledger of `family`.
+
+    A row of the items table is a line whose first cell starts like an ID of the family, so a
+    row with the ID of another document is read, and reported by the row checks.
+    """
     where = path.relative_to(root)
-    if not match:
-        return None, [f"{where}: file name must be C<chapter>-<SLUG>.md or SUP-<SLUG>.md"]
-    ledger = Ledger(path=where, scope=match.group(1), slug=match.group(2))
+    if family is None:
+        match = LEDGER_NAME.fullmatch(path.stem)
+        if not match:
+            return None, [f"{where}: file name must be C<chapter>-<SLUG>.md or SUP-<SLUG>.md"]
+        ledger = Ledger(path=where, scope=match.group(1), slug=match.group(2))
+        row_start = re.compile(r"\| ALGD-")
+    else:
+        if not re.fullmatch(family.stem, path.stem):
+            return None, [f"{where}: file name must be {family.layout}"]
+        ledger = Ledger(path=where, scope="", slug=path.stem, family=family)
+        row_start = re.compile(rf"\| (?:{family.stem})-")
     lines = path.read_text(encoding="utf-8").splitlines()
     errors = []
     if not lines or not lines[0].startswith(f"# {ledger.prefix} — "):
         errors.append(f"{where}:1: title must start with '# {ledger.prefix} — '")
     for number, line in enumerate(lines, start=1):
-        if line.startswith("| ALGD-"):
+        if row_start.match(line):
             ledger.rows.append(Row(split_row(line), number))
         elif line.startswith("| ") and not line.startswith("| ---"):
             cells = split_row(line)
@@ -266,9 +323,11 @@ def read_sources(root: Path) -> tuple[dict[str, Source], list[str]]:
     return sources, errors
 
 
-def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
+def check_rows(ledger: Ledger) -> list[str]:
+    """The checks of the rows that every ledger gets, whatever its source family."""
     errors = []
     where = ledger.path
+    id_re = ledger.family.id_re() if ledger.family else ID_RE
 
     def error(row: Row | None, message: str) -> None:
         errors.append(f"{where}:{row.line if row else 1}: {message}")
@@ -279,7 +338,7 @@ def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
             error(row, f"{row.cells[0] if row.cells else 'row'} has {len(row.cells)} cells, "
                        f"not {CELLS}")
             continue
-        match = ID_RE.match(row.id)
+        match = id_re.match(row.id)
         if not match or not row.id.startswith(ledger.prefix + "-"):
             error(row, f"{row.id} is not a well-formed ID for {ledger.prefix}")
         if seen[row.id] > 1:
@@ -303,6 +362,38 @@ def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
                            f"comparison with the source")
         elif row.status == "unreviewed" and row.lean != "—":
             error(row, f"{row.id} is unreviewed, so its Lean cell must be '—'")
+    return errors
+
+
+def check_family_ledger(ledger: Ledger) -> list[str]:
+    """Check a ledger of a family other than alg-d: its rows, and the pin of its source.
+
+    The header links the source and gives the SHA-256 of the file that was read and the date it
+    was retrieved. The ledger may catalog a part of the source, so nothing is required of the
+    numbering.
+    """
+    errors = check_rows(ledger)
+    header = ledger.header
+
+    def error(message: str) -> None:
+        errors.append(f"{ledger.path}:1: {message}")
+
+    if not re.search(r"\]\([^)\s]+\)", header.get("Source", "")):
+        error("header 'Source' must link the source document")
+    if not SHA_RE.fullmatch(header.get("SHA-256", "")):
+        error("header 'SHA-256' must give the 64 hexadecimal digits of the file that was read")
+    if not DATE_RE.fullmatch(header.get("Retrieved", "")):
+        error("header 'Retrieved' must give the date as YYYY-MM-DD")
+    return errors
+
+
+def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
+    errors = check_rows(ledger)
+    where = ledger.path
+
+    def error(row: Row | None, message: str) -> None:
+        errors.append(f"{where}:{row.line if row else 1}: {message}")
+
     if ledger.malformed():
         return errors
 
@@ -433,14 +524,16 @@ def open_namespace(commands: list[tuple[int, str, str]], position: int) -> list[
 def lean_ids(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
     """Map each source ID in a Lean docstring to its declaration and location.
 
-    A docstring starts with one ID in backticks, or with several separated by commas. Comments
-    are skipped, so a declaration that is commented out carries no ID. The scope commands are
-    read outside comments and docstrings, where `section` and `end` are ordinary words.
+    A docstring starts with one ID in backticks, or with several separated by commas. An ID
+    starts with the prefix of a source family: `ALGD`, or the stem of a family in `FAMILIES`.
+    Comments are skipped, so a declaration that is commented out carries no ID. The scope
+    commands are read outside comments and docstrings, where `section` and `end` are ordinary
+    words.
     """
     found: dict[str, tuple[str, str]] = {}
     errors = []
     pattern = re.compile(
-        r"/--\s*(`ALGD-[A-Z0-9-]+`(?:,\s*`ALGD-[A-Z0-9-]+`)*).*?-/\s*(?:@\[[^\]]*\]\s*)*"
+        rf"/--\s*(`{SOURCE_ID}`(?:,\s*`{SOURCE_ID}`)*).*?-/\s*(?:@\[[^\]]*\]\s*)*"
         r"(?:(?:private|protected|noncomputable|nonrec)\s+)*"
         r"(?:theorem|lemma|def|abbrev|instance|structure|class|inductive)\s+([^\s:({\[]+)",
         re.DOTALL)
@@ -454,7 +547,7 @@ def lean_ids(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
                 full = ".".join([*open_namespace(scopes, match.start()), match.group(2)])
                 line = text.count("\n", 0, match.start()) + 1
                 where = f"{path.relative_to(root)}:{line}"
-                for source_id in re.findall(r"`(ALGD-[A-Z0-9-]+)`", match.group(1)):
+                for source_id in re.findall(rf"`({SOURCE_ID})`", match.group(1)):
                     if source_id in found:
                         errors.append(f"{where}: {source_id} is also used at {found[source_id][1]}")
                     found[source_id] = (full, where)
@@ -663,20 +756,30 @@ def run(root: Path, write: bool = False) -> list[str]:
         if ledger:
             ledgers.append(ledger)
             errors += check_ledger(ledger, sources)
-    if any(ledger.malformed() for ledger in ledgers):
+    # The ledgers of the other families. The coverage report below is about `ledgers` only.
+    others = []
+    for family in FAMILIES:
+        directory = root / family.directory
+        for path in sorted(directory.glob("*.md")) if directory.is_dir() else []:
+            ledger, problems = read_ledger(root, path, family)
+            errors += problems
+            if ledger:
+                others.append(ledger)
+                errors += check_family_ledger(ledger)
+    if any(ledger.malformed() for ledger in [*ledgers, *others]):
         # The remaining checks read the kind, status and Lean cell of every row. A row with the
         # wrong number of cells has none of them at a known position, so report it first.
         return errors + check_links(root)
     ids, problems = lean_ids(root)
     errors += problems
-    errors += check_lean_links(ledgers, ids)
+    errors += check_lean_links([*ledgers, *others], ids)
 
     coverage_path = root / COVERAGE
     current = coverage_path.read_text(encoding="utf-8")
     generated, problems = render_coverage(current, coverage_blocks(ledgers, sources))
     errors += problems
     declarations_path = root / DECLARATIONS
-    declarations = render_declarations(ledgers)
+    declarations = render_declarations([*ledgers, *others])
     if write:
         coverage_path.write_text(generated, encoding="utf-8")
         declarations_path.write_text(declarations, encoding="utf-8")

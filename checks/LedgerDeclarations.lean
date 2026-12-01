@@ -18,6 +18,10 @@ out of date. This check fails unless
 `checks/ledger.py` makes the last two comparisons on the source text, without Lean. Here they
 are made on the docstrings the compiler attached to the declarations, so an ID written on a
 declaration that is commented out does not count.
+
+The rows come from the ledgers of every source family: the alg-d ledgers with IDs `ALGD-…`, and
+the families that `checks/ledger.py` lists in `FAMILIES`, such as Joyal–Street with IDs
+`JS86-…`. `isSourceId` recognises the IDs of the same families in docstrings.
 -/
 
 open Lean Elab Command
@@ -42,15 +46,24 @@ def parseEntries (text : String) : Except String (Array Entry) := do
     | _ => throw s!"expected `ID<TAB>declaration`, found '{line}'"
   return entries
 
-/-- A character of a source ID such as `ALGD-C2-ISBELL-03`. -/
+/-- A character of a source ID such as `ALGD-C2-ISBELL-03` or `JS86-S4-04`. -/
 def isIdChar (c : Char) : Bool := c.isUpper || c.isDigit || c == '-'
+
+/-- Whether `id` starts with the prefix of a source family that has ledgers: `ALGD-`, or `JS`
+and the two digits of a year, as in `JS86-`. `checks/ledger.py` has the same families in
+`SOURCE_ID`, and a family added there has to be added here. -/
+def isSourceId (id : String) : Bool :=
+  id.startsWith "ALGD-" ||
+    match id.toList with
+    | 'J' :: 'S' :: y₁ :: y₂ :: '-' :: _ => y₁.isDigit && y₂.isDigit
+    | _ => false
 
 /-- The source ID in backticks at the head of `text`, and the text after it. -/
 def takeId : List Char → Option (String × List Char)
   | '`' :: text =>
     let id := String.ofList (text.takeWhile isIdChar)
     match text.dropWhile isIdChar with
-    | '`' :: rest => if id.startsWith "ALGD-" then some (id, rest) else none
+    | '`' :: rest => if isSourceId id then some (id, rest) else none
     | _ => none
   | _ => none
 
@@ -118,6 +131,15 @@ theorem unlisted : True := trivial
 /-- Uses `ALGD-C9-FIXTURE-05`, which it names after other text. -/
 theorem mentioned : True := trivial
 
+/-- `JS99-S9-01` (p.4). A row of another source family names this declaration. -/
+theorem otherFamily : True := trivial
+
+/-- `JS99-S9-02` (p.5). No row names this declaration. -/
+theorem otherFamilyUnlisted : True := trivial
+
+/-- `ZZ99-S9-01` opens this docstring and is not the ID of a source family. -/
+theorem unknownFamily : True := trivial
+
 end Fixture
 
 run_cmd do
@@ -126,13 +148,19 @@ run_cmd do
     ("ALGD-C9-FIXTURE-02", `LedgerCheck.Fixture.shared),
     ("ALGD-C9-FIXTURE-03", `LedgerCheck.Fixture.shared),
     ("ALGD-C9-FIXTURE-05", `LedgerCheck.Fixture.mentioned),
-    ("ALGD-C9-FIXTURE-06", `LedgerCheck.Fixture.missing)]
+    ("ALGD-C9-FIXTURE-06", `LedgerCheck.Fixture.missing),
+    ("JS99-S9-01", `LedgerCheck.Fixture.otherFamily),
+    ("JS99-S9-03", `LedgerCheck.Fixture.unknownFamily)]
   let expected : Array String := #[
     "ALGD-C9-FIXTURE-01 names LedgerCheck.Fixture.commentedOut, whose docstring does not start \
       with `ALGD-C9-FIXTURE-01`",
     "ALGD-C9-FIXTURE-05 names LedgerCheck.Fixture.mentioned, whose docstring does not start \
       with `ALGD-C9-FIXTURE-05`",
     "ALGD-C9-FIXTURE-06 names LedgerCheck.Fixture.missing, which does not exist",
+    "JS99-S9-03 names LedgerCheck.Fixture.unknownFamily, whose docstring does not start with \
+      `JS99-S9-03`",
+    "LedgerCheck.Fixture.otherFamilyUnlisted has `JS99-S9-02` in its docstring, but no verified \
+      ledger row JS99-S9-02 names it",
     "LedgerCheck.Fixture.unlisted has `ALGD-C9-FIXTURE-04` in its docstring, but no verified \
       ledger row ALGD-C9-FIXTURE-04 names it"]
   let found ← problems (← getEnv) entries (`LedgerCheck.Fixture).isPrefixOf
@@ -142,6 +170,10 @@ run_cmd do
     throwError "The regression case for the declaration list failed"
   unless (parseEntries "A-1 Foo.bar\n").toOption.isNone do
     throwError "A line without a tab was accepted"
+  unless ["ALGD-C1-YONEDA-01", "JS86-S4-04", "JS91-S3-D01"].all isSourceId do
+    throwError "A source ID of a family with ledgers was not recognised"
+  if ["ZZ99-S9-01", "JS-S1-01", "JSX6-S1-01", "ALGDX-1", "S86-S1-01"].any isSourceId then
+    throwError "A token that is not a source ID was recognised"
 
 /-! ## The ledgers -/
 
