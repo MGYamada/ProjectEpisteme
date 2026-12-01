@@ -586,6 +586,209 @@ class SupplementaryLedgerTests(unittest.TestCase):
         self.assertProblem("file name must be C<chapter>-<SLUG>.md or SUP-<SLUG>.md")
 
 
+FAMILY_LEDGER = """# JS99 — A test report (1999)
+
+| Field | Value |
+| --- | --- |
+| Source | [report.pdf](https://example.test/report.pdf), a test report |
+| SHA-256 | """ + "ab" * 32 + """ |
+| Retrieved | 2026-01-02 |
+
+## Items
+
+| ID | Kind | Location | Statement (paraphrase) | mathlib candidates | Lean | Status | Assumptions | Review |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| JS99-S1-D01 | definition | §1, p. 1 | A structure | `Foo.Bar` | `Foo.Bar` | existing | — | verified |
+| JS99-S2-04 | theorem | §2, Theorem 4, p. 2 | True holds | `trivial` | `ProjectEpisteme.Test.familyThm` | new-proved | — | verified |
+| JS99-S4-R01 | prose-claim | §4, p. 9 | A later claim | — | — | unreviewed | — | not started |
+
+## Notes
+
+- The report continues the [alg-d test ledger](../algd/C1-TEST.md).
+"""
+
+FAMILY_LEAN = """namespace ProjectEpisteme.Test
+
+/-- `JS99-S2-04` (§2, Theorem 4, p. 2). True holds. -/
+theorem familyThm : True := trivial
+
+end ProjectEpisteme.Test
+"""
+
+FAMILY_THEOREM = "/-- `JS99-S2-04` (§2, Theorem 4, p. 2). True holds. -/\ntheorem familyThm"
+
+
+class FamilyLedgerTests(unittest.TestCase):
+    """A ledger of another source family, `docs/ledger/js/JS<yy>.md` with IDs `JS<yy>-…`.
+
+    It gets the row checks and the docstring check, and its verified rows enter the declaration
+    list. The alg-d source index, the numbering 1..max and the coverage report do not apply.
+    """
+
+    def setUp(self):
+        self.directory = TemporaryDirectory()
+        self.root = Path(self.directory.name)
+        files = {
+            "docs/algd-source-index.md": INDEX,
+            "docs/ledger/algd/C1-TEST.md": LEDGER,
+            "docs/ledger/js/JS99.md": FAMILY_LEDGER,
+            "docs/algd-coverage.md": COVERAGE,
+            "ProjectEpisteme/Test.lean": LEAN,
+            "ProjectEpisteme/Family.lean": FAMILY_LEAN,
+            "README.md": "# Readme\n",
+        }
+        for name, text in files.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        (self.root / "checks").mkdir()
+        self.assertEqual(ledger.run(self.root, write=True), [])
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def edit(self, name, old, new):
+        path = self.root / name
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+    def assertProblem(self, fragment, write=True):
+        errors = ledger.run(self.root, write=write)
+        self.assertTrue(any(fragment in error for error in errors),
+                        f"no problem containing {fragment!r} in {errors}")
+
+    def test_fixture_passes(self):
+        # The ledger has 04 and no 01–03, and no header counts: a partial catalog is allowed.
+        self.assertEqual(ledger.run(self.root), [])
+
+    def test_verified_rows_enter_the_declaration_list(self):
+        declarations = (self.root / "checks/ledger-declarations.tsv").read_text(encoding="utf-8")
+        self.assertEqual([line for line in declarations.splitlines() if not line.startswith("#")],
+                         ["ALGD-C1-TEST-01\tProjectEpisteme.Test.thm",
+                          "JS99-S1-D01\tFoo.Bar",
+                          "JS99-S2-04\tProjectEpisteme.Test.familyThm"])
+
+    def test_coverage_report_is_about_alg_d(self):
+        coverage = (self.root / "docs/algd-coverage.md").read_text(encoding="utf-8")
+        self.assertIn("| Chapter 1 | 1 / 1 | 2 / 2 | 3 | 1 | 0 |", coverage)
+        self.assertNotIn("JS99", coverage)
+
+    def test_declaration_list_must_be_current(self):
+        self.edit("docs/ledger/js/JS99.md", "| `Foo.Bar` | existing |", "| `Foo.Baz` | existing |")
+        self.assertProblem("checks/ledger-declarations.tsv is out of date", write=False)
+
+    def test_verified_row_needs_the_id_in_the_docstring(self):
+        self.edit("ProjectEpisteme/Family.lean", "`JS99-S2-04` (§2", "(§2")
+        self.assertProblem("JS99-S2-04 names ProjectEpisteme.Test.familyThm, whose docstring "
+                           "must start with `JS99-S2-04`")
+
+    def test_docstring_on_another_declaration(self):
+        self.edit("ProjectEpisteme/Family.lean", "theorem familyThm", "theorem other")
+        self.assertProblem("JS99-S2-04 names ProjectEpisteme.Test.familyThm, but the docstring at "
+                           "ProjectEpisteme/Family.lean:3 is on ProjectEpisteme.Test.other")
+
+    def test_docstring_id_needs_a_row(self):
+        self.edit("ProjectEpisteme/Family.lean", FAMILY_THEOREM,
+                  "/-- `JS99-S2-05` A statement without a row. -/\ntheorem extra : True := trivial\n\n"
+                  + FAMILY_THEOREM)
+        self.assertProblem("ProjectEpisteme/Family.lean:3: JS99-S2-05 has no ledger row")
+
+    def test_docstring_id_of_a_document_without_a_ledger(self):
+        self.edit("ProjectEpisteme/Family.lean", FAMILY_THEOREM,
+                  "/-- `JS91-S3-01` A statement of a report with no ledger. -/\n"
+                  "theorem extra : True := trivial\n\n" + FAMILY_THEOREM)
+        self.assertProblem("JS91-S3-01 has no ledger row")
+
+    def test_docstring_id_on_an_unreviewed_row(self):
+        self.edit("ProjectEpisteme/Family.lean", FAMILY_THEOREM,
+                  "/-- `JS99-S4-R01` A statement. -/\ntheorem later : True := trivial\n\n"
+                  + FAMILY_THEOREM)
+        self.assertProblem("JS99-S4-R01 is 'unreviewed' in docs/ledger/js/JS99.md; "
+                           "a declaration carrying the ID must be verified")
+
+    def test_token_of_no_family_is_not_an_id(self):
+        self.edit("ProjectEpisteme/Family.lean", FAMILY_THEOREM,
+                  "/-- `ZZ99-S1-01` opens this docstring and is not a source ID. -/\n"
+                  "theorem extra : True := trivial\n\n" + FAMILY_THEOREM)
+        self.assertEqual(ledger.run(self.root), [])
+
+    def test_id_must_be_well_formed(self):
+        for bad in ("JS99-X2-04", "JS99-S2-4", "JS99-04", "JS99-S2-T04"):
+            with self.subTest(bad=bad):
+                self.edit("docs/ledger/js/JS99.md", "| JS99-S2-04 |", f"| {bad} |")
+                self.assertProblem(f"{bad} is not a well-formed ID for JS99")
+                self.edit("docs/ledger/js/JS99.md", f"| {bad} |", "| JS99-S2-04 |")
+
+    def test_id_of_another_document(self):
+        self.edit("docs/ledger/js/JS99.md", "| JS99-S4-R01 |", "| JS98-S4-R01 |")
+        self.assertProblem("JS98-S4-R01 is not a well-formed ID for JS99")
+
+    def test_duplicate_id(self):
+        self.edit("docs/ledger/js/JS99.md", "| JS99-S4-R01 |", "| JS99-S2-04 |")
+        self.assertProblem("JS99-S2-04 appears 2 times")
+
+    def test_row_rules_are_shared(self):
+        row = ("| JS99-S2-04 | theorem | §2, Theorem 4, p. 2 | True holds | `trivial` "
+               "| `ProjectEpisteme.Test.familyThm` | new-proved | — | verified |")
+        cases = {
+            "Location": (row.replace("§2, Theorem 4, p. 2", "—"),
+                         "JS99-S2-04 is new-proved, so its Location cell must give the place"),
+            "Statement": (row.replace("True holds", "—"),
+                          "JS99-S2-04 is new-proved, so its Statement cell must paraphrase"),
+            "Review": (row.replace("| verified |", "| — |"),
+                       "JS99-S2-04 is new-proved, so its Review cell must record"),
+            "Lean": (row.replace("`ProjectEpisteme.Test.familyThm`", "—"),
+                     "JS99-S2-04 is new-proved, so its Lean cell must start with"),
+            "kind": (row.replace("| theorem |", "| claim |"), "JS99-S2-04 has unknown kind 'claim'"),
+            "status": (row.replace("| new-proved |", "| done |"),
+                       "JS99-S2-04 has unknown status 'done'"),
+            "cells": (row.replace("| True holds |", "| True | holds |"),
+                      "JS99-S2-04 has 10 cells, not 9"),
+        }
+        for name, (changed, problem) in cases.items():
+            with self.subTest(cell=name):
+                self.edit("docs/ledger/js/JS99.md", row, changed)
+                self.assertProblem(problem)
+                self.edit("docs/ledger/js/JS99.md", changed, row)
+
+    def test_unreviewed_row_names_no_declaration(self):
+        self.edit("docs/ledger/js/JS99.md", "| A later claim | — | — | unreviewed |",
+                  "| A later claim | — | `Foo.Baz` | unreviewed |")
+        self.assertProblem("JS99-S4-R01 is unreviewed, so its Lean cell must be '—'")
+
+    def test_header_pins_the_source(self):
+        sha = "ab" * 32
+        cases = {
+            "no link": ("| Source | [report.pdf](https://example.test/report.pdf), a test report |",
+                        "| Source | report.pdf, a test report |",
+                        "header 'Source' must link the source document"),
+            "short hash": (f"| SHA-256 | {sha} |", "| SHA-256 | abc123 |",
+                           "header 'SHA-256' must give the 64 hexadecimal digits"),
+            "no hash": (f"| SHA-256 | {sha} |\n", "",
+                        "header 'SHA-256' must give the 64 hexadecimal digits"),
+            "date": ("| Retrieved | 2026-01-02 |", "| Retrieved | 2 January 2026 |",
+                     "header 'Retrieved' must give the date as YYYY-MM-DD"),
+        }
+        for name, (old, new, problem) in cases.items():
+            with self.subTest(header=name):
+                self.edit("docs/ledger/js/JS99.md", old, new)
+                self.assertProblem(f"docs/ledger/js/JS99.md:1: {problem}")
+                (self.root / "docs/ledger/js/JS99.md").write_text(FAMILY_LEDGER, encoding="utf-8")
+
+    def test_title_prefix(self):
+        self.edit("docs/ledger/js/JS99.md", "# JS99 — ", "# JS98 — ")
+        self.assertProblem("title must start with '# JS99 — '")
+
+    def test_file_name(self):
+        (self.root / "docs/ledger/js/JS99.md").rename(self.root / "docs/ledger/js/NOTES.md")
+        self.assertProblem("docs/ledger/js/NOTES.md: file name must be JS<yy>.md")
+
+    def test_links_are_checked(self):
+        self.edit("docs/ledger/js/JS99.md", "../algd/C1-TEST.md", "../algd/C1-MISSING.md")
+        self.assertProblem("docs/ledger/js/JS99.md:19: broken link ../algd/C1-MISSING.md")
+
+
 class RepositoryTests(unittest.TestCase):
     def test_repository_passes(self):
         self.assertEqual(ledger.run(REPOSITORY), [])

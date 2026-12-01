@@ -739,3 +739,14 @@ ALGD-SUP-KANSHORT-R08	ProjectEpisteme.AlgD.Simplex.isColimit_stdSimplex
 ALGD-SUP-KANSHORT-D27	ProjectEpisteme.AlgD.Simplex.realization_singular
 ALGD-SUP-KANSHORT-R09	ProjectEpisteme.AlgD.Simplex.realization_stdSimplex
 ALGD-SUP-KANSHORT-D28	ProjectEpisteme.AlgD.Simplex.nerve_adjunction
+JS86-S1-D01	CategoryTheory.BraidedCategory
+JS86-S1-D02	CategoryTheory.SymmetricCategory
+JS86-S2-D02	ProjectEpisteme.BraidGroup
+JS86-S2-D03	ProjectEpisteme.BraidGroup.shift
+JS86-S2-R01	ProjectEpisteme.BraidGroup.commute_shift_shift
+JS86-S2-D04	ProjectEpisteme.BraidGroup.juxtHom
+JS86-S2-D06	ProjectEpisteme.BraidGroup.crossing
+JS86-S2-R03	ProjectEpisteme.BraidGroup.crossing_naturality
+JS86-S2-R04	ProjectEpisteme.BraidGroup.crossing_add_right
+JS86-S2-R05	ProjectEpisteme.BraidGroup.crossing_add_left
+JS86-S2-R06	ProjectEpisteme.BraidGroup.crossing_one_one_mul_self_ne_one
