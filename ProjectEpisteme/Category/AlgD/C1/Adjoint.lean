@@ -353,24 +353,44 @@ theorem counit_dual (adj : F ⊣ G) :
 /-- `ALGD-C1-ADJOINT-11` (例 11, p.9).
 If every `T : J → C` has a colimit, then `colim ⊣ Δ`, the unit at `T` is the colimit cocone `μ`
 and the bijection is `f ↦ Δf ∘ μ`; `colim` preserves colimits, so iterated colimits commute; and
-if every `T` has a limit, then `Δ ⊣ lim`. -/
-theorem colim_adjunction (J : Type w) [Category.{w'} J] [HasColimitsOfShape J C] :
-    (∀ T : J ⥤ C, (colimConstAdj (J := J) (C := C)).unit.app T = (colimit.cocone T).ι) ∧
-    (∀ (T : J ⥤ C) (c : C) (f : colimit T ⟶ c),
-      (colimConstAdj (J := J) (C := C)).homEquiv T c f =
-        (colimit.cocone T).ι ≫ (Functor.const J).map f) ∧
-    PreservesColimitsOfSize.{w', w} (colim : (J ⥤ C) ⥤ C) ∧
-    (∀ {I : Type w} [Category.{w'} I] [HasColimitsOfShape I C] (T : I ⥤ J ⥤ C),
-      Nonempty (colimit (T.flip ⋙ colim) ≅ colimit (T ⋙ colim))) ∧
+if every `T` has a limit, then `Δ ⊣ lim`. The colimit results assume the colimits of shape `J`
+(and of shape `I` for the interchange) and no limits; `Δ ⊣ lim` assumes the limits of shape `J`
+and no colimits. -/
+theorem colim_adjunction (J : Type w) [Category.{w'} J] :
+    (∀ [HasColimitsOfShape J C],
+      (∀ T : J ⥤ C, (colimConstAdj (J := J) (C := C)).unit.app T = (colimit.cocone T).ι) ∧
+      (∀ (T : J ⥤ C) (c : C) (f : colimit T ⟶ c),
+        (colimConstAdj (J := J) (C := C)).homEquiv T c f =
+          (colimit.cocone T).ι ≫ (Functor.const J).map f) ∧
+      PreservesColimitsOfSize.{w', w} (colim : (J ⥤ C) ⥤ C) ∧
+      (∀ {I : Type w} [Category.{w'} I] [HasColimitsOfShape I C] (T : I ⥤ J ⥤ C),
+        Nonempty (colimit (T.flip ⋙ colim) ≅ colimit (T ⋙ colim)))) ∧
     (∀ [HasLimitsOfShape J C], Nonempty (Functor.const J ⊣ (lim : (J ⥤ C) ⥤ C))) := by
+  refine ⟨?_, ⟨constLimAdj⟩⟩
+  intro _
   have hunit : ∀ T : J ⥤ C, (colimConstAdj (J := J) (C := C)).unit.app T =
       (colimit.cocone T).ι := fun T ↦ by
     ext j
     simp [colimConstAdj]
-  refine ⟨hunit, fun T c f ↦ by rw [Adjunction.homEquiv_unit, hunit],
+  exact ⟨hunit, fun T c f ↦ by rw [Adjunction.homEquiv_unit, hunit],
     colimConstAdj.leftAdjoint_preservesColimits,
-    fun T ↦ ⟨colimitFlipCompColimIsoColimitCompColim T⟩,
-    ⟨constLimAdj⟩⟩
+    fun T ↦ ⟨colimitFlipCompColimIsoColimitCompColim T⟩⟩
+
+/-- The limit adjunction of `colim_adjunction` assumes the limits of shape `J` and no colimits. -/
+example (J : Type w) [Category.{w'} J] [HasLimitsOfShape J C] :
+    Nonempty (Functor.const J ⊣ (lim : (J ⥤ C) ⥤ C)) :=
+  (colim_adjunction J).2
+
+/-- For `J` empty: a category with a terminal object, with or without an initial object, has
+`Δ ⊣ lim`. -/
+example [HasTerminal C] :
+    Nonempty (Functor.const (Discrete PEmpty.{1}) ⊣ (lim : (Discrete PEmpty.{1} ⥤ C) ⥤ C)) :=
+  (colim_adjunction (Discrete PEmpty.{1})).2
+
+/-- The colimit results of `colim_adjunction` assume the colimits of shape `J` and no limits. -/
+example (J : Type w) [Category.{w'} J] [HasColimitsOfShape J C] :
+    PreservesColimitsOfSize.{w', w} (colim : (J ⥤ C) ⥤ C) :=
+  (colim_adjunction J).1.2.2.1
 
 /-- `ALGD-C1-ADJOINT-12`, `ALGD-SUP-KANSHORT-09` (例 12, pp.9–10; restated as
 `kan_extension_short.pdf` 例 9, p.14).
