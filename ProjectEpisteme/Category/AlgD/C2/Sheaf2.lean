@@ -1635,12 +1635,50 @@ def constSectionsEquiv (U : Opens X) :
       funext x
       exact congrArg Prod.fst (e.apply_symm_apply (k.1 x, x.1)) }
 
+/-- The constant presheaf `ΔA` is not a sheaf when `A` has two distinct elements `a` and `b`.
+
+The empty family of open sets covers the empty open set, `⋃ ∅ = ∅`. Its only family of sections
+is the empty one, which is compatible, and every element of `ΔA(∅) = A` is a gluing of it, since
+there is no restriction to compare. So `a` and `b` are distinct gluings of one compatible family:
+gluings are not unique (condition (1) of the sheaf definition fails), and `ΔA` is not a sheaf.
+
+The empty open set is also where `ΔA` differs from the presheaf of constant functions
+`U ↦ {s : U → A | s constant}`, with which the source identifies it by `P(U) ≅ A`: there is at
+most one function `∅ → A`, while `ΔA(∅) = A`, so the two sets of sections over `∅` are not in
+bijection. -/
+theorem constPresheaf_not_isSheaf {a b : A} (hab : a ≠ b) :
+    (∀ (U : PEmpty.{u + 1} → Opens X) (sf : ∀ i, (constPresheaf (X := X) A).obj (op (U i))),
+      iSup U = ⊥ ∧ IsCompatible (constPresheaf A) U sf ∧
+        IsGluing (constPresheaf A) U sf a ∧ IsGluing (constPresheaf A) U sf b) ∧
+    ¬ (constPresheaf (X := X) A).IsSheaf ∧
+    ¬ Nonempty ({s : (⊥ : Opens X) → A // ∃ c : A, ∀ x, s x = c} ≃
+      (constPresheaf (X := X) A).obj (op ⊥)) := by
+  have hglue : ∀ (U : PEmpty.{u + 1} → Opens X)
+      (sf : ∀ i, (constPresheaf (X := X) A).obj (op (U i))),
+      iSup U = ⊥ ∧ IsCompatible (constPresheaf A) U sf ∧
+        IsGluing (constPresheaf A) U sf a ∧ IsGluing (constPresheaf A) U sf b :=
+    fun U sf ↦ ⟨iSup_of_empty U, fun i ↦ i.elim, fun i ↦ i.elim, fun i ↦ i.elim⟩
+  refine ⟨hglue, fun h ↦ ?_, fun ⟨e⟩ ↦ ?_⟩
+  · obtain ⟨-, hc, ha, hb⟩ := hglue (fun i ↦ i.elim) (fun i ↦ i.elim)
+    exact hab ((h.isSheafUniqueGluing_types _ hc).unique ha hb)
+  · have : Subsingleton {s : (⊥ : Opens X) → A // ∃ c : A, ∀ x, s x = c} :=
+      ⟨fun s t ↦ Subtype.ext (funext fun x ↦ (x.2 : False).elim)⟩
+    exact hab (e.symm.injective (Subsingleton.elim _ _))
+
+/-- For `A = ℝ`, lifted to the universe of `X`: the constant presheaf `Δℝ` is not a sheaf on any
+space `X`, the empty one included. -/
+example : ¬ (constPresheaf (X := X) (ULift.{u} ℝ)).IsSheaf :=
+  (constPresheaf_not_isSheaf (ULift.{u} ℝ) (a := ⟨0⟩) (b := ⟨1⟩)
+    fun h ↦ zero_ne_one (congrArg ULift.down h)).2.1
+
 /-- `ALGD-C2-SHEAF2-21` (例 21, §4, p.16–17).
-The constant presheaf `ΔA`: `Δ ⊣ lim`; `lim P ≅ P(X)` since `X` is initial in `O_X^op`;
+The constant presheaf `ΔA`: it is not a sheaf when `A` has two distinct elements
+(`constPresheaf_not_isSheaf`); `Δ ⊣ lim`; `lim P ≅ P(X)` since `X` is initial in `O_X^op`;
 `L ∘ Δ ⊣ Γ` with `Γ(Q) = Q(X)` the global section functor; `(ΔA)_x ≅ A` by `a ↦ a_x`;
 `Λ_{ΔA} ≅ A × X` over `X` for discrete `A`; and `LΔA(U)` is the set of maps `k : U → A`
 satisfying (22), so the constant sheaf is the sheaf of locally constant functions. -/
 theorem constant_sheaf :
+    (∀ a b : A, a ≠ b → ¬ (constPresheaf (X := X) A).IsSheaf) ∧
     Nonempty ((Functor.const (Opens X)ᵒᵖ : Type u ⥤ X.Presheaf (Type u)) ⊣ lim) ∧
     (∀ Q : X.Presheaf (Type u), Nonempty (limit Q ≅ Q.obj (op ⊤))) ∧
     Nonempty ((Functor.const (Opens X)ᵒᵖ ⋙ sheafification X) ⊣
@@ -1651,7 +1689,8 @@ theorem constant_sheaf :
         ∀ g, (e g).2 = ((etale X).obj (constPresheaf A)).hom g) ∧
     ∀ U : Opens X, Nonempty (((sheafification X).obj (constPresheaf A)).obj.obj (op U) ≃
       {k : U → A // ∀ x : U, ∃ V : Opens X, x.1 ∈ V ∧ V ≤ U ∧ ∀ y : U, y.1 ∈ V → k y = k x}) :=
-  ⟨⟨constLimAdj⟩, fun Q ↦ ⟨(limit.isLimit Q).conePointUniqueUpToIso
+  ⟨fun _ _ hab ↦ (constPresheaf_not_isSheaf A hab).2.1,
+    ⟨constLimAdj⟩, fun Q ↦ ⟨(limit.isLimit Q).conePointUniqueUpToIso
       (limitOfDiagramInitial (isTerminalTop (α := Opens X)).op Q)⟩,
     ⟨(constantPresheafAdj (Type u) (isTerminalTop (α := Opens X))).comp (sheafificationAdj X)⟩,
     germ_const_bijective A, fun {_ _} ↦ ⟨constEtaleHomeo A, fun _ ↦ rfl⟩,
@@ -2069,6 +2108,9 @@ so `lake build` fails if it changes. -/
 
 /-- info: 'ProjectEpisteme.AlgD.Sheaf2.sheafification' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Sheaf2.sheafification
+
+/-- info: 'ProjectEpisteme.AlgD.Sheaf2.constPresheaf_not_isSheaf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Sheaf2.constPresheaf_not_isSheaf
 
 /-- info: 'ProjectEpisteme.AlgD.Sheaf2.constant_sheaf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ProjectEpisteme.AlgD.Sheaf2.constant_sheaf
