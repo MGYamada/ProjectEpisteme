@@ -160,6 +160,20 @@ theorem induction_on' {motive : BraidGroup n → Prop} (b : BraidGroup n) (one :
     obtain ⟨i, rfl⟩ := hy
     exact mul_σ_inv x i hx
 
+/-- Homomorphisms from `B_n` to a monoid are equal when they agree on the generators: the image
+of the inverse of a generator is the inverse of its image. -/
+theorem monoidHom_ext {M : Type*} [Monoid M] {φ ψ : BraidGroup n →* M}
+    (h : ∀ i : Fin (n - 1), φ (σ i) = ψ (σ i)) : φ = ψ := by
+  ext b
+  induction b using induction_on' with
+  | one => rw [map_one, map_one]
+  | mul_σ a i ih => rw [map_mul, map_mul, ih, h i]
+  | mul_σ_inv a i ih =>
+    have hinv : φ (σ i)⁻¹ = ψ (σ i)⁻¹ :=
+      left_inv_eq_right_inv (by rw [← map_mul, inv_mul_cancel, map_one])
+        (by rw [h i, ← map_mul, mul_inv_cancel, map_one])
+    rw [map_mul, map_mul, ih, hinv]
+
 section lift
 
 variable {G : Type*} [Group G]
