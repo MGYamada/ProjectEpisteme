@@ -127,9 +127,9 @@ ProjectEpisteme/
 
 Each phase should be independently reviewable and should have explicit theorem-level acceptance criteria. A verified tactic must come **after** the mathematical theorem, not serve as its justification.
 
-### Status (1 December 2026)
+### Status (3 December 2026)
 
-Phases 0, 1 and 2 are done, and Phase 3 has the interpretation as a braided strong monoidal functor. The rest of Phase 3, which is the universal property, and Phases 4–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
+Phases 0, 1 and 2 are done. Phase 3 has the interpretation as a braided strong monoidal functor, and its uniqueness: a braided functor out of the colored braid category is the interpretation of its values on the letters, up to a monoidal natural isomorphism. The rest of Phase 3, which is the equivalence of the universal property, and Phases 4–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
 
 **Phase 0 — foundation audit.** Checked in the pinned mathlib (`56a005855ea17e0b0958f73ec801ae140b0a1679`, Lean v4.35.0).
 
@@ -209,7 +209,19 @@ Two decisions of Phase 2, for §4, items 2 and 3:
 
 So `interp F` is a braided strong monoidal functor with `(interp F).obj (of a) = F a ⊗ 𝟙_ C`. This is the existence half of the universal property.
 
-**Next: the rest of Phase 3, the universal property.** (1) Define the category of braided strong monoidal functors `ColoredBraid A ⥤ C` with monoidal natural transformations, and the restriction functor to `Discrete A ⥤ C` along the one-letter words. (2) Essential surjectivity: `interp F` restricts to `F` up to the right unitor. (3) Full faithfulness: for a braided strong monoidal functor `G`, the tensorators of `G` give a comparison `tensorList (G ∘ of) X.toList ≅ G.obj X`, natural in `X` because `G` is braided, and every monoidal natural transformation is determined by its components at the letters. This needs every word to be an iterated tensor product of letters, as a statement about objects of `ColoredBraid A`. Catalog Joyal–Street 1991, Theorems 3.1–3.2, and Proposition 1 of the 1986 report with these steps.
+**Phase 3 — interpretation, uniqueness.** [`Monoidal/InterpretationSelf.lean`](../ProjectEpisteme/Monoidal/InterpretationSelf.lean) and [`Monoidal/InterpretationNaturality.lean`](../ProjectEpisteme/Monoidal/InterpretationNaturality.lean) prove that a braided functor `G : ColoredBraid A ⥤ C` is isomorphic to `interp (G.obj ∘ of)` by a monoidal natural isomorphism (`ColoredBraid.isoInterp`, `isoInterp_isMonoidal`).
+
+| Step | Contents |
+| --- | --- |
+| Words as tensor products | `word l` is the tensor product of the one-letter words of a list, and `word_toList : word X.toList = X`. This is the statement about objects that the full faithfulness needs. |
+| The interpretation in itself | The braiding step at position `i` of a word has the braid `gen i` (`swapStep_hom_braid`), so the interpretation of a morphism along the one-letter words has the braid of that morphism (`interpMap_of_braid`). `interpOfIso : interp of ≅ 𝟭 (ColoredBraid A)` is a monoidal natural isomorphism. |
+| Monoidal functors and lists | For a monoidal functor `G : C ⥤ D` between monoidal categories, `mapTensorListIso G F l : G.obj (tensorList F l) ≅ tensorList (G.obj ∘ F) l` is built from the unit and the tensorator of `G`. It is compatible with `appendIso` (`μ_comp_map_appendIso_hom`). No braiding is used. |
+| Braided functors and braids | A braided functor carries the braiding step at each position of a list to the braiding step (`map_swapHom`, `swapStep_map`). Two homomorphisms from a braid group to a monoid that agree on the generators are equal (`BraidGroup.monoidHom_ext`), so the steps of every braid go to its steps (`mapHom_comp_braidSteps`). |
+| Compatibility | `interpCompIso G F : interp F ⋙ G ≅ interp (G.obj ∘ F)` for a braided functor `G`, with `interpCompIso_isMonoidal`. |
+
+`interpOfIso` is also the evaluation that Phase 4 needs for completeness: the interpretation of a morphism in the colored braid category itself is that morphism.
+
+**Next: the rest of Phase 3, the equivalence.** (1) For two families `F` and `F'` and arrows `f a : F a ⟶ F' a`, the monoidal natural transformation `interp F ⟶ interp F'` whose components are the tensor products of the `f a`. (2) The category of braided strong monoidal functors `ColoredBraid A ⥤ C` with monoidal natural transformations, and the restriction functor to `Discrete A ⥤ C` along the one-letter words. (3) The equivalence: the restriction is essentially surjective because `interp F` restricts to `F` up to the right unitor, and it is full and faithful because a monoidal natural transformation between braided functors is determined, through `isoInterp`, by its components at the letters. Catalog Joyal–Street 1991, Theorems 3.1–3.2, and Proposition 1 of the 1986 report with these steps.
 
 ## 4. Critical risks and design decisions
 
