@@ -129,7 +129,7 @@ Each phase should be independently reviewable and should have explicit theorem-l
 
 ### Status (4 December 2026)
 
-Phases 0, 1, 2 and 3 are done. Phase 3 ends with the universal property of the colored braid category: restriction to the one-letter words is an equivalence between the braided strong monoidal functors `ColoredBraid A ⥤ C`, with monoidal natural transformations, and the families `A → C`. Phases 4–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
+Phases 0, 1, 2 and 3 are done, and the theorem of Phase 4 is proved. Phase 3 ends with the universal property of the colored braid category: restriction to the one-letter words is an equivalence between the braided strong monoidal functors `ColoredBraid A ⥤ C`, with monoidal natural transformations, and the families `A → C`. Phase 4 has the braided coherence theorem `FormalArrow.interp_eq_iff_coloredBraid_eq`: two formal arrows between the same parenthesized tensor expressions have the same interpretation in every braided monoidal category exactly when their colored braids are equal. Phases 5 and 6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): the symmetric coherence theorem is not stated in Lean yet, and Joyal–Street 1991 and CWM XI §5 are not cataloged. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
 
 **Phase 0 — foundation audit.** Checked in the pinned mathlib (`56a005855ea17e0b0958f73ec801ae140b0a1679`, Lean v4.35.0).
 
@@ -219,7 +219,7 @@ So `interp F` is a braided strong monoidal functor with `(interp F).obj (of a) =
 | Braided functors and braids | A braided functor carries the braiding step at each position of a list to the braiding step (`map_swapHom`, `swapStep_map`). Two homomorphisms from a braid group to a monoid that agree on the generators are equal (`BraidGroup.monoidHom_ext`), so the steps of every braid go to its steps (`mapHom_comp_braidSteps`). |
 | Compatibility | `interpCompIso G F : interp F ⋙ G ≅ interp (G.obj ∘ F)` for a braided functor `G`, with `interpCompIso_isMonoidal`. |
 
-`interpOfIso` is also the evaluation that Phase 4 needs for completeness: the interpretation of a morphism in the colored braid category itself is that morphism.
+`interpOfIso` says that the interpretation of a morphism in the colored braid category itself is that morphism. Phase 4 does not use it: the colored braid of a formal arrow is defined as its interpretation in the colored braid category.
 
 **Phase 3 — the universal property.** Three modules.
 
@@ -236,7 +236,26 @@ Two decisions of Phase 3, for §4, items 1 and 2:
 - The equivalence is proved for a type of colors from the start, and the one-generator theorem is its case `A = PUnit`. The colored statement is not inferred from the one-generator case.
 - No strictification is used. Objects of `C` are right-nested tensor products of lists, and the comparisons `appendIso` and `mapTensorListIso` carry the rebracketing, with mathlib's `monoidal` tactic for the coherence of associators and unitors.
 
-**Next: Phase 4, the coherence theorem.** (1) Formal objects and formal structural arrows with braidings over a type of colors: the arrows built from identities, associators, unitors, braidings and their inverses by composition and tensor product. mathlib's `FreeMonoidalCategory` has the objects and the arrows without braidings. (2) The interpretation of a formal arrow in a braided monoidal category for a family of objects, and its underlying braid, which is its interpretation in `ColoredBraid A` for the family `of`. (3) Soundness: formal arrows with the same braid have the same interpretation in every braided monoidal category. The interpretation of a formal arrow is the image of its braid under `interp F`, up to the comparison between the bracketing of the formal object and the right-nested one. (4) Completeness: formal arrows with the same interpretation in every braided monoidal category have the same braid, by `interpOfIso`. Catalog Joyal–Street 1991, Theorems 3.1–3.2, Proposition 1 of the 1986 report and CWM XI §5 with these steps.
+**Phase 4 — the coherence theorem.** Three modules.
+
+| Module | Contents |
+| --- | --- |
+| [`Monoidal/FormalArrow.lean`](../ProjectEpisteme/Monoidal/FormalArrow.lean) | `FormalArrow X Y`, written `X ⟶ᵇ Y`: the formal arrows between two formal objects of mathlib's `FreeMonoidalCategory A`, built from identities, associators, unitors, braidings and their inverses by composition, whiskering and tensor product. It is syntax, with no equations. `FormalArrow.interp F` interprets a formal arrow in a braided monoidal category for a family `F : A → C`, and `FormalArrow.ofHom` embeds the formal arrows of mathlib's free monoidal category, with the same interpretation. For a braided functor `G` and morphisms `φ a : G.obj (F a) ⟶ F' a`, the image under `G` of the interpretation for `F` and the interpretation for `F'` form a commutative square with the comparisons `mapProjectObj G φ` (`map_interp_comp_mapProjectObj`, by induction on the formal arrow). `interp_eq_of_map_interp_eq` follows when the `φ a` are isomorphisms. |
+| [`Monoidal/BraidedCoherence.lean`](../ProjectEpisteme/Monoidal/BraidedCoherence.lean) | `FormalArrow.coloredBraid f`, the interpretation of `f` in `ColoredBraid A` for the family `of`, and its braid `FormalArrow.braid f`: `1` for the associators and the unitors, the block crossing for a braiding, the product for a composite and the juxtaposition for a tensor product, all by `rfl`. Soundness `interp_eq_of_coloredBraid_eq`, completeness `coloredBraid_eq_of_interp_eq`, and the theorem in the two forms `interp_eq_iff_coloredBraid_eq` and `interp_eq_iff_braid_eq`. |
+| [`Monoidal/BraidedCoherenceExamples.lean`](../ProjectEpisteme/Monoidal/BraidedCoherenceExamples.lean) | Tests of the theorem: formal arrows without braidings have the identity braid, so rebracketings agree (the pentagon); the braid groups on no strand and on one strand are trivial; a crossing followed by its inverse; the Yang–Baxter equation from the braid relation of `B_3`; and two equations that fail in some braided monoidal category, the double braiding and the braiding of an object with itself. |
+
+Both directions are cases of `interp_eq_of_map_interp_eq`:
+
+- **Soundness.** `G` is the interpretation `ColoredBraid.interp F` of Phase 3, which is braided, and the isomorphisms are the right unitors `F a ⊗ 𝟙_ C ≅ F a` of `interpObjOfIso`, the counit of the universal property. So the interpretation of a formal arrow for `F` is the image of its colored braid under `interp F`, up to the comparisons `wordComparison F` between the right-nested tensor product of the letters and the bracketing of the formal object (`interp_map_coloredBraid`). It holds for a braided monoidal category in any universes, and row JS86-S4-R03 of the ledger is verified with it.
+- **Completeness.** The colored braid of a formal arrow is its interpretation in `ColoredBraid A`, which has its objects in `Type u` and its morphisms in `Type`, for `A : Type u`. For the categories `C : Type (max u u₁)` with morphisms in `Type v₁`, mathlib's `Monoidal.Transported` moves the braided monoidal structure along the equivalence with `ULift (ULiftHom (ColoredBraid A))`, and `G` is the inverse of that equivalence.
+
+Three decisions of Phase 4:
+
+- The formal arrows are syntax. The free braided monoidal category on the colors, which is their quotient by the axioms, is not constructed, and neither is the source's functor Γ to the braid category (row JS86-S4-R02). The theorem says when two formal arrows are identified in every braided monoidal category, which is what the quotient would say.
+- The theorem quantifies over the braided monoidal categories with objects in a universe at least that of the colors, because completeness evaluates in a copy of the colored braid category. For a type of colors in a larger universe than the objects, completeness needs the functor that forgets the colors, which is not written.
+- The source's "underlying braid" is the image under Γ, for one generating object. Here the braid is colored from the start, as in Phase 3.
+
+**Next.** For the evidence of the gate: catalog Proposition 1 of the 1986 report (B3–B7, pp. 2–3) and check B5, B6 and B7 by the equalities of braids that the source draws on p. 20, where B6 is the test of the distant commutation relation; catalog Joyal–Street 1991, Theorems 3.1–3.2, and CWM XI §5 under their own source IDs. Then Phase 5: the quotient of `B_n` by the relations `σ_i² = 1` is `Equiv.Perm (Fin n)`, the colored permutation category, and symmetric coherence for the same formal arrows.
 
 ## 4. Critical risks and design decisions
 
