@@ -46,3 +46,5 @@ public import ProjectEpisteme.Monoidal.ColoredBraid
 public import ProjectEpisteme.Monoidal.Interpretation
 public import ProjectEpisteme.Monoidal.InterpretationBraided
 public import ProjectEpisteme.Monoidal.InterpretationMonoidal
+public import ProjectEpisteme.Monoidal.InterpretationNaturality
+public import ProjectEpisteme.Monoidal.InterpretationSelf
