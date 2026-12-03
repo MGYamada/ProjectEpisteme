@@ -127,16 +127,16 @@ ProjectEpisteme/
 
 Each phase should be independently reviewable and should have explicit theorem-level acceptance criteria. A verified tactic must come **after** the mathematical theorem, not serve as its justification.
 
-### Status (3 December 2026)
+### Status (4 December 2026)
 
-Phases 0, 1 and 2 are done. Phase 3 has the interpretation as a braided strong monoidal functor, and its uniqueness: a braided functor out of the colored braid category is the interpretation of its values on the letters, up to a monoidal natural isomorphism. The rest of Phase 3, which is the equivalence of the universal property, and Phases 4–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
+Phases 0, 1, 2 and 3 are done. Phase 3 ends with the universal property of the colored braid category: restriction to the one-letter words is an equivalence between the braided strong monoidal functors `ColoredBraid A ⥤ C`, with monoidal natural transformations, and the families `A → C`. Phases 4–6 are open, and so is the gate of [issue #54](https://github.com/MGYamada/ProjectEpisteme/issues/54): neither coherence theorem is stated in Lean yet. The source items and their Lean declarations are in the [JS86 ledger](ledger/js/JS86.md).
 
 **Phase 0 — foundation audit.** Checked in the pinned mathlib (`56a005855ea17e0b0958f73ec801ae140b0a1679`, Lean v4.35.0).
 
 | Need | Finding |
 | --- | --- |
 | Braidings and symmetries | `CategoryTheory.BraidedCategory` and `CategoryTheory.SymmetricCategory` are the source's definitions: `hexagon_forward` is B1, `hexagon_reverse` is B2, and `symmetry` is S (Joyal–Street 1986, §1, pp. 1–2). Reused. |
-| Braided functors | `CategoryTheory.Functor.Braided` is a class on a functor that extends `Functor.Monoidal` (strong) and `Functor.LaxBraided`. The bundled category is `CategoryTheory.LaxBraidedFunctor`, of lax functors, with monoidal natural transformations (`NatTrans.IsMonoidal`) as morphisms. A category of strong braided monoidal functors has to be defined for Phase 3, for example as a full subcategory. |
+| Braided functors | `CategoryTheory.Functor.Braided` is a class on a functor that extends `Functor.Monoidal` (strong) and `Functor.LaxBraided`. The bundled category is `CategoryTheory.LaxBraidedFunctor`, of lax functors, with monoidal natural transformations (`NatTrans.IsMonoidal`) as morphisms. A category of strong braided monoidal functors was missing; Phase 3 defines it as `ProjectEpisteme.BraidedFunctor`, a full subcategory of `LaxBraidedFunctor`. |
 | Free monoidal category and coherence | `CategoryTheory.FreeMonoidalCategory` has formal objects and arrows without braidings, the functor `FreeMonoidalCategory.project` into a monoidal category, and the coherence theorem as `Quiver.IsThin`. Reuse it for rebracketing in Phases 3 and 4. A free braided monoidal category and formal arrows with braidings are missing. |
 | Braid groups | Missing. `Mathlib.GroupTheory.PresentedGroup` gives presentations and their universal property, and `MonoidHom.noncommCoprod` gives a homomorphism from a product of groups out of two commuting homomorphisms. |
 | Symmetric quotient | `CoxeterMatrix.Aₙ` and `CoxeterSystem` present the Coxeter groups of type A. No statement identifies that group with `Equiv.Perm (Fin (n + 1))`, so the quotient theorem of §2.5 is a new proof. `Equiv.Perm.mclosure_swap_castSucc_succ` says that adjacent transpositions generate. |
@@ -221,7 +221,22 @@ So `interp F` is a braided strong monoidal functor with `(interp F).obj (of a) =
 
 `interpOfIso` is also the evaluation that Phase 4 needs for completeness: the interpretation of a morphism in the colored braid category itself is that morphism.
 
-**Next: the rest of Phase 3, the equivalence.** (1) For two families `F` and `F'` and arrows `f a : F a ⟶ F' a`, the monoidal natural transformation `interp F ⟶ interp F'` whose components are the tensor products of the `f a`. (2) The category of braided strong monoidal functors `ColoredBraid A ⥤ C` with monoidal natural transformations, and the restriction functor to `Discrete A ⥤ C` along the one-letter words. (3) The equivalence: the restriction is essentially surjective because `interp F` restricts to `F` up to the right unitor, and it is full and faithful because a monoidal natural transformation between braided functors is determined, through `isoInterp`, by its components at the letters. Catalog Joyal–Street 1991, Theorems 3.1–3.2, and Proposition 1 of the 1986 report with these steps.
+**Phase 3 — the universal property.** Three modules.
+
+| Module | Contents |
+| --- | --- |
+| [`Monoidal/InterpretationTransformation.lean`](../ProjectEpisteme/Monoidal/InterpretationTransformation.lean) | A family of morphisms `f a : F a ⟶ F' a` defines a monoidal natural transformation `interpNatTrans f : interp F ⟶ interp F'`, whose component at a word is the tensor product `tensorListHom f` of the `f a` along its letters. The steps of a braid for `F` and for `F'` are compatible with it (`braidSteps_natural`), from the naturality of the braiding. `isoInterp` is natural in the braided functor (`isoInterp_hom_naturality`), and a monoidal natural transformation between monoidal functors out of the colored braid category is determined by its components at the letters (`natTrans_ext_of_app_of`). |
+| [`Monoidal/BraidedFunctor.lean`](../ProjectEpisteme/Monoidal/BraidedFunctor.lean) | `BraidedFunctor C D`, the category of functors with mathlib's `Functor.Braided` and of natural transformations with `NatTrans.IsMonoidal`. It is a full subcategory of mathlib's `LaxBraidedFunctor C D` (`fullyFaithfulToLaxBraidedFunctor`). |
+| [`Monoidal/ColoredBraidUniversal.lean`](../ProjectEpisteme/Monoidal/ColoredBraidUniversal.lean) | `interpFunctor A C : (A → C) ⥤ BraidedFunctor (ColoredBraid A) C` and `restrictOf A C` in the other direction. `interpRestrictIso` is the right unitor `F a ⊗ 𝟙_ C ≅ F a`, and `restrictInterpIso` is `isoInterp`. `restrictEquivalence A C : BraidedFunctor (ColoredBraid A) C ≌ (A → C)`, with `restrictEquivalenceDiscrete` for `Discrete A ⥤ C` and `evalEquivalence C : BraidedFunctor (ColoredBraid PUnit) C ≌ C` for one color, whose functor is evaluation at the one-letter word. |
+
+`evalEquivalence` is the first sentence of Theorem 4 of the 1986 report, and row JS86-S4-04 of the ledger is verified with it. The second sentence, on strict monoidal categories, is row JS86-S4-R04 and is not formalized: mathlib has no strict monoidal functors, and the coherence theorems do not use it. The source reduces to a strict `V` first; the Lean proof does not.
+
+Two decisions of Phase 3, for §4, items 1 and 2:
+
+- The equivalence is proved for a type of colors from the start, and the one-generator theorem is its case `A = PUnit`. The colored statement is not inferred from the one-generator case.
+- No strictification is used. Objects of `C` are right-nested tensor products of lists, and the comparisons `appendIso` and `mapTensorListIso` carry the rebracketing, with mathlib's `monoidal` tactic for the coherence of associators and unitors.
+
+**Next: Phase 4, the coherence theorem.** (1) Formal objects and formal structural arrows with braidings over a type of colors: the arrows built from identities, associators, unitors, braidings and their inverses by composition and tensor product. mathlib's `FreeMonoidalCategory` has the objects and the arrows without braidings. (2) The interpretation of a formal arrow in a braided monoidal category for a family of objects, and its underlying braid, which is its interpretation in `ColoredBraid A` for the family `of`. (3) Soundness: formal arrows with the same braid have the same interpretation in every braided monoidal category. The interpretation of a formal arrow is the image of its braid under `interp F`, up to the comparison between the bracketing of the formal object and the right-nested one. (4) Completeness: formal arrows with the same interpretation in every braided monoidal category have the same braid, by `interpOfIso`. Catalog Joyal–Street 1991, Theorems 3.1–3.2, Proposition 1 of the 1986 report and CWM XI §5 with these steps.
 
 ## 4. Critical risks and design decisions
 
