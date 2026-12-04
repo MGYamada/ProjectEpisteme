@@ -15,6 +15,11 @@ grammar, so from the first `{` of a literal it follows both readings, and it ski
 only if every reading has it in a comment. It may therefore report an option that stands in a
 comment after such a literal, and it skips nothing that Lean reads as code.
 
+From a `set_option` that is left, the name is read the way Lean reads it there: past the spaces,
+line breaks and comments that follow the keyword. Those comments are read on their own, because
+a comment between the keyword and the name is left in place when another reading has it inside
+a string literal. The keyword and its name are so read in one reading.
+
 The examples in `cases` run before the files are read. This script is the only file that may
 contain the forbidden text, and it is not scanned. -/
 
@@ -144,6 +149,18 @@ private def blankComments (text : Array Char) : Array Char := Id.run do
     readings := next
   return out
 
+/-- Where the code goes on from position `i`, which is in code: the first position after the
+spaces, line breaks and comments that stand there. `stack` is the comment that position `i` is
+inside, and it is empty in code. -/
+private partial def skipComments (text : Array Char) (i : Nat) (stack : List Scope := []) : Nat :=
+  if i ≥ text.size then i
+  else if stack.isEmpty && (text.getD i ' ').isWhitespace then skipComments text (i + 1)
+  else match step text i stack with
+    | (inComment, [after]) =>
+      -- A line comment ends at a line break, which is not part of it.
+      if inComment || !stack.isEmpty then skipComments text (i + 1) after else i
+    | _ => i
+
 /-- The identifier that starts at position `i`, with its `«»` removed. -/
 private partial def readName (text : Array Char) (i : Nat) (name : String := "") : String :=
   let c := text.getD i ' '
@@ -159,9 +176,15 @@ where
     else if text.getD j ' ' == '»' then readName text (j + 1) name
     else quoted (j + 1) (name.push (text.getD j ' '))
 
-/-- The forbidden options that `source` sets, each with the line of its `set_option`. -/
+/-- The forbidden options that `source` sets, each with the line of its `set_option`.
+
+A `set_option` counts unless every reading has it in a comment, so it is looked for in the text
+of `blankComments`. Its name is read from `source` itself, past the comments after the keyword:
+a reading that has the keyword in a string literal has those comments in the string, and
+`blankComments` leaves them in place. -/
 private def forbiddenIn (source : String) : List (Nat × String) := Id.run do
-  let text := blankComments source.toList.toArray
+  let code := source.toList.toArray
+  let text := blankComments code
   let keyword := "set_option".toList.toArray
   let mut found : List (Nat × String) := []
   let mut line := 1
@@ -172,10 +195,7 @@ private def forbiddenIn (source : String) : List (Nat × String) := Id.run do
       && (i == 0 || !isIdChar (text.getD (i - 1) ' '))
       && !isIdChar (text.getD (i + keyword.size) ' ')
     if isKeyword then
-      let mut j := i + keyword.size
-      while j < text.size && (text.getD j ' ').isWhitespace do
-        j := j + 1
-      let name := readName text j
+      let name := readName code (skipComments code (i + keyword.size))
       if isForbidden name then
         found := (line, name) :: found
   return found.reverse
@@ -235,8 +255,20 @@ private def cases : List (String × List (Nat × String)) := [
   -- Read as the start of an interpolation, the same literal makes a string of this comment, so
   -- the option is reported.
   ("def a := \"{\" -- set_option maxHeartbeats 1", [(1, "maxHeartbeats")]),
+  -- After such a literal, a comment between the keyword and the name is a comment in one
+  -- reading only and stays in place. The name is read past it. The first is the example of the
+  -- review of pull request 72.
+  ("def a := \"{\"\nset_option /- why -/ maxHeartbeats 400000", [(2, "maxHeartbeats")]),
+  ("def a := \"{\"\nset_option -- why\n  /- a /- b -/ -/ backward.x true", [(2, "backward.x")]),
+  -- A quoted command is read the same way.
+  ("def s := \"set_option /- why -/ maxHeartbeats 1\"", [(1, "maxHeartbeats")]),
+  -- The keyword and the name are read in one reading. Here the ordinary literal has the keyword
+  -- in a comment and the interpolated one has the name in a comment, so nothing is set.
+  ("def a := \"{\" -- \" set_option /-\nmaxHeartbeats 1 -/", []),
   -- More readings than `maxReadings`: the rest is kept, and the scan ends.
   (String.join (List.replicate 40 "\"{") ++ "\nset_option maxHeartbeats 1",
+    [(2, "maxHeartbeats")]),
+  (String.join (List.replicate 40 "\"{") ++ "\nset_option /- why -/ maxHeartbeats 1",
     [(2, "maxHeartbeats")])]
 
 private def scan (path : System.FilePath) : IO (Array String) := do
