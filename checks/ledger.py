@@ -18,10 +18,11 @@ The checks of the alg-d ledgers follow `docs/Project_Episteme_Category_Strategy.
   rows of every ledger (docstrings and generated files) are skipped until it is repaired;
 * the numbered rows cover 1..max exactly, and the header counts match the rows;
 * the header's date, pages, hash, numbering and `定義.` count match the active revision of the
-  PDF in `docs/algd-source-index.md`. The index keeps a row for every revision, and the active
-  one is the row with the latest printed date, wherever it stands in the table. Two rows of one
-  PDF are reported when they share a printed date, since neither is the later one, or a hash,
-  since they are one file;
+  PDF in `docs/algd-source-index.md`, and the header's `Source` links the PDF at the URL that
+  the index links. The index keeps a row for every revision, and the active one is the row with
+  the latest printed date, wherever it stands in the table. Two rows of one PDF are reported
+  when they share a printed date, since neither is the later one, or a hash, since they are one
+  file;
 * a ledger `C<k>-<SLUG>.md` belongs to Chapter k and uses IDs `ALGD-C<k>-<SLUG>-…`, and a
   ledger `SUP-<SLUG>.md` belongs to the index's Supplementary section and uses IDs
   `ALGD-SUP-<SLUG>-…`. Supplementary ledgers are reported separately and do not count toward
@@ -80,6 +81,8 @@ ID_RE = re.compile(r"^ALGD-(C\d|SUP)-([A-Z0-9]+)-(\d{2}|[DRE]\d{2})$")
 LEDGER_NAME = re.compile(r"(C\d|SUP)-([A-Z0-9]+)")
 ITEM = r"\d{2}|[DRE]\d{2}"
 SHA_RE = re.compile(r"[0-9a-f]{64}")
+# A Markdown link `[text](destination)`, with its text and its destination.
+LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 
 
 @dataclass(frozen=True)
@@ -210,6 +213,7 @@ class Source:
     chapter: str
     slug: str
     file: str
+    url: str | None
     date: str
     pages: int
     numbered: int
@@ -293,15 +297,20 @@ def read_sources(root: Path) -> tuple[dict[str, Source], list[str]]:
         cells = split_row(line)
         if len(cells) != 10 or cells[0] == "Slug":
             continue
-        file = re.match(r"\[([^\]]+)\]", cells[1])
+        link = LINK_RE.match(cells[1])
         try:
             source = Source(
-                chapter=chapter, slug=cells[0], file=file.group(1) if file else cells[1],
+                chapter=chapter, slug=cells[0], file=link.group(1) if link else cells[1],
+                url=link.group(2) if link else None,
                 date=cells[4], pages=int(cells[6]), numbered=int(cells[7]),
                 definitions=int(cells[8]), sha=cells[9].strip("`"))
         except ValueError:
             errors.append(f"{SOURCE_INDEX}:{number}: malformed source row")
             continue
+        if source.url is None:
+            # The ledger's link is compared with this one, so there has to be one.
+            errors.append(f"{SOURCE_INDEX}:{number}: the File cell of {source.slug} must link "
+                          f"the PDF as [file](URL)")
         if not DATE_RE.fullmatch(source.date):
             # The printed dates order the revisions, so they have to be comparable.
             errors.append(f"{SOURCE_INDEX}:{number}: printed date '{source.date}' of "
@@ -432,8 +441,16 @@ def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
     for key, value in expected.items():
         if header.get(key) != value:
             error(None, f"header '{key}' is '{header.get(key)}'; {SOURCE_INDEX} has '{value}'")
-    if f"[{source.file}]" not in header.get("Source", ""):
+    # The link text names the PDF and the destination is the file that was hashed, so both
+    # are compared with the index.
+    linked = [url for text, url in LINK_RE.findall(header.get("Source", ""))
+              if text == source.file]
+    if not linked:
         error(None, f"header 'Source' does not link {source.file}")
+    for url in linked:
+        if source.url is not None and url != source.url:
+            error(None, f"header 'Source' links {source.file} to '{url}'; {SOURCE_INDEX} has "
+                        f"'{source.url}'")
     if numbering and int(numbering.group(1)) != source.numbered:
         error(None, f"{SOURCE_INDEX} gives {source.numbered} numbers; the ledger has {numbering.group(1)}")
     blocks = re.search(r"\((\d+) `定義\.` blocks?", header.get("Unnumbered definitions", ""))

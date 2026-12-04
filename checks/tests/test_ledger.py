@@ -156,6 +156,46 @@ class LedgerCheckTests(unittest.TestCase):
         self.edit("docs/algd-source-index.md", "| 3 | 2 | 1 |", "| 3 | 2 | 2 |")
         self.assertProblem("`定義.` block count 2")
 
+    def test_source_link_must_match_the_index(self):
+        """Issue #68: the label of the PDF in front of the URL of another file."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "[test.pdf](https://example.test/test.pdf)",
+                  "[test.pdf](https://example.test/other.pdf)")
+        self.assertEqual(ledger.run(self.root), [
+            "docs/ledger/algd/C1-TEST.md:1: header 'Source' links test.pdf to "
+            "'https://example.test/other.pdf'; docs/algd-source-index.md has "
+            "'https://example.test/test.pdf'"])
+
+    def test_source_link_follows_the_active_revision(self):
+        """Issue #68: the URL is read from the row of the active revision."""
+        moved = (INDEX_ROW.replace("2026-01-01", "2026-03-01").replace("abc123", "def456")
+                 .replace("https://example.test/test.pdf", "https://example.test/v2/test.pdf"))
+        self.edit("docs/algd-source-index.md", INDEX_ROW, moved + INDEX_ROW)
+        self.edit("docs/ledger/algd/C1-TEST.md", "| Printed date | 2026-01-01 |",
+                  "| Printed date | 2026-03-01 |")
+        self.edit("docs/ledger/algd/C1-TEST.md", "| SHA-256 | abc123 |", "| SHA-256 | def456 |")
+        self.assertEqual(ledger.run(self.root), [
+            "docs/ledger/algd/C1-TEST.md:1: header 'Source' links test.pdf to "
+            "'https://example.test/test.pdf'; docs/algd-source-index.md has "
+            "'https://example.test/v2/test.pdf'"])
+        self.edit("docs/ledger/algd/C1-TEST.md", "(https://example.test/test.pdf)",
+                  "(https://example.test/v2/test.pdf)")
+        self.assertEqual(ledger.run(self.root), [])
+
+    def test_source_must_be_a_link(self):
+        """Issue #68: the name of the PDF in brackets, without a destination, links nothing."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "[test.pdf](https://example.test/test.pdf)",
+                  "[test.pdf]")
+        self.assertEqual(ledger.run(self.root), [
+            "docs/ledger/algd/C1-TEST.md:1: header 'Source' does not link test.pdf"])
+
+    def test_source_index_must_link_the_pdf(self):
+        """Issue #68: an index row without a link gives nothing to compare the ledger with."""
+        self.edit("docs/algd-source-index.md", "[test.pdf](https://example.test/test.pdf)",
+                  "test.pdf")
+        self.assertEqual(ledger.run(self.root), [
+            "docs/algd-source-index.md:7: the File cell of TEST must link the PDF as "
+            "[file](URL)"])
+
     def add_revision(self, below, date="2026-03-01", sha="def456"):
         """Give TEST a second row in the source index, below or above its original row."""
         row = INDEX_ROW.replace("2026-01-01", date).replace("abc123", sha)
