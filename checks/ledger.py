@@ -40,9 +40,21 @@ The checks of the alg-d ledgers follow `docs/Project_Episteme_Category_Strategy.
   every verified row naming a `ProjectEpisteme` declaration has its ID in that docstring. A
   docstring starts with one ID, or with several IDs separated by commas when rows share the
   declaration (for example a result that a later PDF restates). This check reads the Lean
-  sources as text and skips comments. It finds the namespace of a declaration by Lean's scope
-  rules, so `end A.B` closes two scopes. `checks/LedgerDeclarations.lean` repeats the check on
-  the docstrings of the compiled declarations;
+  sources as text and skips comments. It reads literals and names in `«»` as
+  `checks/ForbiddenOptions.lean` does, so a comment marker inside one starts no comment.
+  Where a source has two readings, as after the literal `"{"`, it follows both. Only the
+  readings that end the file with everything closed count, and a character is skipped if one
+  of them has it in a comment and none has it as code. The Lean check skips a character only
+  if every reading has it in a comment: there a comment that is kept can only add a report,
+  and here it hides a declaration from its docstring or shows the ID of a declaration that is
+  commented out. Where one reading that counts has a comment and another has code, the
+  characters do not decide what Lean reads, so the file is reported and no ID in it is
+  accepted or lost in silence. A file with more readings than the check follows is reported
+  too. The price is a report for some files that Lean compiles, such as one with
+  `s!"{f "-- x"}"`, which have to be written so that they have one reading.
+  `blank_comments` describes the rule. The check finds the namespace of a declaration by
+  Lean's scope rules, so `end A.B` closes two scopes. `checks/LedgerDeclarations.lean`
+  repeats the check on the docstrings of the compiled declarations;
 * the coverage report counts verified main-text items without the exercises;
 * relative links and their heading anchors in the Markdown files resolve.
 
@@ -505,57 +517,307 @@ def check_ledger(ledger: Ledger, sources: dict[str, Source]) -> list[str]:
     return errors
 
 
+# The most readings of a Lean source that `blank_comments` follows at once, as in
+# `checks/ForbiddenOptions.lean`. A reading that does not end closed stays to the end of the
+# file, so a file with this many literals like `"{"` has more, and `lean_ids` reports it.
+MAX_READINGS = 64
+# The characters that `_step` compares a character with. On any other character, its result
+# depends on the stack alone.
+_SPECIAL = re.compile(r"""[-/"'\\{}«»r\n]""")
+# The code points beyond ASCII that continue a Lean identifier, as inclusive ranges, and the
+# exceptions inside them: λ, Π, Σ, × and ÷. These are `isLetterLike` and `isSubScriptAlnum` of
+# `Init/Meta/Defs.lean` in Lean 4.35.0.
+_ID_RANGES = ((0x3b1, 0x3c9), (0x391, 0x3a9), (0x3ca, 0x3fb), (0x1f00, 0x1ffe), (0x2100, 0x214f),
+              (0x1d49c, 0x1d59f), (0xc0, 0xff), (0x100, 0x17f),
+              (0x2080, 0x2089), (0x2090, 0x209c), (0x1d62, 0x1d6a), (0x2c7c, 0x2c7c))
+_NOT_ID = frozenset((0x3bb, 0x3a0, 0x3a3, 0xd7, 0xf7))
+
+
+def _is_id_char(char: str) -> bool:
+    """Whether `char` continues a Lean identifier.
+
+    This is `Lean.isIdRest`, the test of Lean's own tokenizer: `α` and `₁` continue a name, and
+    `⟨`, `∧` and `«` do not.
+    """
+    if char.isascii():
+        return char.isalnum() or char in "_'!?"
+    code = ord(char)
+    return code not in _NOT_ID and any(low <= code <= high for low, high in _ID_RANGES)
+
+
+def _count_hashes(text: str, start: int) -> int:
+    """The number of `#` from position `start` on."""
+    end = start
+    while end < len(text) and text[end] == "#":
+        end += 1
+    return end - start
+
+
+def _step(text: str, i: int, stack: tuple, docstrings: bool) -> tuple[str, list[tuple]]:
+    """Read the character at position `i` of a Lean source, which is inside `stack`.
+
+    A stack is one reading of the source up to a position: the scopes that the position is
+    inside of, the innermost last, since the term of an interpolation holds literals and
+    comments of its own. The empty stack is the code outside all of them. The scopes are
+
+    * `("term", braces)`, the term of an interpolation, with the number of `{` open inside it;
+    * `("line",)`, a line comment;
+    * `("block", depth, part)`, a block comment, with the number of block comments that are
+      open. Its characters are `"comment"`, or `"code"` in a docstring that is kept;
+    * `("string", literal)`, a string literal. It is `"undecided"` up to its first `{`, where
+      the readings part: in a `"plain"` literal `{` is a character, and in an `"interpolated"`
+      one it opens a term;
+    * `("raw", hashes)`, a raw string `r"…"` or `r#"…"#`, with its number of `#`. It has no
+      escapes;
+    * `("name",)`, a name `«…»`;
+    * `("rest", count, part)`, the `count` characters that finish a token, such as the `a'`
+      of `'a'` and the second character of a comment marker, with what they are part of.
+
+    The result says what the character is part of in this reading, and gives the stack at
+    position `i + 1`. A character is part of a `"comment"`, of a `"literal"`, or of the
+    `"code"`. The literal is the content of a string, a raw string or a character literal, with
+    its escapes and the characters that close it. All else is code, and so are a docstring that
+    is kept, with its two markers, and a name in `«»`.
+
+    The result gives two stacks where the source has two readings: at the first `{` of a string
+    literal, and at a `'` or an `r` that either starts a literal or continues a name. The
+    scopes and the stacks are those of `step` in `checks/ForbiddenOptions.lean`, which only
+    tells a comment from the rest and has no docstrings that are kept.
+    """
+    def peek(k: int) -> str:
+        return text[i + k] if i + k < len(text) else " "
+
+    def rest(count: int, part: str, stack: tuple) -> tuple:
+        return stack + (("rest", count, part),) if count else stack
+
+    char = text[i]
+    outer, scope = stack[:-1], stack[-1] if stack else ("code",)
+    kind = scope[0]
+    if kind == "rest":
+        return scope[2], [rest(scope[1] - 1, scope[2], outer)]
+    if kind == "line":
+        return ("code", [outer]) if char == "\n" else ("comment", [stack])
+    if kind == "block":
+        _, depth, part = scope
+        if char == "/" and peek(1) == "-":
+            return part, [rest(1, part, outer + (("block", depth + 1, part),))]
+        if char == "-" and peek(1) == "/":
+            after = outer + (("block", depth - 1, part),) if depth > 1 else outer
+            return part, [rest(1, part, after)]
+        return part, [stack]
+    if kind == "string":
+        if char == "\\":
+            return "literal", [rest(1, "literal", stack)]
+        if char == '"':
+            return "literal", [outer]
+        if char == "{" and scope[1] == "interpolated":
+            return "literal", [stack + (("term", 0),)]
+        if char == "{" and scope[1] == "undecided":
+            return "literal", [outer + (("string", "plain"),),
+                               outer + (("string", "interpolated"), ("term", 0))]
+        return "literal", [stack]
+    if kind == "raw":
+        if char == '"' and _count_hashes(text, i + 1) >= scope[1]:
+            return "literal", [rest(scope[1], "literal", outer)]
+        return "literal", [stack]
+    if kind == "name":
+        return "code", [outer if char == "»" else stack]
+    # Code, at the top level or in the term of an interpolation. Where a token starts, a `'` or
+    # an `r` can start a literal. After a character of a name it can also continue the name, and
+    # so can an `r` after the `.` of a dotted name or the backquote of a name literal. Both
+    # readings are followed then.
+    before = text[i - 1] if i > 0 else " "
+    if char == "-" and peek(1) == "-":
+        return "comment", [stack + (("line",),)]
+    if char == "/" and peek(1) == "-":
+        # `/--` opens a docstring, except in the empty comment `/--/`.
+        kept = not docstrings and peek(2) == "-" and peek(3) != "/"
+        part = "code" if kept else "comment"
+        return part, [rest(1, part, stack + (("block", 1, part),))]
+    if char == '"':
+        return "code", [stack + (("string", "undecided"),)]
+    if char == "«":
+        return "code", [stack + (("name",),)]
+    if char == "'":
+        # A character literal `'a'`, `'\n'`, `'\x41'` or `'\u0041'` ends at its second `'`,
+        # and `''` starts none.
+        close = 2 if peek(1) != "\\" else {"x": 5, "u": 7}.get(peek(2), 3)
+        if peek(1) == "'" or peek(close) != "'":
+            return "code", [stack]
+        literal = rest(close, "literal", stack)
+        if _is_id_char(before):
+            return "code", [literal, stack]
+        return "code", [literal]
+    if char == "r":
+        hashes = _count_hashes(text, i + 1)
+        if peek(1 + hashes) != '"':
+            return "code", [stack]
+        literal = rest(1 + hashes, "literal", stack + (("raw", hashes),))
+        if _is_id_char(before) or before in ".`":
+            return "code", [literal, stack]
+        return "code", [literal]
+    if kind == "term" and char == "{":
+        return "code", [outer + (("term", scope[1] + 1),)]
+    if kind == "term" and char == "}":
+        return "code", [outer + (("term", scope[1] - 1),) if scope[1] else outer]
+    return "code", [stack]
+
+
 def blank_comments(text: str, docstrings: bool = False) -> str:
     """Replace the comments of a Lean source by spaces, keeping docstrings and line breaks.
 
     A line comment runs from `--` to the end of the line. A block comment `/- … -/` nests, and
-    a docstring `/-- … -/` inside one is part of it. A docstring outside a comment is kept, and
-    so is a string literal, where `--` and `/-` do not start a comment. With `docstrings`, the
-    docstrings are replaced as well, which leaves the commands at the same positions.
+    a docstring `/-- … -/` inside one is part of it. A docstring outside a comment is kept.
+    With `docstrings`, the docstrings are replaced as well, which leaves the commands at the
+    same positions.
+
+    The characters are read as `checks/ForbiddenOptions.lean` reads them. `--` and `/-` start
+    no comment inside a string literal, a raw string, a character literal or a name in `«»`,
+    and they do start one inside the term of an interpolated string, which is code again. Some
+    places have two readings, which the characters alone do not decide. Lean's grammar decides
+    whether a literal is interpolated: `"{"` is an ordinary literal after `def s :=` and opens
+    a term after `s!`. Lean's table of tokens decides where a token starts: after a character
+    that a name may contain, a `'` or the `r` of a raw string either continues a name or starts
+    a literal, as in `#eval'a'`. Both readings are followed from such a place.
+
+    Where the readings differ, two rules say what is replaced.
+
+    * Only the readings that end the file with everything closed count: in code or in a line
+      comment, with no literal, term or block comment open. A file that Lean compiles ends that
+      way in Lean's own reading. After `def brace : String := "{"`, the reading that opens a
+      term has the rest of the file inside a string literal, so it is dropped. If no reading
+      ends that way, or the source has more than `MAX_READINGS` readings, all of them count.
+    * A character is replaced if some reading that counts has it in a comment and none has it
+      as code. The content of a literal in one reading keeps no comment of another.
+
+    `checks/ForbiddenOptions.lean` replaces a character only if every reading has it in a
+    comment. That is the safe side there, where a comment that is kept can only add a report.
+    Here a comment that is kept hides a declaration from its docstring, or shows the ID of a
+    declaration that is commented out, so it changes the result in both directions.
+
+    One reading that counts can have a character in a comment where another has it as code.
+    Then the characters do not say what Lean reads there, and no rule for the character is
+    right in both readings: kept, a commented-out declaration can be read as a declaration,
+    and replaced, a declaration can be lost. `read_comments` gives that place, and `lean_ids`
+    reports the file. The same holds for a source with more than `MAX_READINGS` readings,
+    whose remaining characters are kept.
+
+    The price is a report for some sources that Lean compiles. In
+    `def t : String := s!"{f "-- x"}"` the reading without interpolation ends the literal
+    after `f `, has a line comment from the `--` on and ends closed, and the `}` is code in
+    the other reading. The way out is to write the line so that it has one reading, here with
+    the inner literal bound to a name before it.
+    """
+    return read_comments(text, docstrings)[0]
+
+
+def read_comments(text: str,
+                  docstrings: bool = False) -> tuple[str, tuple[int, int, bool] | None]:
+    """The text of `blank_comments`, and the first place that its readings leave open.
+
+    The place is `None` if the characters decide everything that `blank_comments` replaces.
+    Otherwise it gives the position of the first character that one reading has in a comment
+    and another as code, the position where those readings parted, and `False`. A space and a
+    line break are no such character: they stay what they are in both readings. For a source
+    with more than `MAX_READINGS` readings it gives the position from which the characters are
+    kept, the position where the readings parted, and `True`.
     """
     out = list(text)
-    size = len(text)
+    places: list[tuple[int, int, bool]] = []
 
     def blank(start: int, end: int) -> None:
-        for k in range(start, end):
-            if out[k] != "\n":
-                out[k] = " "
+        if text[start] != "\n":
+            out[start:end] = " " * (end - start)
 
-    def block_end(start: int) -> int:
-        depth, k = 1, start + 2
-        while k < size and depth:
-            if text.startswith("/-", k):
-                depth, k = depth + 1, k + 2
-            elif text.startswith("-/", k):
-                depth, k = depth - 1, k + 2
-            else:
-                k += 1
-        return k
+    readings: list[tuple] = [()]
+    # Where one reading became several, and the steps since then: the characters read, what
+    # they are part of in each reading, and the readings of the next step that each leads to.
+    parted = 0
+    apart: list[tuple] = []
 
+    def settle(counts: list[bool]) -> None:
+        """Decide the characters of `apart`. `counts` says which readings after them count."""
+        left_open = None
+        for index in range(len(apart) - 1, -1, -1):
+            start, end, parts, leads = apart[index]
+            counts = [any(counts[k] for k in indices) for indices in leads]
+            found = {part for part, count in zip(parts, counts) if count}
+            if "comment" in found and "code" not in found:
+                blank(start, end)
+            elif "comment" in found and text[start:end].strip(" \n"):
+                left_open = index, counts
+        if left_open:
+            # The readings on the two sides part where one reading leads to both.
+            index, counts = left_open
+            start, end, parts, _ = apart[index]
+            sides = [{k for k, part in enumerate(parts) if counts[k] and part == side}
+                     for side in ("comment", "code")]
+            fork = parted
+            for earlier in range(index - 1, -1, -1):
+                sides = [{k for k, indices in enumerate(apart[earlier][3])
+                          if side.intersection(indices)} for side in sides]
+                if sides[0] & sides[1]:
+                    fork = apart[earlier][0]
+                    break
+            spaces = len(text[start:end]) - len(text[start:end].lstrip(" "))
+            places.append((start + spaces, fork, False))
+        del apart[:]
+
+    stopped = False
     i = 0
-    while i < size:
-        char = text[i]
-        if text.startswith("--", i):
-            end = text.find("\n", i)
-            end = size if end < 0 else end
-            blank(i, end)
-            i = end
-        elif text.startswith("/-", i):
-            end = block_end(i)
-            # `/--` opens a docstring, except in the empty comment `/--/`.
-            if docstrings or not (text.startswith("/--", i) and not text.startswith("/--/", i)):
+    while i < len(text) and not stopped:
+        parts: list[str] = []
+        leads: list[list[int]] = []
+        following: list[tuple] = []
+        for stack in readings:
+            part, stacks = _step(text, i, stack, docstrings)
+            parts.append(part)
+            leads.append([])
+            for after in stacks:
+                if after not in following:
+                    following.append(after)
+                leads[-1].append(following.index(after))
+        end = i + 1
+        if following == readings and not _SPECIAL.match(text, i):
+            # No reading changed on an ordinary character, so none changes before the next
+            # character that `_step` looks at, and the run is read at once.
+            found = _SPECIAL.search(text, end)
+            end = found.start() if found else len(text)
+        if len(readings) == 1:
+            if parts[0] == "comment":
                 blank(i, end)
-            i = end
-        elif char == '"':
-            i += 1
-            while i < size and text[i] != '"':
-                i += 2 if text[i] == "\\" else 1
-            i += 1
-        elif char == "'" and text[i + 1:i + 3] == "\"'":
-            i += 3  # the character literal '"' does not open a string
+            if len(following) > 1:
+                parted = i
         else:
-            i += 1
-    return "".join(out)
+            apart.append((i, end, parts, leads))
+            if len(following) == 1:
+                # The readings meet again, so all of them lead to the same end of the file.
+                settle([True])
+        stopped = len(following) > MAX_READINGS
+        readings = following
+        i = end
+    # The readings are apart at the end. Those that end with everything closed count, and the
+    # readings before them that lead there.
+    counts = [not stopped and stack in ((), (("line",),)) for stack in readings]
+    settle(counts if any(counts) else [True] * len(readings))
+    if stopped:
+        places.append((min(i, len(text) - 1), parted, True))
+    return "".join(out), min(places, default=None)
+
+
+def open_place(source: str, place: tuple[int, int, bool]) -> str:
+    """The report for a place that `read_comments` leaves open, from its line number on."""
+    position, parted, stopped = place
+    line = source.count("\n", 0, position) + 1
+    where = {"{": "the first `{` of a string literal", "'": "a `'` after a name"}.get(
+        source[parted], "an `r` before a string literal, which can end a name")
+    if stopped:
+        what = (f"the source has more than {MAX_READINGS} readings, and the comments from here "
+                "on are not skipped")
+    else:
+        what = "this is a comment in one reading of the source and code in another"
+    return (f"{line}: {what}. The readings part in line {source.count(chr(10), 0, parted) + 1}, "
+            f"at {where}. Write that line so that it has one reading")
 
 
 def open_namespace(commands: list[tuple[int, str, str]], position: int) -> list[str]:
@@ -592,6 +854,9 @@ def lean_ids(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
     the docstring and the declaration. Comments are skipped, so a declaration that is commented
     out carries no ID. The scope commands are read outside comments and docstrings, where
     `section` and `end` are ordinary words.
+
+    A file is reported if its characters do not decide what is a comment: see `blank_comments`.
+    Its IDs are still read, and the report stands before the ones that follow from it.
     """
     found: dict[str, tuple[str, str]] = {}
     errors = []
@@ -603,9 +868,13 @@ def lean_ids(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
     for base in LEAN_ROOTS:
         for path in sorted((root / base).rglob("*.lean")):
             source = path.read_text(encoding="utf-8")
-            text = blank_comments(source)
+            text, place = read_comments(source)
+            commands, other = read_comments(source, docstrings=True)
+            if place or other:
+                errors.append(f"{path.relative_to(root)}:"
+                              + open_place(source, min(p for p in (place, other) if p)))
             scopes = [(m.start(), m.group(1), m.group(2) or "")
-                      for m in SCOPE_RE.finditer(blank_comments(source, docstrings=True))]
+                      for m in SCOPE_RE.finditer(commands)]
             for match in pattern.finditer(text):
                 full = ".".join([*open_namespace(scopes, match.start()), match.group(2)])
                 line = text.count("\n", 0, match.start()) + 1
