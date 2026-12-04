@@ -1237,6 +1237,112 @@ class FamilyLedgerTests(unittest.TestCase):
         self.assertProblem("docs/ledger/js/JS99.md:19: broken link ../algd/C1-MISSING.md")
 
 
+TOHOKU_LEDGER = """# TOHOKU — A test paper (1957)
+
+| Field | Value |
+| --- | --- |
+| Source | [paper.pdf](https://example.test/paper.pdf), a test paper |
+| SHA-256 | """ + "cd" * 32 + """ |
+| Retrieved | 2026-01-02 |
+
+## Items
+
+| ID | Kind | Location | Statement (paraphrase) | mathlib candidates | Lean | Status | Assumptions | Review |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TOHOKU-C1S5-D03 | definition | §1.5, p. 9 | An axiom | `Foo.Bar` | `Foo.Bar` | existing | — | verified |
+| TOHOKU-C1S10-01 | theorem | §1.10, Theorem 1.10.1, p. 16 | True holds | `trivial` | `ProjectEpisteme.Test.tohokuThm` | new-proved | — | verified |
+| TOHOKU-C2S2-02 | theorem | §2.2, Theorem 2.2.2, p. 23 | A later theorem | — | — | unreviewed | — | not started |
+"""
+
+TOHOKU_LEAN = """namespace ProjectEpisteme.Test
+
+/-- `TOHOKU-C1S10-01` (§1.10, Theorem 1.10.1, p. 16). True holds. -/
+theorem tohokuThm : True := trivial
+
+end ProjectEpisteme.Test
+"""
+
+
+class TohokuLedgerTests(unittest.TestCase):
+    """The ledger of the Tôhoku paper, `docs/ledger/tohoku/TOHOKU.md`.
+
+    Its IDs are `TOHOKU-C<chapter>S<section>-<item>`: the source numbers its statements inside
+    the sections of a chapter, so Theorem 1.10.1 is `TOHOKU-C1S10-01`. The family gets the same
+    checks as the Joyal–Street ledgers, next to them.
+    """
+
+    def setUp(self):
+        self.directory = TemporaryDirectory()
+        self.root = Path(self.directory.name)
+        files = {
+            "docs/algd-source-index.md": INDEX,
+            "docs/ledger/algd/C1-TEST.md": LEDGER,
+            "docs/ledger/js/JS99.md": FAMILY_LEDGER,
+            "docs/ledger/tohoku/TOHOKU.md": TOHOKU_LEDGER,
+            "docs/algd-coverage.md": COVERAGE,
+            "ProjectEpisteme/Test.lean": LEAN,
+            "ProjectEpisteme/Family.lean": FAMILY_LEAN,
+            "ProjectEpisteme/Tohoku.lean": TOHOKU_LEAN,
+            "README.md": "# Readme\n",
+        }
+        for name, text in files.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        (self.root / "checks").mkdir()
+        self.assertEqual(ledger.run(self.root, write=True), [])
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def edit(self, name, old, new):
+        path = self.root / name
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+    def assertProblem(self, fragment, write=True):
+        errors = ledger.run(self.root, write=write)
+        self.assertTrue(any(fragment in error for error in errors),
+                        f"no problem containing {fragment!r} in {errors}")
+
+    def test_verified_rows_enter_the_declaration_list(self):
+        declarations = (self.root / "checks/ledger-declarations.tsv").read_text(encoding="utf-8")
+        self.assertEqual([line for line in declarations.splitlines() if not line.startswith("#")],
+                         ["ALGD-C1-TEST-01\tProjectEpisteme.Test.thm",
+                          "JS99-S1-D01\tFoo.Bar",
+                          "JS99-S2-04\tProjectEpisteme.Test.familyThm",
+                          "TOHOKU-C1S5-D03\tFoo.Bar",
+                          "TOHOKU-C1S10-01\tProjectEpisteme.Test.tohokuThm"])
+
+    def test_id_format(self):
+        for bad in ("TOHOKU-S10-01", "TOHOKU-C1-01", "TOHOKU-C1S10-1", "TOHOKU-C1S10-T01",
+                    "TOHOKU57-C1S10-01", "JS99-C1S10-01"):
+            with self.subTest(id=bad):
+                self.edit("docs/ledger/tohoku/TOHOKU.md", "| TOHOKU-C1S10-01 |", f"| {bad} |")
+                self.assertProblem(f"{bad} is not a well-formed ID for TOHOKU")
+                self.edit("docs/ledger/tohoku/TOHOKU.md", f"| {bad} |", "| TOHOKU-C1S10-01 |")
+
+    def test_docstring_must_start_with_the_id(self):
+        self.edit("ProjectEpisteme/Tohoku.lean", "`TOHOKU-C1S10-01` (§1.10", "(§1.10")
+        self.assertProblem("TOHOKU-C1S10-01 names ProjectEpisteme.Test.tohokuThm, whose docstring "
+                           "must start with `TOHOKU-C1S10-01`")
+
+    def test_docstring_id_needs_a_verified_row(self):
+        self.edit("ProjectEpisteme/Tohoku.lean", "`TOHOKU-C1S10-01` (§1.10", "`TOHOKU-C2S2-02` (§2.2")
+        self.assertProblem("TOHOKU-C2S2-02 is 'unreviewed' in docs/ledger/tohoku/TOHOKU.md; ")
+
+    def test_header_pins_the_source(self):
+        self.edit("docs/ledger/tohoku/TOHOKU.md", "| Retrieved | 2026-01-02 |\n", "")
+        self.assertProblem("docs/ledger/tohoku/TOHOKU.md:1: header 'Retrieved' must give the date "
+                           "as YYYY-MM-DD")
+
+    def test_file_name(self):
+        (self.root / "docs/ledger/tohoku/TOHOKU.md").rename(
+            self.root / "docs/ledger/tohoku/TOHOKU57.md")
+        self.assertProblem("docs/ledger/tohoku/TOHOKU57.md: file name must be TOHOKU.md")
+
+
 class RepositoryTests(unittest.TestCase):
     def test_repository_passes(self):
         self.assertEqual(ledger.run(REPOSITORY), [])
