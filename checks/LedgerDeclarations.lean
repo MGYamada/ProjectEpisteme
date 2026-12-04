@@ -21,7 +21,8 @@ declaration that is commented out does not count.
 
 The rows come from the ledgers of every source family: the alg-d ledgers with IDs `ALGD-…`, and
 the families that `checks/ledger.py` lists in `FAMILIES`, such as Joyal–Street with IDs
-`JS86-…`. `isSourceId` recognises the IDs of the same families in docstrings.
+`JS86-…` and the Tôhoku paper with IDs `TOHOKU-…`. `isSourceId` recognises the IDs of the same
+families in docstrings.
 -/
 
 open Lean Elab Command
@@ -46,14 +47,15 @@ def parseEntries (text : String) : Except String (Array Entry) := do
     | _ => throw s!"expected `ID<TAB>declaration`, found '{line}'"
   return entries
 
-/-- A character of a source ID such as `ALGD-C2-ISBELL-03` or `JS86-S4-04`. -/
+/-- A character of a source ID such as `ALGD-C2-ISBELL-03`, `JS86-S4-04` or
+`TOHOKU-C1S10-01`. -/
 def isIdChar (c : Char) : Bool := c.isUpper || c.isDigit || c == '-'
 
-/-- Whether `id` starts with the prefix of a source family that has ledgers: `ALGD-`, or `JS`
-and the two digits of a year, as in `JS86-`. `checks/ledger.py` has the same families in
-`SOURCE_ID`, and a family added there has to be added here. -/
+/-- Whether `id` starts with the prefix of a source family that has ledgers: `ALGD-`,
+`TOHOKU-`, or `JS` and the two digits of a year, as in `JS86-`. `checks/ledger.py` has the same
+families in `SOURCE_ID`, and a family added there has to be added here. -/
 def isSourceId (id : String) : Bool :=
-  id.startsWith "ALGD-" ||
+  id.startsWith "ALGD-" || id.startsWith "TOHOKU-" ||
     match id.toList with
     | 'J' :: 'S' :: y₁ :: y₂ :: '-' :: _ => y₁.isDigit && y₂.isDigit
     | _ => false
@@ -170,9 +172,11 @@ run_cmd do
     throwError "The regression case for the declaration list failed"
   unless (parseEntries "A-1 Foo.bar\n").toOption.isNone do
     throwError "A line without a tab was accepted"
-  unless ["ALGD-C1-YONEDA-01", "JS86-S4-04", "JS91-S3-D01"].all isSourceId do
+  unless ["ALGD-C1-YONEDA-01", "JS86-S4-04", "JS91-S3-D01", "TOHOKU-C1S10-01",
+      "TOHOKU-C2S2-D03"].all isSourceId do
     throwError "A source ID of a family with ledgers was not recognised"
-  if ["ZZ99-S9-01", "JS-S1-01", "JSX6-S1-01", "ALGDX-1", "S86-S1-01"].any isSourceId then
+  if ["ZZ99-S9-01", "JS-S1-01", "JSX6-S1-01", "ALGDX-1", "S86-S1-01", "TOHOKU57-C1S10-01",
+      "TOHOKUX-1", "OHOKU-C1S10-01"].any isSourceId then
     throwError "A token that is not a source ID was recognised"
 
 /-! ## The ledgers -/

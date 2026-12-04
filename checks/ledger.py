@@ -9,7 +9,8 @@
 
 The alg-d ledgers are in `docs/ledger/algd/`. The ledgers of the other source families are in
 the directories listed in `FAMILIES`, one ledger per source document, for example
-`docs/ledger/js/JS86.md` for Joyal–Street 1986.
+`docs/ledger/js/JS86.md` for Joyal–Street 1986 and `docs/ledger/tohoku/TOHOKU.md` for
+Grothendieck's Tôhoku paper.
 
 The checks of the alg-d ledgers follow `docs/Project_Episteme_Category_Strategy.md`, section 6:
 
@@ -59,7 +60,7 @@ The checks of the alg-d ledgers follow `docs/Project_Episteme_Category_Strategy.
 * relative links and their heading anchors in the Markdown files resolve.
 
 A ledger of another family `<STEM>.md` has the title `# <STEM> — …` and IDs
-`<STEM>-<part>-<item>`, such as `JS86-S2-D02` and `JS86-S4-04`. It gets the row checks (nine
+`<STEM>-<part>-<item>`, such as `JS86-S2-D02`, `JS86-S4-04` and `TOHOKU-C1S10-01`. It gets the row checks (nine
 cells, a well-formed and unique ID, kind, status, and the cells of a verified or unreviewed row)
 and the docstring check in both directions, and its verified rows enter
 `checks/ledger-declarations.tsv`, so the Lean checks cover them. Its header must link the
@@ -124,6 +125,9 @@ class Family:
 FAMILIES = (
     # Joyal–Street: `JS86.md` with IDs `JS86-S<section>-<item>`.
     Family(Path("docs/ledger/js"), stem=r"JS\d{2}", part=r"S\d+", layout="JS<yy>.md"),
+    # Grothendieck's Tôhoku paper: `TOHOKU.md` with IDs `TOHOKU-C<chapter>S<section>-<item>`,
+    # so Theorem 1.10.1 is `TOHOKU-C1S10-01`.
+    Family(Path("docs/ledger/tohoku"), stem=r"TOHOKU", part=r"C\d+S\d+", layout="TOHOKU.md"),
 )
 # A source ID in a docstring: the prefix of a family, then capitals, digits and hyphens.
 SOURCE_ID = "(?:" + "|".join(["ALGD", *(family.stem for family in FAMILIES)]) + ")-[A-Z0-9-]+"
