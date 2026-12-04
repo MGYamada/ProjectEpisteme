@@ -35,7 +35,8 @@ The checks of the alg-d ledgers follow `docs/Project_Episteme_Category_Strategy.
   the chapter totals;
 * every verified row (`existing`, `bridged`, `new-proved`) has a location cell, a statement
   cell and a review cell with text, and a Lean cell that starts with a fully qualified
-  declaration. A cell without a letter or a digit, such as `—`, has no text. Every
+  declaration. Each subsequent backticked name is an auxiliary declaration for the Lean
+  existence and axiom checks. A cell without a letter or a digit, such as `—`, has no text. Every
   `unreviewed` row names no declaration;
 * every source ID in a Lean docstring belongs to a verified row naming that declaration, and
   every verified row naming a `ProjectEpisteme` declaration has its ID in that docstring. A
@@ -187,9 +188,15 @@ class Row:
         """The fully qualified name in backticks that opens the Lean cell, if there is one.
 
         Text may follow the name, for example `via …` with the declarations the proof uses.
+        Backticks in this cell delimit declaration names, including root-level names.
         """
         match = NAME_RE.match(self.lean)
         return match.group(1) if match and "." in match.group(1) else None
+
+    @property
+    def auxiliary_declarations(self) -> list[str]:
+        """Additional backticked declaration names in a verified row's Lean cell."""
+        return re.findall(r"`([^`]*)`", self.lean)[1:]
 
     @property
     def is_exercise(self) -> bool:
@@ -342,19 +349,31 @@ def read_sources(root: Path) -> tuple[dict[str, Source], list[str]]:
     revisions: dict[str, list[tuple[int, Source]]] = {}
     errors = []
     chapter = None
+    in_table = False
     path = root / SOURCE_INDEX
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         heading = re.match(r"## (?:Chapter (\d)|(Supplementary))", line)
         if heading:
+            in_table = False
             chapter = heading.group(1) or SUPPLEMENTARY
             continue
         if line.startswith("## "):
             chapter = None
             continue
-        if chapter is None or not line.startswith("| ") or line.startswith("| ---"):
+        text = line.strip()
+        if chapter is None or not (text.startswith("|") or re.match(r"Slug\s*\|", text)
+                                   or (in_table and text)):
+            in_table = False
             continue
-        cells = split_row(line)
-        if len(cells) != 10 or cells[0] == "Slug":
+        in_table = True
+        # The leading and trailing pipes of a Markdown table row are optional.
+        cells = [cell.strip() for cell in CELL_SPLIT.split(text.removeprefix("|").removesuffix("|"))]
+        if cells and all(RULE_RE.fullmatch(cell) for cell in cells):
+            continue
+        if len(cells) != 10:
+            errors.append(f"{SOURCE_INDEX}:{number}: source row has {len(cells)} cells, expected 10")
+            continue
+        if cells[0] == "Slug":
             continue
         link = LINK_RE.match(cells[1])
         try:
@@ -366,6 +385,9 @@ def read_sources(root: Path) -> tuple[dict[str, Source], list[str]]:
         except ValueError:
             errors.append(f"{SOURCE_INDEX}:{number}: malformed source row")
             continue
+        if not SHA_RE.fullmatch(source.sha):
+            errors.append(f"{SOURCE_INDEX}:{number}: SHA-256 of {source.slug} must have 64 "
+                          "hexadecimal digits")
         if source.url is None:
             # The ledger's link is compared with this one, so there has to be one.
             errors.append(f"{SOURCE_INDEX}:{number}: the File cell of {source.slug} must link "
@@ -715,10 +737,11 @@ def blank_comments(text: str, docstrings: bool = False) -> str:
     return read_comments(text, docstrings)[0]
 
 
-def read_comments(text: str,
-                  docstrings: bool = False) -> tuple[str, tuple[int, int, bool] | None]:
+def read_comments(text: str, docstrings: bool = False, *,
+                  mask_literals: bool = False) -> tuple[str, tuple[int, int, bool] | None]:
     """The text of `blank_comments`, and the first place that its readings leave open.
 
+    With `mask_literals`, also blank literal contents for the declaration and scope scans.
     The place is `None` if the characters decide everything that `blank_comments` replaces.
     Otherwise it gives the position of the first character that one reading has in a comment
     and another as code, the position where those readings parted, and `False`. A space and a
@@ -746,7 +769,7 @@ def read_comments(text: str,
             start, end, parts, leads = apart[index]
             counts = [any(counts[k] for k in indices) for indices in leads]
             found = {part for part, count in zip(parts, counts) if count}
-            if "comment" in found and "code" not in found:
+            if "code" not in found and (mask_literals or "comment" in found):
                 blank(start, end)
             elif "comment" in found and text[start:end].strip(" \n"):
                 left_open = index, counts
@@ -788,7 +811,7 @@ def read_comments(text: str,
             found = _SPECIAL.search(text, end)
             end = found.start() if found else len(text)
         if len(readings) == 1:
-            if parts[0] == "comment":
+            if parts[0] == "comment" or (mask_literals and parts[0] == "literal"):
                 blank(i, end)
             if len(following) > 1:
                 parted = i
@@ -856,8 +879,8 @@ def lean_ids(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
     starts with the prefix of a source family: `ALGD`, or the stem of a family in `FAMILIES`.
     Attributes and the modifiers of Lean's `declModifiers`, such as `public`, may stand between
     the docstring and the declaration. Comments are skipped, so a declaration that is commented
-    out carries no ID. The scope commands are read outside comments and docstrings, where
-    `section` and `end` are ordinary words.
+    out carries no ID. Scope commands in comments, docstrings and literal contents are masked
+    before computing the namespace.
 
     A file is reported if its characters do not decide what is a comment: see `blank_comments`.
     Its IDs are still read, and the report stands before the ones that follow from it.
@@ -872,8 +895,8 @@ def lean_ids(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
     for base in LEAN_ROOTS:
         for path in sorted((root / base).rglob("*.lean")):
             source = path.read_text(encoding="utf-8")
-            text, place = read_comments(source)
-            commands, other = read_comments(source, docstrings=True)
+            text, place = read_comments(source, mask_literals=True)
+            commands, other = read_comments(source, docstrings=True, mask_literals=True)
             if place or other:
                 errors.append(f"{path.relative_to(root)}:"
                               + open_place(source, min(p for p in (place, other) if p)))
@@ -1071,13 +1094,14 @@ def render_coverage(text: str, blocks: dict[str, str]) -> tuple[str, list[str]]:
 
 
 def render_declarations(ledgers: list[Ledger]) -> str:
-    """The verified rows as lines `ID<TAB>declaration`, for the Lean checks to read."""
+    """The verified rows with the primary declaration first and any auxiliary names after it."""
     lines = [
         "# Generated by `python3 checks/ledger.py --write` from `docs/ledger/`. Do not edit it by hand.",
-        "# One verified ledger row per line: the source ID, a tab, and the Lean declaration it names.",
+        "# Tab-separated: source ID, primary Lean declaration, then each auxiliary declaration.",
         "# `checks/LedgerDeclarations.lean` and `checks/AxiomAudit.lean` read this file.",
     ]
-    lines += [f"{row.id}\t{row.declaration}" for ledger in ledgers for row in ledger.rows
+    lines += ["\t".join([row.id, row.declaration, *row.auxiliary_declarations])
+              for ledger in ledgers for row in ledger.rows
               if row.status in VERIFIED and row.declaration]
     return "\n".join(lines) + "\n"
 
@@ -1085,6 +1109,8 @@ def render_declarations(ledgers: list[Ledger]) -> str:
 def run(root: Path, write: bool = False) -> list[str]:
     root = root.resolve()
     sources, errors = read_sources(root)
+    if not any(source.chapter != SUPPLEMENTARY for source in sources.values()):
+        return errors + [f"{SOURCE_INDEX}: no chapter source rows"]
     ledgers = []
     for path in sorted((root / LEDGER_DIR).glob("*.md")):
         ledger, problems = read_ledger(root, path)

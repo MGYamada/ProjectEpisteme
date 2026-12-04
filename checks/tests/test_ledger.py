@@ -15,23 +15,27 @@ import ledger  # noqa: E402
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 
-INDEX = """# Source index
+FIRST_SHA = "ab" * 32
+SECOND_SHA = "cd" * 32
+SUP_SHA = "ef" * 32
+
+INDEX = f"""# Source index
 
 ## Chapter 1: test
 
 | Slug | File | Title | English working title | Printed date | Index-page date | Pages | Numbered | Definitions | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TEST | [test.pdf](https://example.test/test.pdf) | テスト | Test | 2026-01-01 | 2026-01-01 更新 | 3 | 2 | 1 | `abc123` |
+| TEST | [test.pdf](https://example.test/test.pdf) | テスト | Test | 2026-01-01 | 2026-01-01 更新 | 3 | 2 | 1 | `{FIRST_SHA}` |
 """
 
-LEDGER = """# ALGD-C1-TEST — テスト (Test)
+LEDGER = f"""# ALGD-C1-TEST — テスト (Test)
 
 | Field | Value |
 | --- | --- |
 | Source | [test.pdf](https://example.test/test.pdf), Chapter 1 |
 | Printed date | 2026-01-01 |
 | Pages | 3 |
-| SHA-256 | abc123 |
+| SHA-256 | {FIRST_SHA} |
 | Numbered items | 1–2 (1 item, 1 equation label: (2)) |
 | Unnumbered definitions | 1 (1 `定義.` block, 0 introduced in prose) |
 | Prose claims (R) | 0 |
@@ -71,7 +75,7 @@ end ProjectEpisteme.Test
 """
 
 INDEX_ROW = ("| TEST | [test.pdf](https://example.test/test.pdf) | テスト | Test | 2026-01-01 "
-             "| 2026-01-01 更新 | 3 | 2 | 1 | `abc123` |\n")
+             f"| 2026-01-01 更新 | 3 | 2 | 1 | `{FIRST_SHA}` |\n")
 
 THEOREM = "/-- `ALGD-C1-TEST-01` A test statement. -/\ntheorem thm : True := trivial\n"
 
@@ -193,8 +197,8 @@ class LedgerCheckTests(unittest.TestCase):
         self.assertProblem("header says 1 items and 1 equation labels")
 
     def test_source_index_mismatch(self):
-        self.edit("docs/algd-source-index.md", "`abc123`", "`def456`")
-        self.assertProblem("header 'SHA-256' is 'abc123'")
+        self.edit("docs/algd-source-index.md", f"`{FIRST_SHA}`", f"`{SECOND_SHA}`")
+        self.assertProblem(f"header 'SHA-256' is '{FIRST_SHA}'")
         self.edit("docs/algd-source-index.md", "| 3 | 2 | 1 |", "| 3 | 2 | 2 |")
         self.assertProblem("`定義.` block count 2")
 
@@ -209,12 +213,12 @@ class LedgerCheckTests(unittest.TestCase):
 
     def test_source_link_follows_the_active_revision(self):
         """Issue #68: the URL is read from the row of the active revision."""
-        moved = (INDEX_ROW.replace("2026-01-01", "2026-03-01").replace("abc123", "def456")
+        moved = (INDEX_ROW.replace("2026-01-01", "2026-03-01").replace(FIRST_SHA, SECOND_SHA)
                  .replace("https://example.test/test.pdf", "https://example.test/v2/test.pdf"))
         self.edit("docs/algd-source-index.md", INDEX_ROW, moved + INDEX_ROW)
         self.edit("docs/ledger/algd/C1-TEST.md", "| Printed date | 2026-01-01 |",
                   "| Printed date | 2026-03-01 |")
-        self.edit("docs/ledger/algd/C1-TEST.md", "| SHA-256 | abc123 |", "| SHA-256 | def456 |")
+        self.edit("docs/ledger/algd/C1-TEST.md", f"| SHA-256 | {FIRST_SHA} |", f"| SHA-256 | {SECOND_SHA} |")
         self.assertEqual(ledger.run(self.root), [
             "docs/ledger/algd/C1-TEST.md:1: header 'Source' links test.pdf to "
             "'https://example.test/test.pdf'; docs/algd-source-index.md has "
@@ -238,11 +242,42 @@ class LedgerCheckTests(unittest.TestCase):
             "docs/algd-source-index.md:7: the File cell of TEST must link the PDF as "
             "[file](URL)"])
 
-    def add_revision(self, below, date="2026-03-01", sha="def456"):
+    def add_revision(self, below, date="2026-03-01", sha=SECOND_SHA):
         """Give TEST a second row in the source index, below or above its original row."""
-        row = INDEX_ROW.replace("2026-01-01", date).replace("abc123", sha)
+        row = INDEX_ROW.replace("2026-01-01", date).replace(FIRST_SHA, sha)
         self.edit("docs/algd-source-index.md", INDEX_ROW,
                   INDEX_ROW + row if below else row + INDEX_ROW)
+
+    def test_incomplete_new_revision_is_reported(self):
+        path = self.root / ledger.SOURCE_INDEX
+        newer = INDEX_ROW.replace("2026-01-01", "2026-03-01")
+        missing_hash = newer.removesuffix(f" `{FIRST_SHA}` |\n") + "\n"
+        for row in (missing_hash, missing_hash.lstrip("| ")):
+            with self.subTest(row=row):
+                path.write_text(INDEX + row, encoding="utf-8")
+                self.assertEqual(ledger.run(self.root), [
+                    "docs/algd-source-index.md:8: source row has 9 cells, expected 10"])
+
+    def test_source_table_without_outer_pipes(self):
+        lines = [line.strip("|").strip() if line.startswith("|") else line
+                 for line in INDEX.splitlines()]
+        (self.root / ledger.SOURCE_INDEX).write_text("\n".join(lines), encoding="utf-8")
+        self.assertEqual(ledger.run(self.root), [])
+
+    def test_same_invalid_hash_in_index_and_ledger(self):
+        for bad in ("abc123", "z" * 64):
+            with self.subTest(hash=bad):
+                (self.root / ledger.SOURCE_INDEX).write_text(
+                    INDEX.replace(FIRST_SHA, bad), encoding="utf-8")
+                (self.root / ledger.LEDGER_DIR / "C1-TEST.md").write_text(
+                    LEDGER.replace(FIRST_SHA, bad), encoding="utf-8")
+                self.assertEqual(ledger.run(self.root), [
+                    "docs/algd-source-index.md:7: SHA-256 of TEST must have 64 hexadecimal digits"])
+
+    def test_inactive_revision_also_needs_a_valid_hash(self):
+        self.add_revision(below=True, date="2025-12-01", sha="abc123")
+        self.assertEqual(ledger.run(self.root), [
+            "docs/algd-source-index.md:8: SHA-256 of TEST must have 64 hexadecimal digits"])
 
     def test_newer_revision_is_active_wherever_its_row_stands(self):
         """Issue #48: the old revision in the last row does not validate a stale ledger."""
@@ -255,14 +290,14 @@ class LedgerCheckTests(unittest.TestCase):
                 self.assertEqual(ledger.run(self.root), [
                     where + "'Printed date' is '2026-01-01'; docs/algd-source-index.md has "
                             "'2026-03-01'",
-                    where + "'SHA-256' is 'abc123'; docs/algd-source-index.md has 'def456'"])
+                    where + f"'SHA-256' is '{FIRST_SHA}'; docs/algd-source-index.md has '{SECOND_SHA}'"])
                 path.write_text(original, encoding="utf-8")
 
     def test_old_revision_is_kept_as_history(self):
         """Issue #48: the re-reviewed ledger passes with the old row kept, in either order."""
         self.edit("docs/ledger/algd/C1-TEST.md", "| Printed date | 2026-01-01 |",
                   "| Printed date | 2026-03-01 |")
-        self.edit("docs/ledger/algd/C1-TEST.md", "| SHA-256 | abc123 |", "| SHA-256 | def456 |")
+        self.edit("docs/ledger/algd/C1-TEST.md", f"| SHA-256 | {FIRST_SHA} |", f"| SHA-256 | {SECOND_SHA} |")
         path = self.root / "docs/algd-source-index.md"
         original = path.read_text(encoding="utf-8")
         for below in (False, True):
@@ -288,7 +323,7 @@ class LedgerCheckTests(unittest.TestCase):
 
     def test_revisions_with_one_hash_are_reported(self):
         """Issue #48: a row for a new revision that repeats the old hash is not a new file."""
-        self.add_revision(below=True, sha="abc123")
+        self.add_revision(below=True, sha=FIRST_SHA)
         self.assertProblem("docs/algd-source-index.md:8: TEST already has a revision with this "
                            "SHA-256 at line 7; a new revision is a different file")
 
@@ -377,8 +412,8 @@ class LedgerCheckTests(unittest.TestCase):
                   "| `ProjectEpisteme.Test.thm` via `Other.lemma`, `Another.lemma` |")
         self.assertEqual(ledger.run(self.root, write=True), [])
         declarations = (self.root / "checks/ledger-declarations.tsv").read_text(encoding="utf-8")
-        self.assertIn("ALGD-C1-TEST-01\tProjectEpisteme.Test.thm\n", declarations)
-        self.assertNotIn("Other.lemma", declarations)
+        self.assertIn("ALGD-C1-TEST-01\tProjectEpisteme.Test.thm\tOther.lemma\tAnother.lemma\n",
+                      declarations)
 
     def test_docstring_must_match_ledger(self):
         self.edit("ProjectEpisteme/Test.lean", "theorem thm", "theorem thm'")
@@ -708,6 +743,13 @@ class LedgerCheckTests(unittest.TestCase):
         (self.root / "ProjectEpisteme/Test.lean").write_text(lean, encoding="utf-8")
         self.assertEqual(ledger.run(self.root, write=True), [])
 
+    def test_scope_commands_inside_multiline_literals(self):
+        for literal in ('r#"\nnamespace Hidden\n"#', '"\nend ProjectEpisteme.Test\n"'):
+            with self.subTest(literal=literal):
+                self.assertResolves("namespace ProjectEpisteme.Test\n"
+                                    + "def message : String := " + literal + "\n"
+                                    + THEOREM + "end ProjectEpisteme.Test\n")
+
     def test_compound_namespace_end(self):
         """Issue #51: `end Scratch.Inner` closes both nested namespaces, as in Lean."""
         self.assertResolves("namespace ProjectEpisteme.Test\n"
@@ -893,22 +935,22 @@ class LedgerCheckTests(unittest.TestCase):
         self.assertEqual((self.root / "docs/algd-coverage.md").read_text(encoding="utf-8"), coverage)
 
 
-SUP_INDEX = """
+SUP_INDEX = f"""
 ## Supplementary (outside the chapter lists)
 
 | Slug | File | Title | English working title | Printed date | Index-page date | Pages | Numbered | Definitions | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| EXTRA | [extra.pdf](https://example.test/extra.pdf) | 補遺 | Extra | 2026-02-01 | 2026-02-01 更新 | 2 | 1 | 0 | `fed987` |
+| EXTRA | [extra.pdf](https://example.test/extra.pdf) | 補遺 | Extra | 2026-02-01 | 2026-02-01 更新 | 2 | 1 | 0 | `{SUP_SHA}` |
 """
 
-SUP_LEDGER = """# ALGD-SUP-EXTRA — 補遺 (Extra)
+SUP_LEDGER = f"""# ALGD-SUP-EXTRA — 補遺 (Extra)
 
 | Field | Value |
 | --- | --- |
 | Source | [extra.pdf](https://example.test/extra.pdf), supplementary |
 | Printed date | 2026-02-01 |
 | Pages | 2 |
-| SHA-256 | fed987 |
+| SHA-256 | {SUP_SHA} |
 | Numbered items | 1–1 (1 item, 0 equation labels) |
 | Unnumbered definitions | 0 (0 `定義.` blocks) |
 | Prose claims (R) | 1 |
@@ -995,8 +1037,8 @@ class SupplementaryLedgerTests(unittest.TestCase):
 
     def test_section_must_match_file_name(self):
         self.edit("docs/algd-source-index.md", SUP_INDEX, "")
-        self.edit("docs/algd-source-index.md", "`abc123` |\n",
-                  "`abc123` |\n" + SUP_INDEX.split("\n")[-2] + "\n")
+        self.edit("docs/algd-source-index.md", f"`{FIRST_SHA}` |\n",
+                  f"`{FIRST_SHA}` |\n" + SUP_INDEX.split("\n")[-2] + "\n")
         self.assertProblem("docs/algd-source-index.md places EXTRA in chapter 1")
         (self.root / "docs/ledger/algd/C1-TEST.md").rename(self.root / "docs/ledger/algd/SUP-TEST.md")
         self.assertProblem("docs/algd-source-index.md places TEST in chapter 1")
