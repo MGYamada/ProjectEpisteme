@@ -526,15 +526,16 @@ def lean_ids(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
 
     A docstring starts with one ID in backticks, or with several separated by commas. An ID
     starts with the prefix of a source family: `ALGD`, or the stem of a family in `FAMILIES`.
-    Comments are skipped, so a declaration that is commented out carries no ID. The scope
-    commands are read outside comments and docstrings, where `section` and `end` are ordinary
-    words.
+    Attributes and the modifiers of Lean's `declModifiers`, such as `public`, may stand between
+    the docstring and the declaration. Comments are skipped, so a declaration that is commented
+    out carries no ID. The scope commands are read outside comments and docstrings, where
+    `section` and `end` are ordinary words.
     """
     found: dict[str, tuple[str, str]] = {}
     errors = []
     pattern = re.compile(
         rf"/--\s*(`{SOURCE_ID}`(?:,\s*`{SOURCE_ID}`)*).*?-/\s*(?:@\[[^\]]*\]\s*)*"
-        r"(?:(?:private|protected|noncomputable|nonrec)\s+)*"
+        r"(?:(?:private|public|protected|meta|noncomputable|unsafe|partial|nonrec)\s+)*"
         r"(?:theorem|lemma|def|abbrev|instance|structure|class|inductive)\s+([^\s:({\[]+)",
         re.DOTALL)
     for base in LEAN_ROOTS:

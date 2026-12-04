@@ -419,6 +419,35 @@ class LedgerCheckTests(unittest.TestCase):
                            "ProjectEpisteme/Test.lean:4 is on "
                            "ProjectEpisteme.Test.Scratch.Inner.thm")
 
+    def test_explicit_public_declaration(self):
+        """Issue #70: `public` between the docstring and the declaration, as reported."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "`ProjectEpisteme.Test.thm`",
+                  "`ProjectEpisteme.Test.demo`")
+        (self.root / "ProjectEpisteme/Test.lean").write_text(
+            "module\nnamespace ProjectEpisteme.Test\n\n"
+            "/-- `ALGD-C1-TEST-01` Example statement. -/\n"
+            "public theorem demo : True := trivial\n\n"
+            "end ProjectEpisteme.Test\n", encoding="utf-8")
+        self.assertEqual(ledger.lean_ids(self.root), (
+            {"ALGD-C1-TEST-01": ("ProjectEpisteme.Test.demo", "ProjectEpisteme/Test.lean:4")}, []))
+        self.assertEqual(ledger.run(self.root, write=True), [])
+
+    def test_declaration_modifiers(self):
+        """Issue #70: every modifier of Lean's `declModifiers` may precede the declaration."""
+        declarations = (
+            "public theorem thm : True := trivial",
+            "@[simp] public protected theorem thm : True = True := rfl",
+            "public meta def thm : Nat := 1",
+            "public noncomputable unsafe def thm : Nat := 1",
+            "private partial def thm (n : Nat) : Nat := thm n",
+            "protected nonrec theorem thm : True := trivial",
+        )
+        for declaration in declarations:
+            with self.subTest(declaration=declaration):
+                self.assertResolves("module\nnamespace ProjectEpisteme.Test\n\n"
+                                    "/-- `ALGD-C1-TEST-01` A test statement. -/\n"
+                                    + declaration + "\n\nend ProjectEpisteme.Test\n")
+
     def test_verified_exercise_is_not_main_text(self):
         """Issue #41: one verified numbered theorem and one verified unnumbered exercise."""
         self.edit("docs/ledger/algd/C1-TEST.md", "| Exercises | 0 |", "| Exercises | 1 |")
