@@ -771,14 +771,21 @@ TOHOKU-C1S3-R04	CategoryTheory.Functor.preservesFiniteBiproductsOfAdditive
 TOHOKU-C1S4-D01	CategoryTheory.Abelian
 TOHOKU-C1S4-R01	CategoryTheory.isIso_of_mono_of_epi
 TOHOKU-C1S4-R02	CategoryTheory.Abelian.subobjectIsoSubobjectOp
+TOHOKU-C1S4-R03	ProjectEpisteme.Tohoku.sup_eq_imageSubobject_coprod_desc
+TOHOKU-C1S4-D02	ProjectEpisteme.Tohoku.pullback_obj_eq_kernelSubobject
 TOHOKU-C1S4-D03	ProjectEpisteme.Tohoku.exact_iff_kernelSubobject_cokernel_π_eq
+TOHOKU-C1S4-R04	ProjectEpisteme.Tohoku.exact_and_mono_f_iff_forall_preadditiveCoyoneda
 TOHOKU-C1S4-R05	ProjectEpisteme.Tohoku.shortExact_iff_mono_and_isColimit
 TOHOKU-C1S4-D04	CategoryTheory.Functor.preservesFiniteLimits_tfae
+TOHOKU-C1S4-R06	CategoryTheory.Functor.exact_tfae
+TOHOKU-C1S4-R07	CategoryTheory.preadditiveCoyoneda
 TOHOKU-C1S5-D01	CategoryTheory.Limits.HasCoproducts
 TOHOKU-C1S5-R01	ProjectEpisteme.Tohoku.isLUB_subobjectSup
+TOHOKU-C1S5-R02	CategoryTheory.Limits.Sigma.map_epi
 TOHOKU-C1S5-D02	ProjectEpisteme.Tohoku.AB4
 TOHOKU-C1S5-D03	ProjectEpisteme.Tohoku.AB5
 TOHOKU-C1S5-R03	ProjectEpisteme.Tohoku.AB5.ab4
+TOHOKU-C1S5-R04	ProjectEpisteme.Tohoku.ab5_iff_ab5Extension
 TOHOKU-C1S8-D01	CategoryTheory.Limits.IsColimit
 TOHOKU-C1S8-01	ProjectEpisteme.Tohoku.AB5.hasExactColimitsOfShape
 TOHOKU-C1S9-D01	ProjectEpisteme.Tohoku.IsGeneratingFamily
@@ -789,6 +796,7 @@ TOHOKU-C1S9-02	ProjectEpisteme.ModuleCatExamples.isGenerator_moduleCat_of_self
 TOHOKU-C1S10-D01	CategoryTheory.Injective
 TOHOKU-C1S10-01	ProjectEpisteme.Tohoku.enoughInjectives_of_ab5_of_isGenerator
 TOHOKU-C1S10-R02	ProjectEpisteme.Tohoku.exists_functor_mono_injective_of_ab5_of_isGenerator
+TOHOKU-C1S10-R03	ProjectEpisteme.Tohoku.injective_iff_forall_subobject_extends
 TOHOKU-C2S1-D01	ProjectEpisteme.DeltaFunctor
 TOHOKU-C2S1-D03	ProjectEpisteme.DeltaFunctor.category
 TOHOKU-C2S1-D04	ProjectEpisteme.DeltaFunctor.IsExact
@@ -802,3 +810,4 @@ TOHOKU-C2S3-D01	CategoryTheory.InjectiveResolution
 TOHOKU-C2S3-D02	CategoryTheory.Functor.rightDerived
 TOHOKU-C2S3-R02	ProjectEpisteme.rightDerivedDeltaFunctor_isExact
 TOHOKU-C2S3-R03	ProjectEpisteme.existsUnique_rightDerivedDeltaFunctor_hom
+TOHOKU-C2S3-R05	ProjectEpisteme.existsUnique_rightDerivedDeltaFunctor_iso_extDeltaFunctor

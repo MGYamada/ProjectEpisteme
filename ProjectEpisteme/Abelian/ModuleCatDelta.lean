@@ -38,12 +38,14 @@ exchanged the statement would be false: `Hom(ℤ/n, ℤ)` is zero
 (`isZero_homFunctor_zmod_int`), so a morphism out of it cannot be a monomorphism into a group
 and be nonzero.
 
-## Not compared with `Ext`
+## Comparison with `Ext`
 
 `R¹F(ℤ)` for `F = Hom(ℤ/n, −)` is the group `Ext¹(ℤ/n, ℤ)` of the source (Tôhoku §2.3,
 pp. 25–26). mathlib defines `CategoryTheory.Abelian.Ext` with morphisms in the derived category
-and has its own long exact sequences. The functors `F.rightDerived n` of this file and their
-connecting morphisms are not compared with them here.
+and has its own long exact sequences. This file does not use them. The functors
+`F.rightDerived n` and their connecting morphisms are compared with them in
+`ProjectEpisteme/Abelian/RightDerived/Ext.lean`, and `ProjectEpisteme/Abelian/ModuleCatExt.lean`
+carries the statements of this file on `0 ⟶ ℤ ⟶ ℤ ⟶ ℤ/n ⟶ 0` to mathlib's `Ext`.
 
 ## Size, choice and computability
 
