@@ -741,6 +741,7 @@ ALGD-SUP-KANSHORT-R09	ProjectEpisteme.AlgD.Simplex.realization_stdSimplex
 ALGD-SUP-KANSHORT-D28	ProjectEpisteme.AlgD.Simplex.nerve_adjunction
 JS86-S1-D01	CategoryTheory.BraidedCategory
 JS86-S1-D02	CategoryTheory.SymmetricCategory
+JS86-S1-01	ProjectEpisteme.braided_diagrams_b3_b7
 JS86-S2-D02	ProjectEpisteme.BraidGroup
 JS86-S2-D03	ProjectEpisteme.BraidGroup.shift
 JS86-S2-R01	ProjectEpisteme.BraidGroup.commute_shift_shift
@@ -755,3 +756,6 @@ JS86-S2-R06	ProjectEpisteme.BraidGroup.crossing_one_one_mul_self_ne_one
 JS86-S3-D01	CategoryTheory.Functor.LaxBraided
 JS86-S4-04	ProjectEpisteme.ColoredBraid.evalEquivalence
 JS86-S4-R03	ProjectEpisteme.FormalArrow.interp_eq_of_coloredBraid_eq
+JS86-S4-R05	ProjectEpisteme.FormalArrow.braid_b5Upper_eq_braid_b5Lower
+JS86-S4-R06	ProjectEpisteme.FormalArrow.braid_b6Upper_eq_braid_b6Lower
+JS86-S4-R07	ProjectEpisteme.FormalArrow.braid_b7Upper_eq_braid_b7Lower
