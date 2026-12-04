@@ -1,19 +1,20 @@
 import ProjectEpisteme
+import Mathlib.CategoryTheory.Preadditive.Yoneda.Injective
 
 /-!
 Check the verified ledger rows against the compiled library. Run it after building the root
 module: `lake env lean -DwarningAsError=true checks/LedgerDeclarations.lean`.
 
 `checks/ledger-declarations.tsv` lists every ledger row whose status is `existing`, `bridged`, or
-`new-proved`, with the Lean declaration that opens its Lean cell. `python3 checks/ledger.py
---write` generates that file from `docs/ledger/`, and `python3 checks/ledger.py` fails when it is
-out of date. This check fails unless
+`new-proved`, with its primary declaration followed by its auxiliary declarations.
+`python3 checks/ledger.py --write` generates that file from `docs/ledger/`, and
+`python3 checks/ledger.py` fails when it is out of date. This check fails unless
 
 * every listed declaration exists;
-* the docstring of every listed declaration of a `ProjectEpisteme` module starts with the row's
+* the docstring of every primary declaration of a `ProjectEpisteme` module starts with the row's
   ID, alone or in a list of IDs in backticks separated by commas; and
 * every ID that opens the docstring of a declaration of a `ProjectEpisteme` module belongs to a
-  row naming that declaration.
+  row with that primary declaration.
 
 `checks/ledger.py` makes the last two comparisons on the source text, without Lean. Here they
 are made on the docstrings the compiler attached to the declarations, so an ID written on a
@@ -29,21 +30,28 @@ open Lean Elab Command
 
 namespace LedgerCheck
 
-/-- A verified ledger row: its source ID and the declaration it names. -/
-abbrev Entry := String × Name
+/-- The source ID, the declaration documented with that ID, and any supporting declarations. -/
+structure Entry where
+  id : String
+  primary : Name
+  auxiliary : List Name
+  deriving DecidableEq
 
-/-- Read lines `ID<TAB>declaration`. Empty lines and lines starting with `#` are skipped. -/
+/-- Read a tab-separated ID, primary declaration and optional auxiliary declarations.
+Empty lines and lines starting with `#` are skipped. -/
 def parseEntries (text : String) : Except String (Array Entry) := do
   let mut entries : Array Entry := #[]
   for line in text.splitOn "\n" do
     if line.isEmpty || line.startsWith "#" then
       continue
     match line.splitOn "\t" with
-    | [id, name] =>
-      let declaration := name.toName
-      if declaration.isAnonymous || declaration.toString (escape := false) != name then
-        throw s!"'{name}' is not a declaration name"
-      entries := entries.push (id, declaration)
+    | id :: primary :: auxiliary =>
+      let parseName (s : String) : Except String Name := do
+        let name := s.toName
+        if s.isEmpty || name.isAnonymous || name.toString (escape := false) != s then
+          throw s!"'{s}' is not a declaration name"
+        return name
+      entries := entries.push ⟨id, ← parseName primary, ← auxiliary.mapM parseName⟩
     | _ => throw s!"expected `ID<TAB>declaration`, found '{line}'"
   return entries
 
@@ -94,7 +102,10 @@ docstrings carry source IDs: those of the library, or the regression cases below
 def problems (env : Environment) (entries : Array Entry) (scope : Name → Bool) :
     IO (Array String) := do
   let mut found : Array String := #[]
-  for (id, name) in entries do
+  for ⟨id, name, auxiliary⟩ in entries do
+    for cited in auxiliary do
+      unless env.contains cited do
+        found := found.push s!"{id} cites {cited}, which does not exist"
     if !env.contains name then
       found := found.push s!"{id} names {name}, which does not exist"
     else if scope name then
@@ -107,7 +118,7 @@ def problems (env : Environment) (entries : Array Entry) (scope : Name → Bool)
     if scope name then
       if let some doc ← findDocString? env name then
         for id in leadingIds doc do
-          unless entries.contains (id, name) do
+          unless entries.any (fun e => e.id == id && e.primary == name) do
             found := found.push
               s!"{name} has `{id}` in its docstring, but no verified ledger row {id} names it"
   return found.qsort (· < ·)
@@ -146,16 +157,18 @@ end Fixture
 
 run_cmd do
   let entries : Array Entry := #[
-    ("ALGD-C9-FIXTURE-01", `LedgerCheck.Fixture.commentedOut),
-    ("ALGD-C9-FIXTURE-02", `LedgerCheck.Fixture.shared),
-    ("ALGD-C9-FIXTURE-03", `LedgerCheck.Fixture.shared),
-    ("ALGD-C9-FIXTURE-05", `LedgerCheck.Fixture.mentioned),
-    ("ALGD-C9-FIXTURE-06", `LedgerCheck.Fixture.missing),
-    ("JS99-S9-01", `LedgerCheck.Fixture.otherFamily),
-    ("JS99-S9-03", `LedgerCheck.Fixture.unknownFamily)]
+    ⟨"ALGD-C9-FIXTURE-01", `LedgerCheck.Fixture.commentedOut, []⟩,
+    ⟨"ALGD-C9-FIXTURE-02", `LedgerCheck.Fixture.shared,
+      [`LedgerCheck.Fixture.mentioned, `LedgerCheck.Fixture.missingAux]⟩,
+    ⟨"ALGD-C9-FIXTURE-03", `LedgerCheck.Fixture.shared, []⟩,
+    ⟨"ALGD-C9-FIXTURE-05", `LedgerCheck.Fixture.mentioned, []⟩,
+    ⟨"ALGD-C9-FIXTURE-06", `LedgerCheck.Fixture.missing, []⟩,
+    ⟨"JS99-S9-01", `LedgerCheck.Fixture.otherFamily, []⟩,
+    ⟨"JS99-S9-03", `LedgerCheck.Fixture.unknownFamily, []⟩]
   let expected : Array String := #[
     "ALGD-C9-FIXTURE-01 names LedgerCheck.Fixture.commentedOut, whose docstring does not start \
       with `ALGD-C9-FIXTURE-01`",
+    "ALGD-C9-FIXTURE-02 cites LedgerCheck.Fixture.missingAux, which does not exist",
     "ALGD-C9-FIXTURE-05 names LedgerCheck.Fixture.mentioned, whose docstring does not start \
       with `ALGD-C9-FIXTURE-05`",
     "ALGD-C9-FIXTURE-06 names LedgerCheck.Fixture.missing, which does not exist",
@@ -168,7 +181,7 @@ run_cmd do
   let found ← problems (← getEnv) entries (`LedgerCheck.Fixture).isPrefixOf
   unless found == expected do
     throwError "The regression cases gave\n{found}\ninstead of\n{expected}"
-  unless parseEntries "# comment\n\nA-1\tFoo.bar\n" == .ok #[("A-1", `Foo.bar)] do
+  unless parseEntries "# comment\n\nA-1\tFoo.bar\tFoo.baz\n" == .ok #[⟨"A-1", `Foo.bar, [`Foo.baz]⟩] do
     throwError "The regression case for the declaration list failed"
   unless (parseEntries "A-1 Foo.bar\n").toOption.isNone do
     throwError "A line without a tab was accepted"
@@ -189,8 +202,8 @@ run_cmd do
   let found ← problems env entries (inProject env)
   unless found.isEmpty do
     throwError "{found.size} ledger problem(s):\n{"\n".intercalate found.toList}"
-  let project := (entries.filter fun (_, name) => inProject env name).size
-  logInfo m!"All {entries.size} ledger declarations exist, and the docstrings of the \
-    {project} that name the library start with their IDs."
+  let project := (entries.filter fun e => inProject env e.primary).size
+  logInfo m!"All primary and auxiliary declarations exist for {entries.size} rows. The {project} \
+    rows with project primaries match their docstrings."
 
 end LedgerCheck

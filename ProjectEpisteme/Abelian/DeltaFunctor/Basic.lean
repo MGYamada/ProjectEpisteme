@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 
 /-!
 # δ-functors
@@ -33,7 +35,8 @@ additive category.
   natural in the short exact sequence (axiom (i)) and such that the long sequence (2.1.1) is a
   complex (axiom (ii)).
 * `DeltaFunctor.Hom` and `DeltaFunctor.category`: a morphism is a family of natural
-  transformations that commutes with the connecting morphisms.
+  transformations that commutes with the connecting morphisms. Their addition is degreewise
+  (`DeltaFunctor.preadditive`, `DeltaFunctor.add_app`).
 * `DeltaFunctor.IsExact`: the long sequence (2.1.1) of every short exact sequence is exact at
   every term after `T⁰(A′)`, the first one.
 * `DeltaFunctor.IsUniversal`: every natural transformation `T.obj 0 ⟶ T'.obj 0` to the
@@ -117,7 +120,7 @@ attribute [reassoc] Hom.comm
 /-- `TOHOKU-C2S1-D03` (Tôhoku §2.1, p. 21).
 The category of δ-functors from `C` to `D`. A morphism `T ⟶ T'` is a `DeltaFunctor.Hom`: a
 system of natural transformations `fⁿ : Tⁿ ⟶ T'ⁿ` that commutes with the connecting morphisms.
-Morphisms compose degree by degree. -/
+Morphisms add and compose degree by degree. -/
 instance category : Category (DeltaFunctor C D) where
   Hom := Hom
   id T := { app := fun n => 𝟙 (T.obj n), comm := by simp }
@@ -143,6 +146,37 @@ morphism is the system of its components. Tôhoku §2.1, p. 21. -/
 theorem hom_ext {T T' : DeltaFunctor C D} {f g : T ⟶ T'} (h : ∀ n : ℕ, f.app n = g.app n) :
     f = g :=
   Hom.ext (funext h)
+
+/-- The families of natural transformations commuting with all connecting maps form an
+additive subgroup under degreewise operations. -/
+def compatibleFamilies (T T' : DeltaFunctor C D) :
+    AddSubgroup (∀ n : ℕ, T.obj n ⟶ T'.obj n) where
+  carrier := { a | ∀ {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ),
+    (a n).app S.X₃ ≫ T'.δ hS n = T.δ hS n ≫ (a (n + 1)).app S.X₁ }
+  zero_mem' := by intro S hS n; simp
+  add_mem' := by
+    intro a b ha hb S hS n
+    simp only [Pi.add_apply, NatTrans.app_add, Preadditive.add_comp, Preadditive.comp_add,
+      ha hS n, hb hS n]
+  neg_mem' := by
+    intro a ha S hS n
+    simp only [Pi.neg_apply, NatTrans.app_neg, Preadditive.neg_comp, Preadditive.comp_neg, ha hS n]
+
+/-- Morphisms of δ-functors form abelian groups degree by degree (Tôhoku §2.1, p. 21). -/
+instance preadditive : Preadditive (DeltaFunctor C D) where
+  homGroup T T' :=
+    let e : (T ⟶ T') ≃ compatibleFamilies T T' :=
+      { toFun := fun f => ⟨f.app, f.comm⟩
+        invFun := fun a => ⟨a.val, a.property⟩
+        left_inv := fun _ => rfl
+        right_inv := fun _ => rfl }
+    e.addCommGroup
+  add_comp _ _ _ f g h := hom_ext fun n => Preadditive.add_comp _ _ _ (f.app n) (g.app n) (h.app n)
+  comp_add _ _ _ f g h := hom_ext fun n => Preadditive.comp_add _ _ _ (f.app n) (g.app n) (h.app n)
+
+@[simp]
+theorem add_app {T T' : DeltaFunctor C D} (f g : T ⟶ T') (n : ℕ) :
+    (f + g).app n = f.app n + g.app n := rfl
 
 /-- `TOHOKU-C2S2-D01` (Tôhoku §2.2, p. 21).
 A δ-functor `T` in the degrees `n ≥ 0` is universal if, for every δ-functor `T'`, every
@@ -205,6 +239,9 @@ end DeltaFunctor
 
 /-- info: 'ProjectEpisteme.DeltaFunctor.category' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms DeltaFunctor.category
+
+/-- info: 'ProjectEpisteme.DeltaFunctor.preadditive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms DeltaFunctor.preadditive
 
 /-- info: 'ProjectEpisteme.DeltaFunctor.IsUniversal.existsUnique_iso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms DeltaFunctor.IsUniversal.existsUnique_iso

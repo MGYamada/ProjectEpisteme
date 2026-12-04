@@ -1,4 +1,5 @@
 import ProjectEpisteme
+import Mathlib.CategoryTheory.Preadditive.Yoneda.Injective
 import Lean.Util.CollectAxioms
 
 /-!
@@ -26,19 +27,20 @@ namespace AxiomAudit
 /-- The axioms a root may depend on. -/
 def allowed : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
 
-/-- The declarations in lines `ID<TAB>declaration`. Empty lines and lines starting with `#` are
-skipped. -/
+/-- The primary and auxiliary declarations after each tab-separated source ID.
+Empty lines and lines starting with `#` are skipped. -/
 def ledgerRoots (text : String) : Except String (Array Name) := do
   let mut roots : Array Name := #[]
   for line in text.splitOn "\n" do
     if line.isEmpty || line.startsWith "#" then
       continue
     match line.splitOn "\t" with
-    | [_, name] =>
-      let declaration := name.toName
-      if declaration.isAnonymous || declaration.toString (escape := false) != name then
-        throw s!"'{name}' is not a declaration name"
-      roots := roots.push declaration
+    | _ :: primary :: auxiliary =>
+      for name in primary :: auxiliary do
+        let declaration := name.toName
+        if name.isEmpty || declaration.isAnonymous || declaration.toString (escape := false) != name then
+          throw s!"'{name}' is not a declaration name"
+        roots := roots.push declaration
     | _ => throw s!"expected `ID<TAB>declaration`, found '{line}'"
   return roots
 
@@ -78,7 +80,7 @@ run_cmd do
     throwError "The regression case must lie outside the library"
   let roots ← IO.ofExcept <| ledgerRoots
     "# comment\n\
-      ALGD-C9-FIXTURE-01\tAxiomAudit.Fixture.nativeDecide\n\
+      ALGD-C9-FIXTURE-01\tCategoryTheory.yoneda\tAxiomAudit.Fixture.nativeDecide\n\
       ALGD-C9-FIXTURE-02\tAxiomAudit.Fixture.missing\n\
       ALGD-C9-FIXTURE-03\tCategoryTheory.yoneda\n"
   let found ← liftCoreM (violations roots)
