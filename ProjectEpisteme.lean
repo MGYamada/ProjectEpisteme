@@ -4,6 +4,7 @@ public import ProjectEpisteme.Braid.Artin
 public import ProjectEpisteme.Braid.Crossing
 public import ProjectEpisteme.Braid.Juxtaposition
 public import ProjectEpisteme.Braid.Permutation
+public import ProjectEpisteme.Braid.SymmetricQuotient
 public import ProjectEpisteme.Category
 public import ProjectEpisteme.Category.AlgD.C0.CommutativeDiagram
 public import ProjectEpisteme.Category.AlgD.C0.Construction
