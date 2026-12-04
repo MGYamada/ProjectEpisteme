@@ -20,6 +20,15 @@ line breaks and comments that follow the keyword. Those comments are read on the
 a comment between the keyword and the name is left in place when another reading has it inside
 a string literal. The keyword and its name are so read in one reading.
 
+Where a token starts is decided by Lean's table of tokens, which a file can extend, and the
+check does not know it. `#eval` is a token, so `#evalset_option` holds the keyword, and so does
+`1set_option`, while `xset_option` is a name. The check takes a `set_option` for the end of a
+longer name only if the characters before it that a name may contain begin with a letter, at
+the start of the source or after a space or a line break, where a token certainly starts.
+Otherwise it counts the keyword. Likewise a `'`, or the `r` of a raw string literal, after a
+character that a name may contain either continues a name or starts a literal, as in
+`#eval'a'`, and the check follows both readings.
+
 The examples in `cases` run before the files are read. This script is the only file that may
 contain the forbidden text, and it is not scanned. -/
 
@@ -27,11 +36,22 @@ contain the forbidden text, and it is not scanned. -/
 private def isForbidden (name : String) : Bool :=
   name == "maxHeartbeats" || name.startsWith "backward."
 
-/-- A character that continues an identifier. Every non-ASCII character except `«` and `»`
-counts, which covers the letters Lean accepts. -/
+/-- A character that continues an identifier. This is the test of Lean's own tokenizer: `α` and
+`₁` continue a name, and `⟨`, `∧` and `«` do not. -/
 private def isIdChar (c : Char) : Bool :=
-  c.isAlphanum || c == '_' || c == '\'' || c == '!' || c == '?' ||
-    (c.toNat > 127 && c != '«' && c != '»')
+  Lean.isIdRest c
+
+/-- Whether the `set_option` at position `i` certainly is the end of a longer name: the
+characters before it that continue an identifier begin with a letter, at the start of the text
+or after a space or a line break. After anything else they may end a token of another kind, as
+in `#evalset_option`, and with a digit or a `'` in front they may be a literal, as in
+`1set_option` and `'a'set_option`. -/
+private def endsName (text : Array Char) (i : Nat) : Bool := Id.run do
+  let mut start := i
+  while start > 0 && isIdChar (text.getD (start - 1) ' ') do
+    start := start - 1
+  return start < i && Lean.isIdFirst (text.getD start ' ') &&
+    (start == 0 || (text.getD (start - 1) ' ').isWhitespace)
 
 /-- How a string literal is read. `undecided` holds up to its first `{`, where the readings
 part: in a `plain` literal `{` is a character, and in an `interpolated` one it opens a term. -/
@@ -96,22 +116,30 @@ private def step (text : Array Char) (i : Nat) (stack : List Scope) : Bool × Li
     else (false, [stack])
   | .quotedName :: outer => (false, [if c == '»' then outer else stack])
   | _ =>
-    -- Code, at the top level or in the term of an interpolation. After a name, `'` belongs to
-    -- the name and `r` is its last letter.
-    let afterName := i > 0 && isIdChar (text.getD (i - 1) ' ')
+    -- Code, at the top level or in the term of an interpolation. Where a token starts, a `'` or
+    -- an `r` can start a literal. After a character of a name it can also continue the name, and
+    -- so can an `r` after the `.` of a dotted name or the backquote of a name literal. Both
+    -- readings are followed then.
+    let before := if i == 0 then ' ' else text.getD (i - 1) ' '
     if c == '-' && peek 1 == '-' then (true, [.lineComment :: stack])
     else if c == '/' && peek 1 == '-' then (true, [rest 1 true (.blockComment 1 :: stack)])
     else if c == '"' then (false, [.string .undecided :: stack])
     else if c == '«' then (false, [.quotedName :: stack])
-    else if c == '\'' && !afterName then
-      -- A character literal `'a'`, `'\n'`, `'\x41'` or `'\u0041'` ends at its second `'`.
+    else if c == '\'' then
+      -- A character literal `'a'`, `'\n'`, `'\x41'` or `'\u0041'` ends at its second `'`, and
+      -- `''` starts none.
       let close :=
         if peek 1 != '\\' then 2 else if peek 2 == 'x' then 5 else if peek 2 == 'u' then 7 else 3
-      (false, [if peek close == '\'' then rest close false stack else stack])
-    else if c == 'r' && !afterName then
+      let literal := rest close false stack
+      if peek 1 == '\'' || peek close != '\'' then (false, [stack])
+      else if isIdChar before then (false, [literal, stack])
+      else (false, [literal])
+    else if c == 'r' then
       let hashes := countHashes text (i + 1)
-      (false, [if peek (1 + hashes) == '"' then rest (1 + hashes) false (.rawString hashes :: stack)
-        else stack])
+      let literal := rest (1 + hashes) false (.rawString hashes :: stack)
+      if peek (1 + hashes) != '"' then (false, [stack])
+      else if isIdChar before || before == '.' || before == '`' then (false, [literal, stack])
+      else (false, [literal])
     else match stack with
       | .term braces :: outer =>
         if c == '{' then (false, [.term (braces + 1) :: outer])
@@ -179,9 +207,9 @@ where
 /-- The forbidden options that `source` sets, each with the line of its `set_option`.
 
 A `set_option` counts unless every reading has it in a comment, so it is looked for in the text
-of `blankComments`. Its name is read from `source` itself, past the comments after the keyword:
-a reading that has the keyword in a string literal has those comments in the string, and
-`blankComments` leaves them in place. -/
+of `blankComments`, and unless it certainly is the end of a longer name. Its name is read from
+`source` itself, past the comments after the keyword: a reading that has the keyword in a string
+literal has those comments in the string, and `blankComments` leaves them in place. -/
 private def forbiddenIn (source : String) : List (Nat × String) := Id.run do
   let code := source.toList.toArray
   let text := blankComments code
@@ -192,8 +220,8 @@ private def forbiddenIn (source : String) : List (Nat × String) := Id.run do
     if text.getD i ' ' == '\n' then
       line := line + 1
     let isKeyword := (text.extract i (i + keyword.size) == keyword)
-      && (i == 0 || !isIdChar (text.getD (i - 1) ' '))
       && !isIdChar (text.getD (i + keyword.size) ' ')
+      && !endsName text i
     if isKeyword then
       let name := readName code (skipComments code (i + keyword.size))
       if isForbidden name then
@@ -265,6 +293,33 @@ private def cases : List (String × List (Nat × String)) := [
   -- The keyword and the name are read in one reading. Here the ordinary literal has the keyword
   -- in a comment and the interpolated one has the name in a comment, so nothing is set.
   ("def a := \"{\" -- \" set_option /-\nmaxHeartbeats 1 -/", []),
+  -- The keyword starts a token after a symbol, after a literal and after a token that ends in
+  -- a letter, such as `#eval`. Lean accepts each of these sources.
+  ("example : Nat × Nat := ⟨set_option maxHeartbeats 400000 in 1, 2⟩", [(1, "maxHeartbeats")]),
+  ("#eval true ∧set_option maxHeartbeats 400000 in true", [(1, "maxHeartbeats")]),
+  ("example : Bool := !set_option maxHeartbeats 400000 in true", [(1, "maxHeartbeats")]),
+  ("#evalset_option maxHeartbeats 400000 in 1", [(1, "maxHeartbeats")]),
+  ("#eval 1set_option maxHeartbeats 400000 in\nexample : True := trivial", [(1, "maxHeartbeats")]),
+  ("#eval 0xFset_option maxHeartbeats 400000 in\nexample : True := trivial",
+    [(1, "maxHeartbeats")]),
+  ("#eval 'a'set_option maxHeartbeats 400000 in\nexample : True := trivial",
+    [(1, "maxHeartbeats")]),
+  -- After a space, the letters before the keyword start a name, and the name goes on.
+  ("def maxHeartbeats := 1\ndef x'set_option (n : Nat) := n\n#eval x'set_option maxHeartbeats",
+    []),
+  -- A `'` or an `r` starts a literal after a symbol and after a token that ends in a letter.
+  ("example : Char × Char := ⟨'\"', 'a'⟩\ndef s := \"/-\"\nset_option maxHeartbeats 400000 in\n\
+    example : True := trivial", [(3, "maxHeartbeats")]),
+  ("#eval'\"'\ndef s := \"/-\"\nset_option maxHeartbeats 400000 in\nexample : True := trivial",
+    [(3, "maxHeartbeats")]),
+  ("#evalr\"\\\"\ndef s := \"/-\"\nset_option maxHeartbeats 400000 in\nexample : True := trivial",
+    [(3, "maxHeartbeats")]),
+  -- After the `.` of a dotted name and after the backquote of a name literal, `r` is a name
+  -- and the literal after it is an ordinary one.
+  ("macro \"say \" ident s:str : command => `(#eval $s)\nsay x.r\"\\\"/-\"\n\
+    set_option maxHeartbeats 400000 in\nexample : True := trivial", [(3, "maxHeartbeats")]),
+  ("macro \"tag \" name s:str : command => `(#eval $s)\ntag `r\"\\\"/-\"\n\
+    set_option maxHeartbeats 400000 in\nexample : True := trivial", [(3, "maxHeartbeats")]),
   -- More readings than `maxReadings`: the rest is kept, and the scan ends.
   (String.join (List.replicate 40 "\"{") ++ "\nset_option maxHeartbeats 1",
     [(2, "maxHeartbeats")]),
