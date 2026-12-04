@@ -239,6 +239,21 @@ theorem cross_zero_right (s m : ℕ) : (cross s m 0 : BraidGroup N) = 1 := by
 theorem cross_one_left (s n : ℕ) : (cross s 1 n : BraidGroup N) = row s n := by
   rw [cross_succ, cross_zero, one_mul]
 
+theorem row_one (s : ℕ) : (row s 1 : BraidGroup N) = gen s := by
+  rw [row_succ, row_zero, mul_one]
+
+/-- One strand passes across one strand: a generator. -/
+theorem cross_one_one (s : ℕ) : (cross s 1 1 : BraidGroup N) = gen s := by
+  rw [cross_one_left, row_one]
+
+/-- One strand passes across two strands. -/
+theorem cross_one_two (s : ℕ) : (cross s 1 2 : BraidGroup N) = gen s * gen (s + 1) := by
+  rw [cross_one_left, row_succ, row_one]
+
+/-- Two strands pass across one strand, the right one of the two first. -/
+theorem cross_two_one (s : ℕ) : (cross s 2 1 : BraidGroup N) = gen (s + 1) * gen s := by
+  rw [cross_succ, cross_one_one, row_one]
+
 /-- `row s n` as the product of its generators in increasing order of the index. -/
 theorem row_eq_prod (s n : ℕ) :
     (row s n : BraidGroup N) = ((List.range n).map fun q ↦ gen (s + q)).prod := by

@@ -160,6 +160,13 @@ theorem juxt_one_right (a : BraidGroup m) :
 theorem juxt_one_left (b : BraidGroup n) : juxt (1 : BraidGroup m) b = shift m le_rfl b := by
   rw [juxt_eq, map_one, one_mul]
 
+/-- A juxtaposition placed among more strands: the first braid starts at the position `s`, and
+the second where the block of the first ends. -/
+theorem shift_juxt (s : ℕ) (h : s + (m + n) ≤ N) (a : BraidGroup m) (b : BraidGroup n) :
+    shift s h (juxt a b) = shift s (by omega) a * shift (s + m) (by omega) b := by
+  rw [juxt_eq, map_mul, shift_shift, shift_shift]
+  rfl
+
 /-- Juxtaposition commutes with the renaming of generators along equalities of the two strand
 counts. -/
 theorem cast_juxt {m' n' : ℕ} (hm : m = m') (hn : n = n') (a : BraidGroup m)

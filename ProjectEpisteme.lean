@@ -42,8 +42,10 @@ public import ProjectEpisteme.Category.Basic.Elements
 public import ProjectEpisteme.Category.Basic.FunctorCategory
 public import ProjectEpisteme.Category.Basic.PointedTop
 public import ProjectEpisteme.Category.Basic.Subcategory
+public import ProjectEpisteme.Monoidal.BraidAt
 public import ProjectEpisteme.Monoidal.BraidedCoherence
 public import ProjectEpisteme.Monoidal.BraidedCoherenceExamples
+public import ProjectEpisteme.Monoidal.BraidedDiagrams
 public import ProjectEpisteme.Monoidal.BraidedFunctor
 public import ProjectEpisteme.Monoidal.ColoredBraid
 public import ProjectEpisteme.Monoidal.ColoredBraidUniversal
