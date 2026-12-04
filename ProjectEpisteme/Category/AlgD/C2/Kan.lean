@@ -22,6 +22,7 @@ public import Mathlib.Topology.Sheaves.Presheaf
 public import Mathlib.CategoryTheory.Limits.Types.Limits
 public import Mathlib.CategoryTheory.Limits.Types.Products
 public import Mathlib.CategoryTheory.Limits.Preserves.Yoneda
+public import ProjectEpisteme.Category.Basic.Over
 
 /-!
 # alg-d, Chapter 2: Kan拡張 (Kan extensions)
@@ -2036,16 +2037,19 @@ end TopologicalSpaces
 /-- `ALGD-C2-KAN-54`, `ALGD-C2-SHEAF2-07` (定理 54, p.45–51; restated as `sheaf_kan_extension.pdf`
 定理 7, p.2).
 For a presheaf `P` on a small category `C` there is an equivalence `(y ↓ P)^ ≃ Ĉ/P`. In
-particular, for `P = y(a)`, `y ↓ y(a) ≃ C/a` gives `(C/a)^ ≃ Ĉ/y(a)`. The source proves this
-from 定理 51; mathlib's `overEquivPresheafCostructuredArrow` is a direct construction. -/
+particular, for `P = y(a)`, the isomorphism of categories `y ↓ y(a) ≅ C/a` gives
+`(C/a)^ ≃ Ĉ/y(a)`. The isomorphism is `Over.costructuredArrowIsoCat yoneda a`, whose functor
+`C/a ⥤ y ↓ y(a)` sends `f` to `y(f)`. The source proves the equivalence from 定理 51; mathlib's
+`overEquivPresheafCostructuredArrow` is a direct construction. -/
 theorem over_presheaf_equivalence {C : Type v} [SmallCategory C] (P : Cᵒᵖ ⥤ Type v) :
     Nonempty (((CostructuredArrow yoneda P)ᵒᵖ ⥤ Type v) ≌ Over P) ∧
-    ∀ a : C, Nonempty (((Over a)ᵒᵖ ⥤ Type v) ≌ Over (yoneda.obj a)) := by
+    ∀ a : C, Nonempty (IsoCat (Over a) (CostructuredArrow yoneda (yoneda.obj a))) ∧
+      Nonempty (((Over a)ᵒᵖ ⥤ Type v) ≌ Over (yoneda.obj a)) := by
   refine ⟨⟨(overEquivPresheafCostructuredArrow P).symm⟩, fun a ↦ ?_⟩
-  let e : Over a ≌ CostructuredArrow yoneda (yoneda.obj a) :=
-    (CostructuredArrow.post (𝟭 C) yoneda a).asEquivalence.trans
-      (CostructuredArrow.mapNatIso (Functor.leftUnitor yoneda))
-  exact ⟨e.op.congrLeft.trans (overEquivPresheafCostructuredArrow (yoneda.obj a)).symm⟩
+  let e : IsoCat (Over a) (CostructuredArrow yoneda (yoneda.obj a)) :=
+    Over.costructuredArrowIsoCat yoneda a
+  exact ⟨⟨e⟩, ⟨e.toEquivalence.op.congrLeft.trans
+    (overEquivPresheafCostructuredArrow (yoneda.obj a)).symm⟩⟩
 
 /-! ## Axiom audit
 

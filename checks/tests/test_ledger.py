@@ -156,6 +156,46 @@ class LedgerCheckTests(unittest.TestCase):
         self.edit("docs/algd-source-index.md", "| 3 | 2 | 1 |", "| 3 | 2 | 2 |")
         self.assertProblem("`定義.` block count 2")
 
+    def test_source_link_must_match_the_index(self):
+        """Issue #68: the label of the PDF in front of the URL of another file."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "[test.pdf](https://example.test/test.pdf)",
+                  "[test.pdf](https://example.test/other.pdf)")
+        self.assertEqual(ledger.run(self.root), [
+            "docs/ledger/algd/C1-TEST.md:1: header 'Source' links test.pdf to "
+            "'https://example.test/other.pdf'; docs/algd-source-index.md has "
+            "'https://example.test/test.pdf'"])
+
+    def test_source_link_follows_the_active_revision(self):
+        """Issue #68: the URL is read from the row of the active revision."""
+        moved = (INDEX_ROW.replace("2026-01-01", "2026-03-01").replace("abc123", "def456")
+                 .replace("https://example.test/test.pdf", "https://example.test/v2/test.pdf"))
+        self.edit("docs/algd-source-index.md", INDEX_ROW, moved + INDEX_ROW)
+        self.edit("docs/ledger/algd/C1-TEST.md", "| Printed date | 2026-01-01 |",
+                  "| Printed date | 2026-03-01 |")
+        self.edit("docs/ledger/algd/C1-TEST.md", "| SHA-256 | abc123 |", "| SHA-256 | def456 |")
+        self.assertEqual(ledger.run(self.root), [
+            "docs/ledger/algd/C1-TEST.md:1: header 'Source' links test.pdf to "
+            "'https://example.test/test.pdf'; docs/algd-source-index.md has "
+            "'https://example.test/v2/test.pdf'"])
+        self.edit("docs/ledger/algd/C1-TEST.md", "(https://example.test/test.pdf)",
+                  "(https://example.test/v2/test.pdf)")
+        self.assertEqual(ledger.run(self.root), [])
+
+    def test_source_must_be_a_link(self):
+        """Issue #68: the name of the PDF in brackets, without a destination, links nothing."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "[test.pdf](https://example.test/test.pdf)",
+                  "[test.pdf]")
+        self.assertEqual(ledger.run(self.root), [
+            "docs/ledger/algd/C1-TEST.md:1: header 'Source' does not link test.pdf"])
+
+    def test_source_index_must_link_the_pdf(self):
+        """Issue #68: an index row without a link gives nothing to compare the ledger with."""
+        self.edit("docs/algd-source-index.md", "[test.pdf](https://example.test/test.pdf)",
+                  "test.pdf")
+        self.assertEqual(ledger.run(self.root), [
+            "docs/algd-source-index.md:7: the File cell of TEST must link the PDF as "
+            "[file](URL)"])
+
     def add_revision(self, below, date="2026-03-01", sha="def456"):
         """Give TEST a second row in the source index, below or above its original row."""
         row = INDEX_ROW.replace("2026-01-01", date).replace("abc123", sha)
@@ -419,6 +459,35 @@ class LedgerCheckTests(unittest.TestCase):
                            "ProjectEpisteme/Test.lean:4 is on "
                            "ProjectEpisteme.Test.Scratch.Inner.thm")
 
+    def test_explicit_public_declaration(self):
+        """Issue #70: `public` between the docstring and the declaration, as reported."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "`ProjectEpisteme.Test.thm`",
+                  "`ProjectEpisteme.Test.demo`")
+        (self.root / "ProjectEpisteme/Test.lean").write_text(
+            "module\nnamespace ProjectEpisteme.Test\n\n"
+            "/-- `ALGD-C1-TEST-01` Example statement. -/\n"
+            "public theorem demo : True := trivial\n\n"
+            "end ProjectEpisteme.Test\n", encoding="utf-8")
+        self.assertEqual(ledger.lean_ids(self.root), (
+            {"ALGD-C1-TEST-01": ("ProjectEpisteme.Test.demo", "ProjectEpisteme/Test.lean:4")}, []))
+        self.assertEqual(ledger.run(self.root, write=True), [])
+
+    def test_declaration_modifiers(self):
+        """Issue #70: every modifier of Lean's `declModifiers` may precede the declaration."""
+        declarations = (
+            "public theorem thm : True := trivial",
+            "@[simp] public protected theorem thm : True = True := rfl",
+            "public meta def thm : Nat := 1",
+            "public noncomputable unsafe def thm : Nat := 1",
+            "private partial def thm (n : Nat) : Nat := thm n",
+            "protected nonrec theorem thm : True := trivial",
+        )
+        for declaration in declarations:
+            with self.subTest(declaration=declaration):
+                self.assertResolves("module\nnamespace ProjectEpisteme.Test\n\n"
+                                    "/-- `ALGD-C1-TEST-01` A test statement. -/\n"
+                                    + declaration + "\n\nend ProjectEpisteme.Test\n")
+
     def test_verified_exercise_is_not_main_text(self):
         """Issue #41: one verified numbered theorem and one verified unnumbered exercise."""
         self.edit("docs/ledger/algd/C1-TEST.md", "| Exercises | 0 |", "| Exercises | 1 |")
@@ -461,6 +530,68 @@ class LedgerCheckTests(unittest.TestCase):
                   "| ALGD-C1-TEST-02 | equation | (2), p.2 | Labels a diagram | — | — | non-propositional | — | label only |",
                   "| ALGD-C1-TEST-02")
         self.assertProblem("row has 0 cells, not 9")
+
+    def test_row_without_space_after_the_pipe(self):
+        """Issue #67: Markdown needs no space after the first `|` of a row."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "| ALGD-C1-TEST-01 |", "|ALGD-C1-TEST-01 |")
+        self.assertEqual(ledger.run(self.root, write=True), [])
+        declarations = (self.root / "checks/ledger-declarations.tsv").read_text(encoding="utf-8")
+        self.assertIn("ALGD-C1-TEST-01\tProjectEpisteme.Test.thm\n", declarations)
+
+    def test_row_is_read_whatever_its_id_cell_holds(self):
+        """Issue #67: a row of the item table with a misspelled ID is reported, not dropped."""
+        cases = {
+            "ALDG-C1-TEST-D01": "ALDG-C1-TEST-D01 is not a well-formed ID for ALGD-C1-TEST",
+            "algd-c1-test-d01": "algd-c1-test-d01 is not a well-formed ID for ALGD-C1-TEST",
+            "D01": "D01 is not a well-formed ID for ALGD-C1-TEST",
+            "": "a row of the item table has an empty ID cell",
+        }
+        for bad, problem in cases.items():
+            with self.subTest(id=bad):
+                self.edit("docs/ledger/algd/C1-TEST.md", "| ALGD-C1-TEST-D01 |", f"| {bad} |")
+                self.assertProblem(f"docs/ledger/algd/C1-TEST.md:18: {problem}")
+                (self.root / "docs/ledger/algd/C1-TEST.md").write_text(LEDGER, encoding="utf-8")
+
+    def test_blank_line_does_not_end_the_rows(self):
+        """Issue #67: the rows below a blank line in the item table are still rows."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "| ALGD-C1-TEST-02 | equation |",
+                  "\n| ALGD-C1-TEST-02 | equation |")
+        self.assertEqual(ledger.run(self.root, write=True), [])
+        self.edit("docs/ledger/algd/C1-TEST.md", "| ALGD-C1-TEST-02 | equation |",
+                  "| TEST-02 | equation |")
+        self.assertProblem("docs/ledger/algd/C1-TEST.md:21: TEST-02 is not a well-formed ID for "
+                           "ALGD-C1-TEST")
+
+    def test_row_without_the_first_pipe(self):
+        """Issue #67: a line that continues the table is a row in Markdown, so it is checked."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "| ALGD-C1-TEST-02 | equation |",
+                  "ALGD-C1-TEST-02 | equation |")
+        self.assertProblem("docs/ledger/algd/C1-TEST.md:20: equation has 8 cells, not 9")
+
+    def test_row_outside_the_item_table(self):
+        """A row under another heading is read as before, since its first cell starts like an ID."""
+        row = ("| ALGD-C1-TEST-02 | equation | (2), p.2 | Labels a diagram | — | — "
+               "| non-propositional | — | label only |\n")
+        self.edit("docs/ledger/algd/C1-TEST.md", row, "")
+        path = self.root / "docs/ledger/algd/C1-TEST.md"
+        path.write_text(path.read_text(encoding="utf-8") + "\n" + row, encoding="utf-8")
+        self.assertEqual(ledger.run(self.root, write=True), [])
+
+    def test_tables_under_other_headings_are_not_rows(self):
+        """The header table and a table in the notes are not part of the item table."""
+        path = self.root / "docs/ledger/algd/C1-TEST.md"
+        path.write_text(path.read_text(encoding="utf-8")
+                        + "- The tests:\n\n  | Test | Lean |\n  | --- | --- |\n"
+                          "  | the theorem | `ProjectEpisteme.Test.thm` |\n", encoding="utf-8")
+        self.assertEqual(ledger.run(self.root, write=True), [])
+
+    def test_item_table_is_required(self):
+        """Issue #67: the rows are found through the header row of the item table."""
+        self.edit("docs/ledger/algd/C1-TEST.md", "| ID | Kind |", "| Id | Kind |")
+        self.assertProblem(
+            "docs/ledger/algd/C1-TEST.md:1: no item table; its header row is '| ID | Kind "
+            "| Location | Statement (paraphrase) | mathlib candidates | Lean | Status "
+            "| Assumptions | Review |'")
 
     def test_short_row_does_not_rewrite_generated_files(self):
         coverage = (self.root / "docs/algd-coverage.md").read_text(encoding="utf-8")
@@ -723,6 +854,30 @@ class FamilyLedgerTests(unittest.TestCase):
     def test_id_of_another_document(self):
         self.edit("docs/ledger/js/JS99.md", "| JS99-S4-R01 |", "| JS98-S4-R01 |")
         self.assertProblem("JS98-S4-R01 is not a well-formed ID for JS99")
+
+    def test_row_without_space_after_the_pipe(self):
+        """Issue #67, as reported: the verified row stays in the declaration list."""
+        self.edit("docs/ledger/js/JS99.md", "| JS99-S1-D01 |", "|JS99-S1-D01 |")
+        self.assertEqual(ledger.run(self.root, write=True), [])
+        self.assertEqual(ledger.run(self.root), [])
+        declarations = (self.root / "checks/ledger-declarations.tsv").read_text(encoding="utf-8")
+        self.assertIn("JS99-S1-D01\tFoo.Bar\n", declarations)
+
+    def test_misspelled_family_prefix(self):
+        """Issue #67: a row with a mistyped family prefix is reported, not dropped."""
+        for good, bad, line in (("JS99-S1-D01", "JZ99-S1-D01", 13), ("JS99-S4-R01", "S4-R01", 15)):
+            with self.subTest(bad=bad):
+                self.edit("docs/ledger/js/JS99.md", f"| {good} |", f"| {bad} |")
+                expected = [f"docs/ledger/js/JS99.md:{line}: {bad} is not a well-formed ID "
+                            f"for JS99"]
+                self.assertEqual(ledger.run(self.root, write=True), expected)
+                self.assertEqual(ledger.run(self.root), expected)
+                (self.root / "docs/ledger/js/JS99.md").write_text(FAMILY_LEDGER, encoding="utf-8")
+                self.assertEqual(ledger.run(self.root, write=True), [])
+
+    def test_item_table_is_required(self):
+        self.edit("docs/ledger/js/JS99.md", "| ID | Kind |", "| Item | Kind |")
+        self.assertProblem("docs/ledger/js/JS99.md:1: no item table; its header row is")
 
     def test_duplicate_id(self):
         self.edit("docs/ledger/js/JS99.md", "| JS99-S4-R01 |", "| JS99-S2-04 |")
