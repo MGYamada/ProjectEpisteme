@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ledger  # noqa: E402
@@ -72,6 +74,46 @@ INDEX_ROW = ("| TEST | [test.pdf](https://example.test/test.pdf) | テスト | T
              "| 2026-01-01 更新 | 3 | 2 | 1 | `abc123` |\n")
 
 THEOREM = "/-- `ALGD-C1-TEST-01` A test statement. -/\ntheorem thm : True := trivial\n"
+
+# An ordinary literal. Read as the start of an interpolation, its `{` opens a term, and the `"`
+# after it opens a string literal that holds the rest of the file.
+BRACE = "def brace : String := \"{\"\n"
+# A later literal. Read as above, its `}` closes the term, and the two readings meet again.
+CLOSE = "def close : String := \"}\"\n"
+# A literal with a comment marker in the term of an interpolation. Read without interpolation,
+# the first literal ends after `f `, and the rest of the line is a comment.
+MARKER = "def f (s : String) := s\ndef t : String := s!\"{f \"-- x\"}\"\n"
+
+# Lean sources in which `/-` starts no comment. `checks/ForbiddenOptions.lean` reads the same
+# constructs since issue #66.
+NO_COMMENT = {
+    "a literal in the term of an interpolated string":
+        "def label : String := s!\"{\"prefix /-\"}\"\n",
+    "a name in «»":
+        "def «/-» : Nat := 1\n",
+    "a character literal with an escape":
+        "def quote : Char := '\\\"'\ndef slash : String := \"/-\"\n",
+    "a ' that ends a name":
+        "macro \"say \" ident s:str : command => `(#eval $s)\nsay x'\"'/-\"\n",
+    "a raw string":
+        "def raw : String := r#\"\"/-\"#\n",
+    "a character literal after a symbol":
+        "example : Char × Char := ⟨'\\\"', 'a'⟩\ndef slash : String := \"/-\"\n",
+    "an r after the . of a dotted name":
+        "macro \"say \" ident s:str : command => `(#eval $s)\nsay x.r\"\\\"/-\"\n",
+    "an r after the backquote of a name literal":
+        "macro \"tag \" name s:str : command => `(#eval $s)\ntag `r\"\\\"/-\"\n",
+}
+
+# Lean sources with a literal right after a token that ends in a letter. Read as the end of a
+# name, the `'` or the `r` leaves a `"` that opens a string literal. That reading ends the file
+# inside a block comment, so it does not count.
+AFTER_A_LETTER = {
+    "a character literal after #eval":
+        "#eval'\\\"'\ndef slash : String := \"/-\"\n",
+    "a raw string after #eval":
+        "#evalr\"\\\"\ndef slash : String := \"/-\"\n",
+}
 
 
 class LedgerCheckTests(unittest.TestCase):
@@ -409,6 +451,257 @@ class LedgerCheckTests(unittest.TestCase):
         self.assertEqual(ledger.blank_comments(text, docstrings=True),
                          "a" + " " * 5 + "\n" + " " * 4 + "\n" + " " * 13 + "d" + " " * 10
                          + "\"--\" f\n")
+
+    def test_comment_markers_in_literals_and_names(self):
+        """A `/-` in a literal or in a name does not hide the docstring after it."""
+        for label, lean in {**NO_COMMENT, **AFTER_A_LETTER}.items():
+            with self.subTest(label):
+                self.assertResolves("namespace ProjectEpisteme.Test\n\n" + lean + "\n" + THEOREM
+                                    + "end ProjectEpisteme.Test\n")
+
+    def test_commented_out_declaration_after_a_literal(self):
+        """After these literals a block comment is still a comment, so its ID is not read."""
+        literals = {"a character literal with an escape": ("def quote : Char := '\\\"'\n", ""),
+                    "a literal with a {": (BRACE, ""),
+                    "a literal with a { and a later one with a }": (BRACE, "\n" + CLOSE)}
+        for label, (literal, later) in literals.items():
+            with self.subTest(label):
+                (self.root / "ProjectEpisteme/Test.lean").write_text(
+                    "namespace ProjectEpisteme.Test\n\n" + literal + "\n/- " + THEOREM.rstrip("\n")
+                    + " -/\ntheorem thm : True := trivial\n" + later
+                    + "\nend ProjectEpisteme.Test\n", encoding="utf-8")
+                # The file is not reported: no reading has the comment as code.
+                self.assertEqual(ledger.run(self.root, write=True),
+                                 ["docs/ledger/algd/C1-TEST.md:19: ALGD-C1-TEST-01 names "
+                                  "ProjectEpisteme.Test.thm, whose docstring must start with "
+                                  "`ALGD-C1-TEST-01`"])
+
+    def test_reading_that_does_not_end_closed_hides_nothing(self):
+        """Read as the start of an interpolation, `"{"` leaves the file inside a string literal.
+
+        That reading does not count, and where it meets the other one again, the content of
+        its literal keeps no comment of the other.
+        """
+        noted = THEOREM.replace("-/\n", "-/\n-- a note between the docstring and the theorem\n")
+        quoted = THEOREM.replace("-/\n", "-/\n-- the \"main\" case of the source\n")
+        cases = {
+            "a comment between the docstring and the declaration": BRACE + "\n" + noted,
+            "a quoted word in that comment": BRACE + "\n" + quoted,
+            "a later literal with a } where the readings meet again":
+                BRACE + "\n" + noted + "\n" + CLOSE,
+            "the words of scope commands in a docstring":
+                BRACE + "\n/-- The global\nsection functor, in the\nnamespace Hidden, and the\n"
+                "end Test of the proof. -/\ndef other : Nat := 0\n\n" + THEOREM,
+            "a character literal after #eval": "#eval'\\\"'\n\n" + noted,
+        }
+        for label, lean in cases.items():
+            with self.subTest(label):
+                self.assertResolves("namespace ProjectEpisteme.Test\n\n" + lean
+                                    + "\nend ProjectEpisteme.Test\n")
+
+    def test_blank_comments_after_literals_and_names(self):
+        """The `/-` in each source is kept, and the comments after its lines are replaced."""
+        comment = " /- a -/ -- b"
+        for label, lean in {**NO_COMMENT, **AFTER_A_LETTER}.items():
+            with self.subTest(label):
+                lines = lean.splitlines()
+                self.assertEqual(
+                    ledger.blank_comments("".join(line + comment + "\n" for line in lines)),
+                    "".join(line + " " * len(comment) + "\n" for line in lines))
+
+    def test_blank_comments_in_interpolated_strings(self):
+        """The term of an interpolation is code, with comments and literals of its own."""
+        before, after = "def s : String := s!\"{1 ", " + 2}{\"/-- a -/\"}\""
+        code = before + "/- } -/" + after
+        # The comment in the first term is content if the literal is not interpolated. Content
+        # keeps no comment, so it is replaced. The `/-- a -/` is content of a literal in the
+        # term, and a docstring if the literal is not interpolated.
+        blanked = before + " " * 7 + after
+        self.assertEqual(ledger.blank_comments(code + " -- b\n"), blanked + " " * 5 + "\n")
+        rest = "\n/-- c -/\ndef t : String := s!\"{s}\"\n"
+        self.assertEqual(ledger.blank_comments(code + rest), blanked + rest)
+        self.assertEqual(ledger.blank_comments(code + rest, docstrings=True),
+                         (blanked + rest).replace("/-- a -/", " " * 8).replace("/-- c -/", " " * 8))
+
+    def test_blank_comments_where_readings_part(self):
+        """Lean's grammar decides whether `"{"` opens a term, so both readings are followed."""
+        # The readings meet again where the literal ends.
+        self.assertEqual(ledger.blank_comments("def a : String := \"{x}\" -- c\n"),
+                         "def a : String := \"{x}\"" + " " * 5 + "\n")
+        # Read as the start of an interpolation, this literal makes a string of the comment and
+        # of the rest of the file. That reading does not end closed, so it does not count.
+        self.assertEqual(ledger.blank_comments(BRACE + "-- c\n"), BRACE + " " * 4 + "\n")
+        # A file may end in a line comment, and the reading that has one there ends closed.
+        self.assertEqual(ledger.blank_comments(BRACE + "-- the \"main\" case"), BRACE + " " * 18)
+        # A later literal with a `}` closes the term. Both readings count then, and the comment
+        # of one is content of a literal in the other, which keeps nothing.
+        self.assertEqual(ledger.blank_comments(BRACE + "-- c\n" + CLOSE),
+                         BRACE + " " * 4 + "\n" + CLOSE)
+        # A quoted word in such a comment is code in the term of the other reading. It is kept,
+        # with the `"` that opens the next literal there, and `read_comments` gives the place.
+        self.assertEqual(ledger.blank_comments(BRACE + "-- the \"main\" case\n" + CLOSE),
+                         BRACE + " " * 8 + "main\"" + " " * 5 + "\n" + CLOSE)
+        # Lean's table of tokens decides whether `#eval'` is a name. Read as one, it leaves a `"`
+        # that opens a string, and the file ends inside a block comment.
+        code = "#eval'\\\"' -- c\ndef s : String := \"/-\" -- d\n"
+        self.assertEqual(ledger.blank_comments(code), code.replace(" -- c", " " * 5)
+                         .replace(" -- d", " " * 5))
+        # This text is no Lean source: it breaks off inside a block comment, so no reading ends
+        # closed and both count.
+        self.assertEqual(ledger.blank_comments("def b : String := \"{\" /- c"),
+                         "def b : String := \"{\" " + " " * 4)
+        # More readings than `MAX_READINGS`: the rest is kept.
+        text = "def a : String := \"{x}\" -- c\n"
+        with mock.patch.object(ledger, "MAX_READINGS", 1):
+            self.assertEqual(ledger.blank_comments(text), text)
+        # Read as the start of an interpolation, the `"{"` opens a term with a line comment from
+        # the `--` on. That reading does not end closed, so it does not count. It does once the
+        # scan stops, at the third reading that the `'` of the name adds.
+        text = "def x'a' : String := \"y\"\ndef a : String := \"{\" ++ \"--\" ++ x'a'\n"
+        self.assertEqual(ledger.blank_comments(text), text)
+        with mock.patch.object(ledger, "MAX_READINGS", 2):
+            self.assertEqual(ledger.blank_comments(text),
+                             text.replace("\"--\"", "\"" + " " * 3))
+
+    def test_blank_comments_keeps_the_code_of_a_reading(self):
+        """What one reading has as code stays, though the other has it in a comment."""
+        # Read as the start of an interpolation, the first literal opens a term. There the `/-`
+        # opens a block comment up to the `-/`, and the `}` closes the term, so both readings
+        # end closed. The docstring, the name in `«»` and the `"` that opens a literal are code.
+        text = ("def opening : String := \"{\" ++ \"/-\"\n/-- a -/\ndef «b c» : Nat := 1\n"
+                "def closing : String := \"-/\" ++ \"}\"\n")
+        kept = text.replace("\"/-\"", "\"" + " " * 3).replace("\"-/\"", "\"  \"")
+        self.assertEqual(ledger.blank_comments(text), kept)
+        self.assertEqual(ledger.blank_comments(text, docstrings=True),
+                         kept.replace("/-- a -/", " " * 8))
+        # The characters do not decide the docstring, and without it the declaration after it.
+        self.assertEqual(ledger.read_comments(text)[1],
+                         (text.index("/-- a"), text.index("{"), False))
+        self.assertEqual(ledger.read_comments(text, docstrings=True)[1],
+                         (text.index("def «b c»"), text.index("{"), False))
+
+    def test_read_comments_gives_the_place_left_open(self):
+        """The first character that is a comment in one reading and code in another."""
+        def place(text):
+            return ledger.read_comments(text)[1]
+
+        quoted = "-- the \"main\" case\n"
+        # One reading; two of which one counts; and a comment that is content in the other.
+        for text in ("def a : Nat := 1 -- c\n", BRACE + quoted,
+                     "def s : String := s!\"{1 /- } -/ + 2}\"\n"):
+            self.assertIsNone(place(text))
+        # A quoted word in a comment between two literals is code in the term of the other
+        # reading.
+        text = BRACE + quoted + CLOSE
+        self.assertEqual(place(text), (text.index("main"), text.index("{"), False))
+        # The `}` of the term is in the line comment of the reading without interpolation.
+        self.assertEqual(place(MARKER), (MARKER.index("}"), MARKER.index("{"), False))
+        # The place names the `{` where these two readings part, and no earlier one.
+        text = BRACE + MARKER
+        self.assertEqual(place(text), (text.rindex("}"), text.rindex("{"), False))
+        # And no later one: at the `{` of the character literal a third reading parts, which
+        # has the comment as a comment and does not end closed.
+        text = BRACE + "def c : Char := '{'\n" + quoted + CLOSE
+        self.assertEqual(place(text), (text.index("main"), text.index("{"), False))
+        # Readings that part at a `'` and at an `r` after a name.
+        text = "#eval'\\\"' -- \"c\n"
+        self.assertEqual(place(text), (text.index("c"), text.index("'"), False))
+        text = "#evalr\"\\\" -- \"c\n"
+        self.assertEqual(place(text), (text.index("c"), text.index("r"), False))
+        # This text is no Lean source: no reading ends closed, so both count. One has two line
+        # comments, the other one block comment, and they differ in a line break and in spaces,
+        # which stay what they are.
+        self.assertIsNone(place("def a : String := \"{\" ++ \"/-\" -- c\n  -- d\n/- e"))
+        # More readings than `MAX_READINGS`: the place is where the rest begins.
+        text = "def a : String := \"{x}\" -- c\n"
+        with mock.patch.object(ledger, "MAX_READINGS", 1):
+            self.assertEqual(place(text), (text.index("x"), text.index("{"), True))
+        # All readings count then, and a place before the rest comes first: the `++` is in the
+        # line comment of the reading that opens a term.
+        text = "def x'a' : String := \"y\"\ndef a : String := \"{\" ++ \"--\" ++ x'a'\n"
+        self.assertIsNone(place(text))
+        with mock.patch.object(ledger, "MAX_READINGS", 2):
+            self.assertEqual(place(text), (text.rindex("++"), text.index("{"), False))
+
+    def test_open_place_names_where_the_readings_part(self):
+        """The report gives the line of the place, and the line and the kind of the parting."""
+        # The source, the two lines, and what the readings part at.
+        sources = [("#eval'\\\"' -- \"c\n", 1, 1, "a `'` after a name"),
+                   ("#evalr\"\\\" -- \"c\n", 1, 1,
+                    "an `r` before a string literal, which can end a name"),
+                   ("\n" + BRACE + "\n-- the \"main\" case\n" + CLOSE, 4, 2,
+                    "the first `{` of a string literal")]
+        for source, line, parted, where in sources:
+            with self.subTest(where):
+                self.assertEqual(
+                    ledger.open_place(source, ledger.read_comments(source)[1]),
+                    f"{line}: this is a comment in one reading of the source and code in "
+                    f"another. The readings part in line {parted}, at {where}. Write that line "
+                    "so that it has one reading")
+
+    def test_file_whose_comments_are_not_decided_is_reported(self):
+        """One reading has a comment where another has code, so the check does not guess."""
+        quoted = THEOREM.replace("-/\n", "-/\n-- the \"main\" case of the source\n")
+        missing = ("docs/ledger/algd/C1-TEST.md:19: ALGD-C1-TEST-01 names "
+                   "ProjectEpisteme.Test.thm, whose docstring must start with `ALGD-C1-TEST-01`")
+        # The source, the line of the place, the line where the readings part, and the reports
+        # that follow from the place.
+        cases = {
+            "a quoted word in a comment between two literals":
+                (BRACE + "\n" + quoted + "\n" + CLOSE, 6, 3, [missing]),
+            "a quoted declaration that is commented out":
+                (BRACE + "\n/- see \"\n" + THEOREM + "\" -/\ntheorem thm : True := trivial\n\n"
+                 + CLOSE, 6, 3, []),
+            "a comment marker in a literal of an interpolation":
+                (MARKER + "\n" + THEOREM, 4, 4, []),
+            "the same after a literal whose other reading does not count":
+                (BRACE + MARKER + "\n" + THEOREM, 5, 5, []),
+            # The docstring is kept, and replaced where the scope commands are read. Only there
+            # one reading has it in a comment.
+            "a quoted word in a docstring between two literals":
+                (BRACE + "\n" + THEOREM.replace("A test", "A \"test\"") + "\n" + CLOSE, 5, 3, []),
+        }
+        for label, (lean, line, parted, others) in cases.items():
+            with self.subTest(label):
+                (self.root / "ProjectEpisteme/Test.lean").write_text(
+                    "namespace ProjectEpisteme.Test\n\n" + lean + "\nend ProjectEpisteme.Test\n",
+                    encoding="utf-8")
+                self.assertEqual(ledger.run(self.root, write=True), [
+                    f"ProjectEpisteme/Test.lean:{line}: this is a comment in one reading of the "
+                    f"source and code in another. The readings part in line {parted}, at the "
+                    "first `{` of a string literal. Write that line so that it has one reading",
+                    *others])
+
+    def test_file_with_more_readings_than_are_followed_is_reported(self):
+        """Past `MAX_READINGS` the comments are kept, so the check does not go by them."""
+        braces = ", ".join(["\"{\""] * (ledger.MAX_READINGS + 1))
+        (self.root / "ProjectEpisteme/Test.lean").write_text(
+            "namespace ProjectEpisteme.Test\n\ndef braces : List String := [" + braces + "]\n\n"
+            + THEOREM + "\nend ProjectEpisteme.Test\n", encoding="utf-8")
+        self.assertEqual(ledger.run(self.root, write=True), [
+            f"ProjectEpisteme/Test.lean:3: the source has more than {ledger.MAX_READINGS} "
+            "readings, and the comments from here on are not skipped. The readings part in line "
+            "3, at the first `{` of a string literal. Write that line so that it has one reading"])
+
+    def test_blank_comments_passes_over_ordinary_characters(self):
+        """A run of ordinary characters read at once gives what reading each of them gives."""
+        comment = " /- a -/ -- b\n"
+        sources = [LEAN, "a -- x\n/- b\n /-- c -/ -/ d /-- e -/ \"--\" f\n",
+                   "def s : String := s!\"{1 /- } -/ + 2}{\"/-- a -/\"}\" -- b\n",
+                   BRACE + "-- c\n", BRACE + "-- c\n" + CLOSE,
+                   # Sources with a place that the readings leave open.
+                   BRACE + "-- the \"main\" case\n" + CLOSE, MARKER,
+                   # An escape and a `{` after an ordinary character, in a literal and in a term.
+                   "def e : String := \"a\\\"/-\" -- b\n",
+                   "def t : String := s!\"a{(fun {α : Type} (x : α) => x /- c -/) 1}\" -- d\n",
+                   *(lean.replace("\n", comment)
+                     for lean in {**NO_COMMENT, **AFTER_A_LETTER}.values())]
+        for text in sources:
+            for docstrings in (False, True):
+                with self.subTest(text=text, docstrings=docstrings):
+                    at_once = ledger.read_comments(text, docstrings)
+                    with mock.patch.object(ledger, "_SPECIAL", re.compile(".", re.DOTALL)):
+                        self.assertEqual(ledger.read_comments(text, docstrings), at_once)
 
     def assertResolves(self, lean):
         """The ID in `lean` is on `ProjectEpisteme.Test.thm`, the declaration its row names."""
