@@ -59,12 +59,12 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | [C2-END](ledger/algd/C2-END.md) | 21 | 9 (9 + 0) | 6 | 6 | 0 | 0 | 2 | 6 | 13 | 0 | 0 | 21 |
 | [C2-FILTERED](ledger/algd/C2-FILTERED.md) | 27 | 15 (15 + 0) | 9 | 3 | 0 | 0 | 6 | 9 | 9 | 0 | 3 | 24 |
 | [C2-ISBELL](ledger/algd/C2-ISBELL.md) | 9 | 3 (3 + 0) | 2 | 4 | 0 | 0 | 0 | 2 | 7 | 0 | 0 | 9 |
-| [C2-KAN](ledger/algd/C2-KAN.md) | 72 | 55 (47 + 8) | 12 | 5 | 0 | 0 | 23 | 11 | 31 | 0 | 7 | 65 |
+| [C2-KAN](ledger/algd/C2-KAN.md) | 72 | 55 (47 + 8) | 12 | 5 | 0 | 0 | 22 | 12 | 31 | 0 | 7 | 65 |
 | [C2-LOG](ledger/algd/C2-LOG.md) | 14 | 8 (8 + 0) | 3 | 3 | 0 | 0 | 0 | 2 | 12 | 0 | 0 | 14 |
 | [C2-PROF](ledger/algd/C2-PROF.md) | 40 | 13 (13 + 0) | 15 | 12 | 0 | 0 | 3 | 5 | 32 | 0 | 0 | 40 |
-| [C2-SHEAF2](ledger/algd/C2-SHEAF2.md) | 45 | 24 (20 + 4) | 10 | 11 | 0 | 0 | 11 | 9 | 25 | 0 | 0 | 45 |
+| [C2-SHEAF2](ledger/algd/C2-SHEAF2.md) | 45 | 24 (20 + 4) | 10 | 11 | 0 | 0 | 10 | 10 | 25 | 0 | 0 | 45 |
 | [C2-SIMPLEX](ledger/algd/C2-SIMPLEX.md) | 79 | 50 (44 + 6) | 18 | 11 | 0 | 0 | 12 | 20 | 43 | 0 | 4 | 75 |
-| **Chapter 2** | **349** | **203 (184 + 19)** | **86** | **60** | **0** | **0** | **62** | **82** | **190** | **0** | **15** | **334** |
+| **Chapter 2** | **349** | **203 (184 + 19)** | **86** | **60** | **0** | **0** | **60** | **84** | **190** | **0** | **15** | **334** |
 | [SUP-KANSHORT](ledger/algd/SUP-KANSHORT.md) | 66 | 29 (28 + 1) | 28 | 9 | 0 | 0 | 31 | 19 | 10 | 0 | 6 | 60 |
 | **Supplementary** | **66** | **29 (28 + 1)** | **28** | **9** | **0** | **0** | **31** | **19** | **10** | **0** | **6** | **60** |
 <!-- END GENERATED: by-document -->
@@ -577,7 +577,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C2-KAN-50 | `ProjectEpisteme.AlgD.Kan.presheaf_functors_as_kanExtensions` | new-proved |
 | ALGD-C2-KAN-D12 | `ProjectEpisteme.AlgD.Kan.IsSmallProjective` | new-proved |
 | ALGD-C2-KAN-51 | `ProjectEpisteme.AlgD.Kan.presheafCategory_iff` | new-proved |
-| ALGD-C2-KAN-54 | `ProjectEpisteme.AlgD.Kan.over_presheaf_equivalence` | existing |
+| ALGD-C2-KAN-54 | `ProjectEpisteme.AlgD.Kan.over_presheaf_equivalence` | bridged |
 | ALGD-C2-LOG-R01 | `ProjectEpisteme.AlgD.Log.logMul_distrib_comm` | bridged |
 | ALGD-C2-LOG-R02 | `ProjectEpisteme.AlgD.Log.sum_prod_distrib` | new-proved |
 | ALGD-C2-LOG-01 | `ProjectEpisteme.AlgD.Log.natTrans_correspondence` | bridged |
@@ -638,7 +638,7 @@ Numbered counts the numbers 1..max, split into statements and labelled displays 
 | ALGD-C2-SHEAF2-04 | `ProjectEpisteme.AlgD.Kan.restrictYoneda_isPointwise` | new-proved |
 | ALGD-C2-SHEAF2-05 | `ProjectEpisteme.AlgD.Kan.yoneda_lan_yoneda` | existing |
 | ALGD-C2-SHEAF2-06 | `ProjectEpisteme.AlgD.Kan.presheaf_colimit_of_representables` | existing |
-| ALGD-C2-SHEAF2-07 | `ProjectEpisteme.AlgD.Kan.over_presheaf_equivalence` | existing |
+| ALGD-C2-SHEAF2-07 | `ProjectEpisteme.AlgD.Kan.over_presheaf_equivalence` | bridged |
 | ALGD-C2-SHEAF2-D01 | `ProjectEpisteme.AlgD.Sheaf2.presheaf_def` | existing |
 | ALGD-C2-SHEAF2-R01 | `ProjectEpisteme.AlgD.Kan.pullback_pushforward` | existing |
 | ALGD-C2-SHEAF2-08 | `ProjectEpisteme.AlgD.Kan.pullback_obj_iso_colimit` | bridged |
